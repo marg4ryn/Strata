@@ -88,14 +88,16 @@ export function formatBucketLabel(
 ): string {
   if (period === 'month') {
     const [year, month] = key.split('-');
-    return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString(lang, {
+    return new Date(Date.UTC(Number(year), Number(month) - 1, 1)).toLocaleDateString(lang, {
       month: 'long',
       year: 'numeric',
+      timeZone: 'UTC',
     });
   }
 
   return new Date(key + MIDNIGHT_UTC).toLocaleDateString(lang, {
     day: '2-digit',
     month: 'long',
+    timeZone: 'UTC',
   });
 }

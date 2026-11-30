@@ -193,14 +193,15 @@ describe('aggregatePoints', () => {
 
 describe('formatBucketLabel', () => {
   it('formats month aggregation bucket key as month and year', () => {
-    const label = formatBucketLabel('2024-03', 'month', 'en');
-    expect(label).toContain('2024');
-    expect(label.toLowerCase()).toContain('march');
+    expect(formatBucketLabel('2024-03', 'month', 'en')).toBe('March 2024');
   });
 
   it('formats non-month aggregation bucket key as day and month', () => {
-    const label = formatBucketLabel('2024-03-15', 'day', 'en');
-    expect(label).toContain('15');
-    expect(label.toLowerCase()).toContain('march');
+    expect(formatBucketLabel('2024-03-15', 'day', 'en')).toBe('March 15');
+  });
+
+  it('keeps the first day of the month in its own month', () => {
+    expect(formatBucketLabel('2024-03-01', 'week', 'en')).toBe('March 01');
+    expect(formatBucketLabel('2024-01', 'month', 'en')).toBe('January 2024');
   });
 });
