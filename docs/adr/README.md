@@ -20,6 +20,7 @@ This directory contains the Architecture Decision Records (ADRs) for the applica
 | 0012 | [Broadcast Channel API for Analysis History](0012-broadcast-channel-for-analysis-history.md)               | Feature: Analysis History | Accepted |
 | 0013 | [Guillotine Packing for City Layout](0013-guillotine-packing-for-analysis-results.md)                      | Feature: Analysis Results | Accepted |
 | 0014 | [Simplified Directory Structure Convention](0014-simplified-directory-structure.md)                        | Architecture            | Accepted |
+| 0015 | [Time Zone Handling](0015-time-zone-handling.md)                                                           | Architecture            | Proposed |
 
 ## Adding a New ADR
 
