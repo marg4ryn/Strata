@@ -21,7 +21,16 @@ The closure `() => CdkListbox` is only called when this metadata is read, which 
 
 **Workaround**
 
-A dedicated isolated test calls `TestBed.overrideTemplate` on the component, which makes `TestBed` read its metadata and resolve the `forwardRef`. The test itself does not count towards template coverage, as it runs against the JIT-recompiled definition (see section 3). This does not matter here: the closure lives in the original, instrumented class metadata, so calling it is recorded, while the template is covered by the standard AOT tests.
+Query by template reference variable instead of by type, and pass the type as `read`:
+
+```ts
+// template: <ul cdkListbox #listbox>
+private readonly listbox = viewChild.required('listbox', { read: CdkListbox });
+```
+
+A string locator is emitted without a `forwardRef` closure, so there is nothing left for coverage to miss, and no extra test is needed. `DropdownComponent` uses this approach.
+
+An earlier workaround — an isolated test calling `TestBed.overrideTemplate` just to make `TestBed` resolve the `forwardRef` — is discouraged: it exists only to satisfy the coverage report and tests no behavior.
 
 ## 2. Fallback branch in two-way bindings on Signals (`[(x)]="y"`)
 

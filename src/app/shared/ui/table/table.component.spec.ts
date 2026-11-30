@@ -1,222 +1,314 @@
-import { TestBed } from '@angular/core/testing';
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { TestBed } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { TableComponent } from './table.component';
-import type { TableColumn, TableRows } from './table.component';
+import type { TableColumn, TableRowKey, TableRows } from './table.component';
+
+const NAME = 0;
+const COUNT = 1;
+const SHARE = 2;
+
+const COLUMNS: TableColumn[] = [
+  { headerKey: 'Name', valueType: 'text', tooltipKey: 'common.loading' },
+  { headerKey: 'Count', valueType: 'number' },
+  { headerKey: 'Share', valueType: 'percent' },
+];
+
+const ROWS: TableRows[] = [
+  [
+    { value: 'Banana', valueType: 'text' },
+    { value: 5, valueType: 'number' },
+    { value: 50, valueType: 'percent' },
+  ],
+  [
+    { value: 'Apple', valueType: 'text' },
+    { value: 1234, valueType: 'number' },
+    { value: 12.345, valueType: 'percent' },
+  ],
+  [
+    { value: 'Cherry', valueType: 'text' },
+    { value: 1, valueType: 'number' },
+    { value: 90, valueType: 'percent' },
+  ],
+];
+
+@Component({
+  imports: [TableComponent],
+  template: `
+    <app-table
+      [columns]="columns()"
+      [rows]="rows()"
+      [clickable]="clickable()"
+      [compact]="compact()"
+      [sortable]="sortable()"
+      [(selectedRowKey)]="selected"
+      [(focusedRowKey)]="focused"
+    />
+  `,
+})
+class HostComponent {
+  readonly columns = signal(COLUMNS);
+  readonly rows = signal(ROWS);
+  readonly clickable = signal(false);
+  readonly compact = signal(false);
+  readonly sortable = signal(true);
+  readonly selected = signal<TableRowKey | null>(null);
+  readonly focused = signal<TableRowKey | null>(null);
+}
 
 describe('TableComponent', () => {
-  let fixture: ComponentFixture<TableComponent>;
-
-  const columns: TableColumn[] = [
-    { headerKey: 'Name', valueType: 'text', tooltipKey: 'tooltip.name' },
-    { headerKey: 'Count', valueType: 'number' },
-    { headerKey: 'Share', valueType: 'percent' },
-  ];
-
-  const rows: TableRows[] = [
-    [
-      { value: 'Banana', valueType: 'text' },
-      { value: 5, valueType: 'number' },
-      { value: 0.5, valueType: 'percent' },
-    ],
-    [
-      { value: 'Apple', valueType: 'text' },
-      { value: 10, valueType: 'number' },
-      { value: 0.1, valueType: 'percent' },
-    ],
-    [
-      { value: 'Cherry', valueType: 'text' },
-      { value: 1, valueType: 'number' },
-      { value: 0.9, valueType: 'percent' },
-    ],
-  ];
-
-  function headerCells() {
-    return fixture.debugElement.queryAll(By.css('th.table__header-cell'));
-  }
-
-  function bodyRows() {
-    return fixture.debugElement.queryAll(By.css('tbody tr.table__row'));
-  }
-
-  function cellValues(colIndex: number) {
-    return bodyRows().map((row) =>
-      row.queryAll(By.css('td'))[colIndex].nativeElement.textContent.trim(),
-    );
-  }
+  let fixture: ComponentFixture<HostComponent>;
+  let host: HostComponent;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TableComponent, getTranslocoModule()],
+      imports: [getTranslocoModule()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(TableComponent);
-    fixture.componentRef.setInput('columns', columns);
-    fixture.componentRef.setInput('rows', rows);
+    fixture = TestBed.createComponent(HostComponent);
+    host = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('falls back to empty string as row key when first cell has no value', () => {
-    expect(fixture.componentInstance.rowKey([])).toBe('');
-  });
+  function headers(): HTMLTableCellElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('thead th'));
+  }
 
-  it('renders a header cell per column and a row per data row', () => {
-    expect(headerCells().length).toBe(columns.length);
-    expect(bodyRows().length).toBe(rows.length);
-  });
+  function rows(): HTMLTableRowElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+  }
 
-  it('shows tooltip only for columns with tooltipKey and sets tabindex when sortable', () => {
-    expect(headerCells()[0].query(By.css('app-info-tooltip'))).toBeTruthy();
-    expect(headerCells()[1].query(By.css('app-info-tooltip'))).toBeNull();
-    expect(headerCells()[0].attributes['tabindex']).toBe('0');
-  });
+  function column(index: number): string[] {
+    return rows().map((row) => row.cells[index].textContent!.trim());
+  }
 
-  it('formats number and percent cells via localizedNumber, leaves text as-is', () => {
-    expect(cellValues(0)).toEqual(['Banana', 'Apple', 'Cherry']);
-    expect(cellValues(1).every((v) => /^\d/.test(v))).toBe(true);
-    expect(cellValues(2).some((v) => v.includes('%'))).toBe(true);
-  });
-
-  it('sorts numeric column descending then ascending on repeated clicks', () => {
-    headerCells()[1].triggerEventHandler('click', {});
+  function act(target: HTMLElement, event: Event): Event {
+    target.dispatchEvent(event);
     fixture.detectChanges();
+    return event;
+  }
 
-    expect(cellValues(1)).toEqual(['10', '5', '1']);
-    expect(headerCells()[1].attributes['aria-sort']).toBe('descending');
-    expect(
-      fixture.debugElement.query(By.css('.table__sort-icon')).classes['table__sort-icon--desc'],
-    ).toBe(true);
+  const click = (target: HTMLElement) => act(target, new MouseEvent('click'));
+  const press = (target: HTMLElement, key: string) =>
+    act(target, new KeyboardEvent('keydown', { key, cancelable: true }));
 
-    headerCells()[1].triggerEventHandler('click', {});
-    fixture.detectChanges();
-
-    expect(cellValues(1)).toEqual(['1', '5', '10']);
-    expect(headerCells()[1].attributes['aria-sort']).toBe('ascending');
-  });
-
-  it('toggles sort direction back to descending on a third click of the same column', () => {
-    headerCells()[1].triggerEventHandler('click', {});
-    headerCells()[1].triggerEventHandler('click', {});
-    headerCells()[1].triggerEventHandler('click', {});
-    fixture.detectChanges();
-
-    expect(cellValues(1)).toEqual(['10', '5', '1']);
-    expect(headerCells()[1].attributes['aria-sort']).toBe('descending');
-  });
-
-  it('sorts text column alphabetically and resets direction to descending on column switch', () => {
-    headerCells()[1].triggerEventHandler('click', {});
-    headerCells()[1].triggerEventHandler('click', {});
-    headerCells()[0].triggerEventHandler('click', {});
-    fixture.detectChanges();
-
-    expect(headerCells()[0].attributes['aria-sort']).toBe('descending');
-    expect(cellValues(0)).toEqual(['Cherry', 'Banana', 'Apple']);
-  });
-
-  it('sorts percent column numerically', () => {
-    headerCells()[2].triggerEventHandler('click', {});
-    fixture.detectChanges();
-
-    expect(cellValues(2).map(parseFloat)).toEqual(
-      [0.9, 0.5, 0.1].map((v) => Math.round(v * 100) / 100),
-    );
-  });
-
-  it('sorts via Enter and Space keydown', () => {
-    headerCells()[1].triggerEventHandler('keydown.enter', {});
-    fixture.detectChanges();
-    expect(cellValues(1)).toEqual(['10', '5', '1']);
-
-    headerCells()[0].triggerEventHandler('keydown.space', { preventDefault: () => {} });
-    fixture.detectChanges();
-    expect(headerCells()[0].attributes['aria-sort']).toBe('descending');
-  });
-
-  it('does not sort when sortable is false', async () => {
-    fixture.componentRef.setInput('sortable', false);
-    fixture.detectChanges();
-
-    expect(headerCells()[1].attributes['tabindex']).toBeFalsy();
-
-    headerCells()[1].triggerEventHandler('click', {});
-    fixture.detectChanges();
-
-    expect(cellValues(1)).toEqual(['5', '10', '1']);
-    expect(headerCells()[1].attributes['aria-sort']).toBe('none');
-  });
-
-  it('applies compact class when compact is true', async () => {
-    fixture.componentRef.setInput('compact', true);
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.css('table.table--compact'))).toBeTruthy();
-  });
-
-  describe('clickable rows', () => {
-    beforeEach(async () => {
-      fixture.componentRef.setInput('clickable', true);
-      fixture.detectChanges();
+  describe('rendering', () => {
+    it('renders a header per column and a row per data row', () => {
+      expect(headers()).toHaveLength(COLUMNS.length);
+      expect(rows()).toHaveLength(ROWS.length);
     });
 
-    it('marks rows as focusable/button when clickable', () => {
-      expect(bodyRows()[0].attributes['tabindex']).toBe('0');
-      expect(bodyRows()[0].attributes['role']).toBe('button');
+    it('translates header keys', () => {
+      host.columns.set([{ headerKey: 'common.close', valueType: 'text' }]);
+      host.rows.set([[{ value: 'x', valueType: 'text' }]]);
+      fixture.detectChanges();
+
+      expect(headers()[0].textContent).toContain('Close');
     });
 
-    it('sets focusedRowKey on hover and clears it on mouse leave', () => {
-      bodyRows()[0].triggerEventHandler('mouseenter', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.focusedRowKey()).toBe('Banana');
-      expect(bodyRows()[0].classes['table__row--focused']).toBe(true);
-
-      bodyRows()[0].triggerEventHandler('mouseleave', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.focusedRowKey()).toBeNull();
+    it('adds an info tooltip only to columns that define one', () => {
+      expect(headers()[NAME].querySelector('app-info-tooltip')).not.toBeNull();
+      expect(headers()[COUNT].querySelector('app-info-tooltip')).toBeNull();
     });
 
-    it('sets focusedRowKey on focus and clears it on blur', () => {
-      bodyRows()[0].triggerEventHandler('focus', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.focusedRowKey()).toBe('Banana');
-      expect(bodyRows()[0].classes['table__row--focused']).toBe(true);
-
-      bodyRows()[0].triggerEventHandler('blur', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.focusedRowKey()).toBeNull();
+    it('shows text as-is and formats numbers and percents', () => {
+      expect(column(NAME)).toEqual(['Banana', 'Apple', 'Cherry']);
+      expect(column(COUNT)).toEqual(['5', '1,234', '1']);
+      expect(column(SHARE)).toEqual(['50%', '12.35%', '90%']);
     });
 
-    it('toggles selectedRowKey on click, and via Enter/Space keys', () => {
-      bodyRows()[0].triggerEventHandler('click', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.selectedRowKey()).toBe('Banana');
-      expect(bodyRows()[0].classes['table__row--selected']).toBe(true);
+    it('aligns numeric cells differently from text cells', () => {
+      const [first] = rows();
 
-      bodyRows()[0].triggerEventHandler('click', {});
-      fixture.detectChanges();
-      expect(fixture.componentInstance.selectedRowKey()).toBeNull();
-
-      bodyRows()[1].triggerEventHandler('keydown.space', { preventDefault: () => {} });
-      fixture.detectChanges();
-      expect(fixture.componentInstance.selectedRowKey()).toBe('Apple');
+      expect(first.cells[NAME].classList).not.toContain('table__cell--numeric');
+      expect(first.cells[COUNT].classList).toContain('table__cell--numeric');
+      expect(first.cells[SHARE].classList).toContain('table__cell--numeric');
     });
 
-    it('toggles selectedRowKey via keydown.enter', () => {
-      bodyRows()[0].triggerEventHandler('keydown.enter', {});
+    it('renders a row without cells', () => {
+      host.rows.set([[]]);
       fixture.detectChanges();
-      expect(fixture.componentInstance.selectedRowKey()).toBe('Banana');
+
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].cells).toHaveLength(0);
+    });
+
+    it('switches to the compact layout', () => {
+      host.compact.set(true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('table').classList).toContain('table--compact');
     });
   });
 
-  it('does not react to hover or click when not clickable', () => {
-    bodyRows()[0].triggerEventHandler('mouseenter', {});
-    bodyRows()[0].triggerEventHandler('click', {});
-    fixture.detectChanges();
+  describe('sorting', () => {
+    it('keeps the input order and marks no column as sorted initially', () => {
+      expect(column(NAME)).toEqual(['Banana', 'Apple', 'Cherry']);
+      expect(headers().map((header) => header.getAttribute('aria-sort'))).toEqual([
+        'none',
+        'none',
+        'none',
+      ]);
+    });
 
-    expect(fixture.componentInstance.focusedRowKey()).toBeNull();
-    expect(fixture.componentInstance.selectedRowKey()).toBeNull();
-    expect(bodyRows()[0].attributes['tabindex']).toBeFalsy();
-    expect(bodyRows()[0].attributes['role']).toBeFalsy();
+    it('makes headers keyboard-focusable', () => {
+      expect(headers().every((header) => header.tabIndex === 0)).toBe(true);
+    });
+
+    it('sorts descending on the first click and toggles direction on further clicks', () => {
+      click(headers()[COUNT]);
+      expect(column(COUNT)).toEqual(['1,234', '5', '1']);
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('descending');
+
+      click(headers()[COUNT]);
+      expect(column(COUNT)).toEqual(['1', '5', '1,234']);
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('ascending');
+
+      click(headers()[COUNT]);
+      expect(column(COUNT)).toEqual(['1,234', '5', '1']);
+    });
+
+    it('shows a sort indicator only on the sorted column', () => {
+      click(headers()[COUNT]);
+
+      expect(headers()[NAME].querySelector('.table__sort-icon')).toBeNull();
+      const icon = headers()[COUNT].querySelector('.table__sort-icon')!;
+      expect(icon.classList).toContain('table__sort-icon--desc');
+
+      click(headers()[COUNT]);
+      expect(icon.classList).not.toContain('table__sort-icon--desc');
+    });
+
+    it('sorts text columns alphabetically', () => {
+      click(headers()[NAME]);
+
+      expect(column(NAME)).toEqual(['Cherry', 'Banana', 'Apple']);
+    });
+
+    it('sorts percent columns numerically', () => {
+      click(headers()[SHARE]);
+
+      expect(column(SHARE)).toEqual(['90%', '50%', '12.35%']);
+    });
+
+    it('restarts in descending order when switching to another column', () => {
+      click(headers()[COUNT]);
+      click(headers()[COUNT]);
+      click(headers()[NAME]);
+
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('none');
+      expect(headers()[NAME].getAttribute('aria-sort')).toBe('descending');
+    });
+
+    it('sorts with Enter and Space, preventing the page scroll on Space', () => {
+      press(headers()[COUNT], 'Enter');
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('descending');
+
+      const space = press(headers()[COUNT], ' ');
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('ascending');
+      expect(space.defaultPrevented).toBe(true);
+    });
+
+    it('ignores sorting requests when not sortable', () => {
+      host.sortable.set(false);
+      fixture.detectChanges();
+
+      click(headers()[COUNT]);
+      press(headers()[COUNT], 'Enter');
+
+      expect(headers()[COUNT].hasAttribute('tabindex')).toBe(false);
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('none');
+      expect(column(COUNT)).toEqual(['5', '1,234', '1']);
+    });
+  });
+
+  describe('when rows are clickable', () => {
+    beforeEach(() => {
+      host.clickable.set(true);
+      fixture.detectChanges();
+    });
+
+    it('exposes rows as focusable buttons', () => {
+      expect(rows()[0].tabIndex).toBe(0);
+      expect(rows()[0].getAttribute('role')).toBe('button');
+    });
+
+    it('highlights the hovered row and reports it by its first cell', () => {
+      act(rows()[0], new MouseEvent('mouseenter'));
+      expect(host.focused()).toBe('Banana');
+      expect(rows()[0].classList).toContain('table__row--focused');
+
+      act(rows()[0], new MouseEvent('mouseleave'));
+      expect(host.focused()).toBeNull();
+      expect(rows()[0].classList).not.toContain('table__row--focused');
+    });
+
+    it('highlights the keyboard-focused row', () => {
+      act(rows()[1], new FocusEvent('focus'));
+      expect(host.focused()).toBe('Apple');
+
+      act(rows()[1], new FocusEvent('blur'));
+      expect(host.focused()).toBeNull();
+    });
+
+    it('selects a row on click and deselects it on a second click', () => {
+      click(rows()[0]);
+      expect(host.selected()).toBe('Banana');
+      expect(rows()[0].classList).toContain('table__row--selected');
+
+      click(rows()[0]);
+      expect(host.selected()).toBeNull();
+    });
+
+    it('moves the selection to another clicked row', () => {
+      click(rows()[0]);
+      click(rows()[2]);
+
+      expect(host.selected()).toBe('Cherry');
+      expect(rows()[0].classList).not.toContain('table__row--selected');
+    });
+
+    it('selects with Enter and Space, preventing the page scroll on Space', () => {
+      press(rows()[0], 'Enter');
+      expect(host.selected()).toBe('Banana');
+
+      const space = press(rows()[1], ' ');
+      expect(host.selected()).toBe('Apple');
+      expect(space.defaultPrevented).toBe(true);
+    });
+
+    it('reflects a selection made by the parent', () => {
+      host.selected.set('Cherry');
+      fixture.detectChanges();
+
+      expect(rows()[2].classList).toContain('table__row--selected');
+    });
+
+    it('keeps the selection attached to the same row after sorting', () => {
+      click(rows()[0]);
+      click(headers()[NAME]);
+
+      const selected = rows().find((row) => row.classList.contains('table__row--selected'))!;
+      expect(selected.cells[NAME].textContent!.trim()).toBe('Banana');
+    });
+  });
+
+  describe('when rows are not clickable', () => {
+    it('does not expose rows as interactive', () => {
+      expect(rows()[0].hasAttribute('tabindex')).toBe(false);
+      expect(rows()[0].hasAttribute('role')).toBe(false);
+    });
+
+    it('ignores hover, focus, clicks and keys', () => {
+      act(rows()[0], new MouseEvent('mouseenter'));
+      act(rows()[0], new FocusEvent('focus'));
+      click(rows()[0]);
+      press(rows()[0], 'Enter');
+
+      expect(host.focused()).toBeNull();
+      expect(host.selected()).toBeNull();
+    });
   });
 });

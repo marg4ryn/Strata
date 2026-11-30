@@ -1,5 +1,4 @@
 import { Component, signal } from '@angular/core';
-import type { ComponentFixture} from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { ButtonDirective } from './button.directive';
@@ -11,23 +10,25 @@ const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'danger'];
   template: `<button [btn]="variant()">Click</button>`,
   imports: [ButtonDirective],
 })
-class TestHostComponent {
-  variant = signal<ButtonVariant>('primary');
+class BoundVariantHostComponent {
+  readonly variant = signal<ButtonVariant>('primary');
 }
 
 @Component({
-  template: `<button btn="primary">Click</button>`,
+  template: `<button btn="danger">Click</button>`,
   imports: [ButtonDirective],
 })
-class DefaultHostComponent {}
+class StaticVariantHostComponent {}
 
-function getButton(fixture: ComponentFixture<unknown>): HTMLButtonElement {
-  return fixture.nativeElement.querySelector('button');
+function render<T>(host: new () => T) {
+  const fixture = TestBed.createComponent(host);
+  fixture.detectChanges();
+
+  return { fixture, button: fixture.nativeElement.querySelector('button') as HTMLButtonElement };
 }
 
-function expectOnlyVariantClass(fixture: ComponentFixture<unknown>, active: ButtonVariant): void {
-  const button = getButton(fixture);
-  expect(button.classList.contains('btn')).toBe(true);
+function expectVariant(button: HTMLButtonElement, active: ButtonVariant): void {
+  expect(button.classList).toContain('btn');
 
   for (const variant of VARIANTS) {
     expect(button.classList.contains(`btn--${variant}`)).toBe(variant === active);
@@ -35,59 +36,29 @@ function expectOnlyVariantClass(fixture: ComponentFixture<unknown>, active: Butt
 }
 
 describe('ButtonDirective', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
+  it('applies a variant given as a static attribute value', () => {
+    const { button } = render(StaticVariantHostComponent);
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
+    expectVariant(button, 'danger');
   });
 
-  it('applies default class', () => {
-    expectOnlyVariantClass(fixture, 'primary');
+  it.each(VARIANTS)('applies the %s variant from a binding', (variant) => {
+    const { fixture, button } = render(BoundVariantHostComponent);
+
+    fixture.componentInstance.variant.set(variant);
+    fixture.detectChanges();
+
+    expectVariant(button, variant);
   });
 
-  it('applies secondary class', () => {
-    fixture.componentInstance.variant.set('secondary');
-    fixture.detectChanges();
+  it('replaces the variant class when the binding changes', () => {
+    const { fixture, button } = render(BoundVariantHostComponent);
 
-    expectOnlyVariantClass(fixture, 'secondary');
-  });
+    for (const variant of ['danger', 'secondary', 'primary'] as const) {
+      fixture.componentInstance.variant.set(variant);
+      fixture.detectChanges();
 
-  it('applies danger class', () => {
-    fixture.componentInstance.variant.set('danger');
-    fixture.detectChanges();
-
-    expectOnlyVariantClass(fixture, 'danger');
-  });
-
-  it('reacts to repeated changes on the same instance', () => {
-    fixture.componentInstance.variant.set('danger');
-    fixture.detectChanges();
-    expectOnlyVariantClass(fixture, 'danger');
-
-    fixture.componentInstance.variant.set('secondary');
-    fixture.detectChanges();
-    expectOnlyVariantClass(fixture, 'secondary');
-
-    fixture.componentInstance.variant.set('primary');
-    fixture.detectChanges();
-    expectOnlyVariantClass(fixture, 'primary');
-  });
-});
-
-describe('ButtonDirective', () => {
-  it('applies the class when the directive is used as a static attribute', async () => {
-    await TestBed.configureTestingModule({
-      imports: [DefaultHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(DefaultHostComponent);
-    fixture.detectChanges();
-
-    expectOnlyVariantClass(fixture, 'primary');
+      expectVariant(button, variant);
+    }
   });
 });

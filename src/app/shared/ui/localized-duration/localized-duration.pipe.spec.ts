@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { LocalizedDurationPipe } from './localized-duration.pipe';
@@ -15,48 +16,40 @@ describe('LocalizedDurationPipe', () => {
     pipe = TestBed.inject(LocalizedDurationPipe);
   });
 
-  it('returns empty string for null/undefined', () => {
-    expect(pipe.transform(null)).toBe('');
-    expect(pipe.transform(undefined)).toBe('');
+  it.each([null, undefined])('returns an empty string for %s', (value) => {
+    expect(pipe.transform(value)).toBe('');
   });
 
-  it('returns "0s" for zero (not treated as falsy)', () => {
-    expect(pipe.transform(0)).toBe('0s');
+  it.each([
+    [0, '0s'],
+    [1, '1s'],
+    [59, '59s'],
+  ])('shows only seconds below a minute: %ds → "%s"', (seconds, expected) => {
+    expect(pipe.transform(seconds)).toBe(expected);
   });
 
-  it('formats seconds only when under 60', () => {
-    expect(pipe.transform(45)).toBe('45s');
+  it.each([
+    [60, '1m 0s'],
+    [120, '2m 0s'],
+    [125, '2m 5s'],
+    [3599, '59m 59s'],
+  ])('shows minutes and seconds below an hour: %ds → "%s"', (seconds, expected) => {
+    expect(pipe.transform(seconds)).toBe(expected);
   });
 
-  it('formats seconds only when under a minute', () => {
-    expect(pipe.transform(1)).toBe('1s');
+  it.each([
+    [3600, '1h'],
+    [3605, '1h'],
+    [3725, '1h 2m'],
+    [90125, '25h 2m'],
+  ])('shows hours and minutes, dropping seconds: %ds → "%s"', (seconds, expected) => {
+    expect(pipe.transform(seconds)).toBe(expected);
   });
 
-  it('formats minutes and seconds when under an hour', () => {
-    expect(pipe.transform(125)).toBe('2m 5s');
-  });
+  it('follows the active language', () => {
+    TestBed.inject(TranslocoService).setActiveLang('pl');
 
-  it('formats minutes only when seconds remainder is 0', () => {
-    expect(pipe.transform(120)).toBe('2m 0s');
-  });
-
-  it('formats seconds only when exactly 60', () => {
-    expect(pipe.transform(60)).toBe('1m 0s');
-  });
-
-  it('formats hours and minutes when over an hour', () => {
-    expect(pipe.transform(3725)).toBe('1h 2m');
-  });
-
-  it('formats hours only when minutes remainder is 0', () => {
-    expect(pipe.transform(3600)).toBe('1h');
-  });
-
-  it('ignores seconds remainder when hours are present', () => {
-    expect(pipe.transform(3605)).toBe('1h');
-  });
-
-  it('does not wrap around at 24 hours', () => {
-    expect(pipe.transform(86400 + 3725)).toBe('25h 2m');
+    expect(pipe.transform(3725)).toBe('1 godz. 2 min');
+    expect(pipe.transform(125)).toBe('2 min 5 s');
   });
 });

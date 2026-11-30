@@ -3,103 +3,111 @@ import { TestBed } from '@angular/core/testing';
 import { InteractivityChecker } from '@angular/cdk/a11y';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import type { ModalType } from '../confirm-operation/confirm-operation.service';
 import { ConfirmOperationModalComponent } from './confirm-operation-modal.component';
 
+type Inputs = Partial<{ labelKey: string; params: Record<string, unknown>; type: ModalType }>;
+
 describe('ConfirmOperationModalComponent', () => {
-  let component: ConfirmOperationModalComponent;
   let fixture: ComponentFixture<ConfirmOperationModalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
       providers: [
+        // jsdom has no layout, so CDK would consider every element non-focusable.
         {
           provide: InteractivityChecker,
           useValue: { isFocusable: () => true, isTabbable: () => true },
         },
       ],
     }).compileComponents();
+  });
 
+  async function create(inputs: Inputs = {}): Promise<void> {
     fixture = TestBed.createComponent(ConfirmOperationModalComponent);
-    component = fixture.componentInstance;
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
     fixture.detectChanges();
     await fixture.whenStable();
-  });
-
-  function getButtons(): { cancel: HTMLButtonElement; confirm: HTMLButtonElement } {
-    const buttons = fixture.nativeElement.querySelectorAll('button');
-    return { cancel: buttons[0], confirm: buttons[1] };
   }
 
-  describe('label input', () => {
-    it('displays default label', () => {
-      const title = fixture.nativeElement.querySelector('.modal__title');
-      expect(title.textContent).toContain('This operation cannot be undone. Are you sure?');
+  function title(): string {
+    return fixture.nativeElement.querySelector('.modal__title').textContent.trim();
+  }
+
+  function button(label: 'Cancel' | 'Confirm'): HTMLButtonElement {
+    const buttons = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'));
+    return buttons.find((candidate) => candidate.textContent?.trim() === label)!;
+  }
+
+  it('is announced as a modal dialog', async () => {
+    await create();
+
+    const dialog = fixture.nativeElement.querySelector('.modal');
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+  });
+
+  describe('question', () => {
+    it('asks the default question', async () => {
+      await create();
+
+      expect(title()).toBe('This operation cannot be undone. Are you sure?');
     });
 
-    it('displays custom label via input', async () => {
-      fixture.componentRef.setInput('labelKey', 'customKey');
-      fixture.detectChanges();
-      await fixture.whenStable();
+    it('asks a custom question with interpolated params', async () => {
+      await create({ labelKey: 'confirmations.loadAnalysis', params: { repoName: 'strata' } });
 
-      const title = fixture.nativeElement.querySelector('.modal__title');
-      expect(title.textContent).toContain('customKey');
+      expect(title()).toBe('Load the strata analysis?');
     });
   });
 
-  describe('outputs', () => {
-    it('emits dismissEvent when cancel button is clicked', () => {
-      const spy = vi.fn();
-      component.dismissEvent.subscribe(spy);
+  describe('actions', () => {
+    it('emits dismissEvent when the user cancels', async () => {
+      await create();
+      const dismissed = vi.fn();
+      fixture.componentInstance.dismissEvent.subscribe(dismissed);
 
-      getButtons().cancel.click();
+      button('Cancel').click();
 
-      expect(spy).toHaveBeenCalledOnce();
+      expect(dismissed).toHaveBeenCalledOnce();
     });
 
-    it('emits confirmEvent when confirm button is clicked', () => {
-      const spy = vi.fn();
-      component.confirmEvent.subscribe(spy);
+    it('emits confirmEvent when the user confirms', async () => {
+      await create();
+      const confirmed = vi.fn();
+      fixture.componentInstance.confirmEvent.subscribe(confirmed);
 
-      getButtons().confirm.click();
+      button('Confirm').click();
 
-      expect(spy).toHaveBeenCalledOnce();
+      expect(confirmed).toHaveBeenCalledOnce();
     });
   });
 
-  describe('type input', () => {
-    it('defaults to "danger"', () => {
-      expect(component.type()).toBe('danger');
+  describe('type', () => {
+    it('defaults to a dangerous operation with focus on the safe choice', async () => {
+      await create();
+
+      expect(button('Confirm').classList).toContain('btn--danger');
+      expect(document.activeElement).toBe(button('Cancel'));
     });
 
-    it('when confirm button gets danger variant, cancel gets initial focus', async () => {
-      fixture.componentRef.setInput('type', 'danger');
-      fixture.detectChanges();
-      await fixture.whenStable();
+    it('presents a regular confirmation with focus on the confirm button', async () => {
+      await create({ type: 'confirm' });
 
-      const { cancel, confirm } = getButtons();
-      expect(confirm.classList).toContain('btn--danger');
-      expect(cancel.hasAttribute('cdkFocusInitial')).toBe(true);
-      expect(confirm.hasAttribute('cdkFocusInitial')).toBe(false);
+      expect(button('Confirm').classList).toContain('btn--primary');
+      expect(document.activeElement).toBe(button('Confirm'));
     });
 
-    it('when confirm button gets primary variant, confirm gets initial focus', async () => {
-      fixture.componentRef.setInput('type', 'confirm');
-      fixture.detectChanges();
-      await fixture.whenStable();
+    it.each<ModalType>(['danger', 'confirm'])(
+      'always renders cancel as a secondary button for type=%s',
+      async (type) => {
+        await create({ type });
 
-      const { cancel, confirm } = getButtons();
-      expect(confirm.classList).toContain('btn--primary');
-      expect(confirm.hasAttribute('cdkFocusInitial')).toBe(true);
-      expect(cancel.hasAttribute('cdkFocusInitial')).toBe(false);
-    });
-
-    it('cancel button always has "secondary" variant regardless of type', async () => {
-      fixture.componentRef.setInput('type', 'confirm');
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(getButtons().cancel.classList).toContain('btn--secondary');
-    });
+        expect(button('Cancel').classList).toContain('btn--secondary');
+      },
+    );
   });
 });

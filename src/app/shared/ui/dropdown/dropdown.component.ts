@@ -34,7 +34,7 @@ export class DropdownComponent<T> {
   readonly selectionChange = output<T>();
   readonly openedChange = output<boolean>();
 
-  private readonly listbox = viewChild.required(CdkListbox);
+  private readonly listbox = viewChild.required('listbox', { read: CdkListbox });
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('triggerButton');
 
   readonly isOpen = signal(false);

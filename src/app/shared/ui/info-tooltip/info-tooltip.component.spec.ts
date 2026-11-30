@@ -1,210 +1,188 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { OverlayContainer } from '@angular/cdk/overlay';
+import { By } from '@angular/platform-browser';
+import { CdkConnectedOverlay, OverlayContainer } from '@angular/cdk/overlay';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { InfoTooltipComponent } from './info-tooltip.component';
 
+type Inputs = Partial<{
+  textKey: string;
+  position: 'top' | 'bottom' | 'left' | 'right';
+  width: number;
+  iconSize: number;
+}>;
+
 describe('InfoTooltipComponent', () => {
-  let component: InfoTooltipComponent;
   let fixture: ComponentFixture<InfoTooltipComponent>;
-  let overlayContainer: OverlayContainer;
-  let overlayContainerElement: HTMLElement;
+  let overlay: HTMLElement;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
     }).compileComponents();
 
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+  });
+
+  async function create(inputs: Inputs = {}): Promise<void> {
     fixture = TestBed.createComponent(InfoTooltipComponent);
-    component = fixture.componentInstance;
+    for (const [name, value] of Object.entries({ textKey: 'common.loading', ...inputs })) {
+      fixture.componentRef.setInput(name, value);
+    }
+    await render();
+  }
 
-    fixture.componentRef.setInput('textKey', 'testKey');
-
-    overlayContainer = TestBed.inject(OverlayContainer);
-    overlayContainerElement = overlayContainer.getContainerElement();
-
+  async function render(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
-  });
+  }
 
-  afterEach(() => {
-    overlayContainer.ngOnDestroy();
-  });
+  async function dispatch(target: HTMLElement, event: Event): Promise<void> {
+    target.dispatchEvent(event);
+    await render();
+  }
 
-  function getButton(): HTMLButtonElement {
+  function button(): HTMLButtonElement {
     return fixture.nativeElement.querySelector('button.info-button');
   }
 
-  function getTooltip(): HTMLElement | null {
-    return overlayContainerElement.querySelector('.tooltip');
+  function tooltip(): HTMLElement | null {
+    return overlay.querySelector('[role="tooltip"]');
   }
 
-  it('should not render tooltip initially', () => {
-    expect(getTooltip()).toBeNull();
-  });
+  const hover = () => dispatch(button(), new MouseEvent('mouseenter'));
+  const unhover = () => dispatch(button(), new MouseEvent('mouseleave'));
+  const focus = () => dispatch(button(), new FocusEvent('focus'));
+  const blur = () => dispatch(button(), new FocusEvent('blur'));
+  const hoverTooltip = () => dispatch(tooltip()!, new MouseEvent('mouseenter'));
+  const unhoverTooltip = () => dispatch(tooltip()!, new MouseEvent('mouseleave'));
 
-  it('should show tooltip on button mouseenter and hide on mouseleave', async () => {
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
+  describe('trigger button', () => {
+    beforeEach(() => create());
 
-    const tooltip = getTooltip();
-    expect(tooltip).not.toBeNull();
-    expect(tooltip?.textContent).toContain('testKey');
-
-    getButton().dispatchEvent(new MouseEvent('mouseleave'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(getTooltip()).toBeNull();
-  });
-
-  it('should show tooltip on button focus and hide on blur', async () => {
-    getButton().dispatchEvent(new FocusEvent('focus'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(getTooltip()).not.toBeNull();
-
-    getButton().dispatchEvent(new FocusEvent('blur'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(getTooltip()).toBeNull();
-  });
-
-  it('onTooltipEnter() should set visible to true', () => {
-    expect(component.visible).toBe(false);
-
-    component.onTooltipEnter();
-
-    expect(component.visible).toBe(true);
-  });
-
-  it('onTooltipLeave() should set visible to false when nothing else keeps it open', () => {
-    component.onTooltipEnter();
-    expect(component.visible).toBe(true);
-
-    component.onTooltipLeave();
-
-    expect(component.visible).toBe(false);
-  });
-
-  it('onTooltipLeave() should not hide tooltip if button is still focused', () => {
-    component.onFocus();
-    component.onTooltipEnter();
-    expect(component.visible).toBe(true);
-
-    component.onTooltipLeave();
-
-    expect(component.visible).toBe(true);
-  });
-
-  it('should invoke onTooltipEnter() and onTooltipLeave() via their template bindings on the tooltip element', async () => {
-    vi.spyOn(component, 'onTooltipEnter');
-    vi.spyOn(component, 'onTooltipLeave');
-
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const tooltip = getTooltip();
-    tooltip?.dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(component.onTooltipEnter).toHaveBeenCalled();
-
-    tooltip?.dispatchEvent(new MouseEvent('mouseleave'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(component.onTooltipLeave).toHaveBeenCalled();
-  });
-
-  it('should keep tooltip visible when cursor moves from button to tooltip itself', async () => {
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    getButton().dispatchEvent(new MouseEvent('mouseleave'));
-    getTooltip()?.dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(getTooltip()).not.toBeNull();
-  });
-
-  it('should hide tooltip after leaving both button and tooltip', async () => {
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    getButton().dispatchEvent(new MouseEvent('mouseleave'));
-    getTooltip()?.dispatchEvent(new MouseEvent('mouseenter'));
-    getTooltip()?.dispatchEvent(new MouseEvent('mouseleave'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(getTooltip()).toBeNull();
-  });
-
-  it('should hide tooltip on Escape key even if focused and hovered at once', async () => {
-    getButton().dispatchEvent(new FocusEvent('focus'));
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(getTooltip()).not.toBeNull();
-
-    getButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(getTooltip()).toBeNull();
-  });
-
-  it('should link button to tooltip via aria-describedby', () => {
-    expect(getButton().getAttribute('aria-describedby')).toBe(component.tooltipId);
-  });
-
-  it('should apply width input to the rendered tooltip element', async () => {
-    fixture.componentRef.setInput('width', 320);
-    getButton().dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(getTooltip()?.style.width).toBe('320px');
-  });
-
-  describe('position input', () => {
-    it('should build a top-anchored ConnectionPositionPair by default', () => {
-      fixture.componentRef.setInput('position', 'top');
-      component.ngOnInit();
-
-      expect(component.positions[0]).toEqual(
-        expect.objectContaining({ originY: 'top', overlayY: 'bottom' }),
-      );
+    it('has a translated accessible name', () => {
+      expect(button().getAttribute('aria-label')).toBe('More information');
     });
 
-    it('should build a right-anchored ConnectionPositionPair for position="right"', () => {
-      fixture.componentRef.setInput('position', 'right');
-      component.ngOnInit();
+    it('is described by the tooltip it opens', async () => {
+      await hover();
 
-      expect(component.positions[0]).toEqual(
-        expect.objectContaining({ originX: 'end', overlayX: 'start' }),
-      );
+      expect(button().getAttribute('aria-describedby')).toBe(tooltip()!.id);
     });
 
-    it('should build a left-anchored ConnectionPositionPair for position="left"', () => {
-      fixture.componentRef.setInput('position', 'left');
-      component.ngOnInit();
+    it('renders a 16px icon by default', () => {
+      expect(button().querySelector('svg')!.getAttribute('width')).toBe('16');
+    });
+  });
 
-      expect(component.positions[0]).toEqual(
-        expect.objectContaining({ originX: 'start', overlayX: 'end' }),
-      );
+  describe('visibility', () => {
+    beforeEach(() => create());
+
+    it('is hidden initially', () => {
+      expect(tooltip()).toBeNull();
     });
 
-    it('should build a bottom-anchored ConnectionPositionPair for position="bottom"', () => {
-      fixture.componentRef.setInput('position', 'bottom');
-      component.ngOnInit();
+    it('shows the translated text while the button is hovered', async () => {
+      await hover();
+      expect(tooltip()!.textContent).toContain('Loading');
 
-      expect(component.positions[0]).toEqual(
-        expect.objectContaining({ originY: 'bottom', overlayY: 'top' }),
-      );
+      await unhover();
+      expect(tooltip()).toBeNull();
     });
+
+    it('shows while the button is focused', async () => {
+      await focus();
+      expect(tooltip()).not.toBeNull();
+
+      await blur();
+      expect(tooltip()).toBeNull();
+    });
+
+    it('stays open while the pointer moves from the button onto the tooltip', async () => {
+      await hover();
+      button().dispatchEvent(new MouseEvent('mouseleave'));
+      await hoverTooltip();
+
+      expect(tooltip()).not.toBeNull();
+    });
+
+    it('hides once the pointer leaves the tooltip', async () => {
+      await hover();
+      button().dispatchEvent(new MouseEvent('mouseleave'));
+      await hoverTooltip();
+      await unhoverTooltip();
+
+      expect(tooltip()).toBeNull();
+    });
+
+    it('stays open after the pointer leaves the tooltip while the button keeps focus', async () => {
+      await focus();
+      await hoverTooltip();
+      await unhoverTooltip();
+
+      expect(tooltip()).not.toBeNull();
+    });
+
+    it('hides on Escape even when the button is both hovered and focused', async () => {
+      await focus();
+      await hover();
+
+      await dispatch(button(), new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(tooltip()).toBeNull();
+    });
+  });
+
+  describe('inputs', () => {
+    it('renders the tooltip 200px wide by default', async () => {
+      await create();
+      await hover();
+
+      expect(tooltip()!.style.width).toBe('200px');
+    });
+
+    it('applies a custom tooltip width', async () => {
+      await create({ width: 320 });
+      await hover();
+
+      expect(tooltip()!.style.width).toBe('320px');
+    });
+
+    it('applies a custom icon size', async () => {
+      await create({ iconSize: 24 });
+
+      const icon = button().querySelector('svg')!;
+      expect(icon.getAttribute('width')).toBe('24');
+      expect(icon.getAttribute('height')).toBe('24');
+    });
+
+    it.each([
+      [undefined, { originY: 'top', overlayY: 'bottom', offsetY: -8 }],
+      ['top', { originY: 'top', overlayY: 'bottom', offsetY: -8 }],
+      ['bottom', { originY: 'bottom', overlayY: 'top', offsetY: 8 }],
+      ['left', { originX: 'start', overlayX: 'end', offsetX: -8 }],
+      ['right', { originX: 'end', overlayX: 'start', offsetX: 8 }],
+    ] as const)('anchors the overlay for position=%s', async (position, expected) => {
+      await create(position ? { position } : {});
+
+      // The directive sits on an <ng-template> (a comment node), so query all nodes, not elements.
+      const [templateNode] = fixture.debugElement.queryAllNodes(By.directive(CdkConnectedOverlay));
+      const connectedOverlay = templateNode.injector.get(CdkConnectedOverlay);
+
+      expect(connectedOverlay.positions).toEqual([expect.objectContaining(expected)]);
+    });
+  });
+
+  it('gives every instance a unique tooltip id', async () => {
+    await create();
+    await hover();
+    const firstId = tooltip()!.id;
+    await unhover();
+
+    await create();
+    await hover();
+
+    expect(tooltip()!.id).not.toBe(firstId);
   });
 });

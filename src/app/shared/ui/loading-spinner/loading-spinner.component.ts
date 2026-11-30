@@ -6,6 +6,8 @@ import type { AfterViewInit, OnDestroy } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './loading-spinner.component.html',
   styleUrl: './loading-spinner.component.scss',
+  // Decorative: every usage pairs the spinner with a visible, translated loading label.
+  host: { 'aria-hidden': 'true' },
 })
 export class LoadingSpinnerComponent implements AfterViewInit, OnDestroy {
   private readonly element = inject(ElementRef<HTMLElement>);

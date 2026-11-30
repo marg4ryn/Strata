@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { LocalizedDatePipe } from './localized-date.pipe';
@@ -15,35 +16,32 @@ describe('LocalizedDatePipe', () => {
     pipe = TestBed.inject(LocalizedDatePipe);
   });
 
-  it('returns empty string for null/undefined/empty', () => {
-    expect(pipe.transform(null)).toBe('');
-    expect(pipe.transform(undefined)).toBe('');
-    expect(pipe.transform('')).toBe('');
+  it.each([null, undefined, ''])('returns an empty string for %j', (value) => {
+    expect(pipe.transform(value)).toBe('');
   });
 
-  it('formats a Date object', () => {
-    const res = pipe.transform(new Date(2024, 0, 15));
-    expect(res).toBe(new Date(2024, 0, 15).toLocaleString('en', { dateStyle: 'medium' }));
+  it.each([
+    ['a Date', new Date(2024, 0, 15)],
+    ['a local timestamp', new Date(2024, 0, 15).getTime()],
+    ['an ISO local date-time', '2024-01-15T10:30:00'],
+  ])('formats %s as a medium date', (_, value) => {
+    expect(pipe.transform(value)).toBe('Jan 15, 2024');
   });
 
-  it('formats an ISO date-only string without timezone shift', () => {
-    const res = pipe.transform('2024-01-15');
-    expect(res).toBe(new Date(2024, 0, 15).toLocaleString('en', { dateStyle: 'medium' }));
+  it('formats an ISO date as that calendar day in every time zone', () => {
+    // new Date('2024-01-15') would be UTC midnight, i.e. Jan 14 west of Greenwich.
+    expect(pipe.transform('2024-01-15')).toBe('Jan 15, 2024');
   });
 
-  it('formats an ISO datetime string', () => {
-    const res = pipe.transform('2024-01-15T10:30:00');
-    expect(res).toBe(new Date('2024-01-15T10:30:00').toLocaleString('en', { dateStyle: 'medium' }));
+  it('applies custom format options', () => {
+    expect(pipe.transform('2024-01-15T10:30:00', { dateStyle: 'short', timeStyle: 'short' })).toBe(
+      '1/15/24, 10:30 AM',
+    );
   });
 
-  it('formats a numeric timestamp', () => {
-    const timestamp = new Date(2024, 0, 15).getTime();
-    const res = pipe.transform(timestamp);
-    expect(res).toBe(new Date(timestamp).toLocaleString('en', { dateStyle: 'medium' }));
-  });
+  it('follows the active language', () => {
+    TestBed.inject(TranslocoService).setActiveLang('pl');
 
-  it('applies custom options', () => {
-    const res = pipe.transform('2024-01-15', { dateStyle: 'short' });
-    expect(res).toBe(new Date(2024, 0, 15).toLocaleString('en', { dateStyle: 'short' }));
+    expect(pipe.transform('2024-01-15')).toBe('15 sty 2024');
   });
 });

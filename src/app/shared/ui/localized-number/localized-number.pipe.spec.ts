@@ -1,10 +1,17 @@
+import { registerLocaleData } from '@angular/common';
+import localePl from '@angular/common/locales/pl';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { LocalizedNumberPipe } from './localized-number.pipe';
 
 describe('LocalizedNumberPipe', () => {
   let pipe: LocalizedNumberPipe;
+
+  beforeAll(() => {
+    registerLocaleData(localePl);
+  });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -15,40 +22,36 @@ describe('LocalizedNumberPipe', () => {
     pipe = TestBed.inject(LocalizedNumberPipe);
   });
 
-  it('returns empty string for null/undefined', () => {
-    expect(pipe.transform(null)).toBe('');
-    expect(pipe.transform(undefined)).toBe('');
+  it.each([null, undefined])('returns an empty string for %s', (value) => {
+    expect(pipe.transform(value)).toBe('');
   });
 
-  it('returns "0" for zero (not treated as falsy)', () => {
-    expect(pipe.transform(0)).toBe('0');
+  it.each([
+    [0, '0'],
+    [1234, '1,234'],
+    [1234.5, '1,234.5'],
+    [1234.5678, '1,234.57'],
+    [-42.5, '-42.5'],
+  ])('formats %d as "%s" with up to two decimal places by default', (value, expected) => {
+    expect(pipe.transform(value)).toBe(expected);
   });
 
-  it('formats an integer with default digitsInfo', () => {
-    expect(pipe.transform(1234)).toBe('1,234');
+  it.each([
+    ['1.2-2', '1,234.50'],
+    ['1.0-0', '1,235'],
+  ])('applies digitsInfo "%s"', (digitsInfo, expected) => {
+    expect(pipe.transform(1234.5, digitsInfo)).toBe(expected);
   });
 
-  it('rounds to max 2 decimal places by default', () => {
-    expect(pipe.transform(1234.5678)).toBe('1,234.57');
-  });
-
-  it('does not add trailing zeros beyond minimum digits by default', () => {
-    expect(pipe.transform(1234.5)).toBe('1,234.5');
-  });
-
-  it('formats negative numbers', () => {
-    expect(pipe.transform(-42.5)).toBe('-42.5');
-  });
-
-  it('applies custom digitsInfo', () => {
-    expect(pipe.transform(1234.5, '1.2-2')).toBe('1,234.50');
-  });
-
-  it('applies digitsInfo with no decimal places', () => {
-    expect(pipe.transform(1234.9, '1.0-0')).toBe('1,235');
-  });
-
-  it('formats percents when specified', () => {
+  it('formats a value expressed in percent points as a percentage', () => {
     expect(pipe.transform(42.5, '1.0-1', 'percent')).toBe('42.5%');
+  });
+
+  it('follows the active language', () => {
+    TestBed.inject(TranslocoService).setActiveLang('pl');
+
+    // Polish groups thousands with a non-breaking space and uses a decimal comma.
+    expect(pipe.transform(1234.5)).toBe('1 234,5');
+    expect(pipe.transform(42.5, '1.0-1', 'percent')).toBe('42,5%');
   });
 });

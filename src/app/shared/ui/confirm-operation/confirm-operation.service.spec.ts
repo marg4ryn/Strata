@@ -1,135 +1,150 @@
+import { DestroyRef, EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Overlay } from '@angular/cdk/overlay';
-import type { DestroyRef } from '@angular/core';
-import { Subscription, Subject } from 'rxjs';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 
+import { getTranslocoModule } from '@app/core/transloco';
 import { ConfirmOperationService } from './confirm-operation.service';
+import type { ModalType } from './confirm-operation.service';
 
 describe('ConfirmOperationService', () => {
   let service: ConfirmOperationService;
-  let dismissEvent$: Subject<void>;
-  let confirmEvent$: Subject<void>;
-  let backdropClick$: Subject<void>;
-  let keydownEvents$: Subject<KeyboardEvent>;
-  let detachments$: Subject<void>;
-  let overlayRefMock: any;
-  let componentRefMock: any;
-  let overlayMock: any;
+  let overlay: HTMLElement;
+  let caller: EnvironmentInjector;
 
   beforeEach(() => {
-    dismissEvent$ = new Subject();
-    confirmEvent$ = new Subject();
-    backdropClick$ = new Subject();
-    keydownEvents$ = new Subject();
-    detachments$ = new Subject();
-
-    componentRefMock = {
-      setInput: vi.fn(),
-      changeDetectorRef: { detectChanges: vi.fn() },
-      instance: { dismissEvent: dismissEvent$, confirmEvent: confirmEvent$ },
-    };
-
-    overlayRefMock = {
-      attach: vi.fn(() => componentRefMock),
-      dispose: vi.fn(),
-      backdropClick: vi.fn(() => backdropClick$),
-      keydownEvents: vi.fn(() => keydownEvents$),
-      detachments: vi.fn(() => detachments$),
-    };
-
-    overlayMock = {
-      create: vi.fn(() => overlayRefMock),
-      position: vi.fn(() => ({
-        global: vi.fn().mockReturnThis(),
-        centerHorizontally: vi.fn().mockReturnThis(),
-        centerVertically: vi.fn().mockReturnThis(),
-      })),
-    };
-
     TestBed.configureTestingModule({
-      providers: [{ provide: Overlay, useValue: overlayMock }],
+      imports: [getTranslocoModule()],
+      providers: [
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        {
+          provide: InteractivityChecker,
+          useValue: { isFocusable: () => true, isTabbable: () => true },
+        },
+      ],
     });
 
     service = TestBed.inject(ConfirmOperationService);
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    caller = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
   });
 
-  const fakeDestroyRef = () => {
-    let cb: (() => void) | undefined;
-    return {
-      onDestroy: vi.fn((fn: () => void) => (cb = fn)),
-      trigger: () => cb?.(),
-    } as unknown as DestroyRef & { trigger: () => void };
-  };
-
-  it('resolves true and disposes overlay on confirmEvent', async () => {
-    const promise = service.confirm(fakeDestroyRef());
-    confirmEvent$.next();
-    await expect(promise).resolves.toBe(true);
-    expect(overlayRefMock.dispose).toHaveBeenCalled();
+  afterEach(() => {
+    if (!caller.destroyed) caller.destroy();
   });
 
-  it('resolves false on dismissEvent', async () => {
-    const promise = service.confirm(fakeDestroyRef());
-    dismissEvent$.next();
-    await expect(promise).resolves.toBe(false);
+  function confirm(
+    labelKey?: string,
+    type?: ModalType,
+    params?: Record<string, string>,
+  ): Promise<boolean> {
+    return service.confirm(caller.get(DestroyRef), labelKey, type, params);
+  }
+
+  function dialog(): HTMLElement | null {
+    return overlay.querySelector('[role="dialog"]');
+  }
+
+  function dialogButton(label: 'Cancel' | 'Confirm'): HTMLButtonElement {
+    const buttons = Array.from(dialog()!.querySelectorAll('button'));
+    return buttons.find((button) => button.textContent?.trim() === label)!;
+  }
+
+  function pressKey(key: string): void {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  }
+
+  describe('dialog content', () => {
+    it('asks the default question', () => {
+      void confirm();
+
+      expect(dialog()!.textContent).toContain('This operation cannot be undone. Are you sure?');
+    });
+
+    it('asks a custom question with interpolated params', () => {
+      void confirm('confirmations.loadAnalysis', 'confirm', { repoName: 'strata' });
+
+      expect(dialog()!.textContent).toContain('Load the strata analysis?');
+    });
+
+    it('presents a danger confirmation by default', () => {
+      void confirm();
+
+      expect(dialogButton('Confirm').classList).toContain('btn--danger');
+    });
+
+    it('presents a regular confirmation for the "confirm" type', () => {
+      void confirm(undefined, 'confirm');
+
+      expect(dialogButton('Confirm').classList).toContain('btn--primary');
+    });
   });
 
-  it('resolves false on backdrop click', async () => {
-    const promise = service.confirm(fakeDestroyRef());
-    backdropClick$.next();
-    await expect(promise).resolves.toBe(false);
+  describe('result', () => {
+    it('resolves true and closes the dialog when the user confirms', async () => {
+      const result = confirm();
+
+      dialogButton('Confirm').click();
+
+      await expect(result).resolves.toBe(true);
+      expect(dialog()).toBeNull();
+    });
+
+    it('resolves false and closes the dialog when the user cancels', async () => {
+      const result = confirm();
+
+      dialogButton('Cancel').click();
+
+      await expect(result).resolves.toBe(false);
+      expect(dialog()).toBeNull();
+    });
+
+    it('resolves false when the user clicks the backdrop', async () => {
+      const result = confirm();
+
+      overlay.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+
+      await expect(result).resolves.toBe(false);
+      expect(dialog()).toBeNull();
+    });
+
+    it('resolves false when the user presses Escape', async () => {
+      const result = confirm();
+
+      pressKey('Escape');
+
+      await expect(result).resolves.toBe(false);
+      expect(dialog()).toBeNull();
+    });
+
+    it('ignores keys other than Escape', () => {
+      void confirm();
+
+      pressKey('Enter');
+
+      expect(dialog()).not.toBeNull();
+    });
+
+    it('resolves false and closes the dialog when the caller is destroyed', async () => {
+      const result = confirm();
+
+      caller.destroy();
+
+      await expect(result).resolves.toBe(false);
+      expect(dialog()).toBeNull();
+    });
   });
 
-  it('resolves false on Escape keydown, ignores other keys', async () => {
-    const promise = service.confirm(fakeDestroyRef());
-    keydownEvents$.next({ key: 'Enter' } as KeyboardEvent);
-    keydownEvents$.next({ key: 'Escape' } as KeyboardEvent);
-    await expect(promise).resolves.toBe(false);
-  });
+  it('returns focus to the previously focused element once closed', async () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
 
-  it('resolves false when destroyRef triggers onDestroy', async () => {
-    const destroyRef = fakeDestroyRef();
-    const promise = service.confirm(destroyRef);
-    destroyRef.trigger();
-    await expect(promise).resolves.toBe(false);
-  });
+    const result = confirm();
+    dialogButton('Cancel').click();
+    await result;
 
-  it('sets inputs when provided', () => {
-    const params = { param: 'param' };
-    service.confirm(fakeDestroyRef(), 'myLabelKey', 'danger', params);
-    expect(componentRefMock.setInput).toHaveBeenCalledWith('labelKey', 'myLabelKey');
-    expect(componentRefMock.setInput).toHaveBeenCalledWith('type', 'danger');
-    expect(componentRefMock.setInput).toHaveBeenCalledWith(
-      'params',
-      expect.objectContaining(params),
-    );
-  });
-
-  it('does not set inputs when they are absent', () => {
-    service.confirm(fakeDestroyRef());
-    expect(componentRefMock.setInput).not.toHaveBeenCalled();
-  });
-
-  it('unsubscribes dismiss/confirm on detachment', () => {
-    const unsubSpy = vi.spyOn(Subscription.prototype, 'unsubscribe');
-    service.confirm(fakeDestroyRef());
-    const callsBefore = unsubSpy.mock.calls.length;
-    detachments$.next();
-    expect(unsubSpy.mock.calls.length).toBeGreaterThanOrEqual(callsBefore + 2);
-    unsubSpy.mockRestore();
-  });
-
-  it('refocuses previously active element after cleanup', async () => {
-    const btn = document.createElement('button');
-    document.body.appendChild(btn);
-    btn.focus();
-    const focusSpy = vi.spyOn(btn, 'focus');
-
-    const promise = service.confirm(fakeDestroyRef());
-    confirmEvent$.next();
-    await promise;
-
-    expect(focusSpy).toHaveBeenCalled();
-    btn.remove();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
   });
 });

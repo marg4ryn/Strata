@@ -1,72 +1,55 @@
 import { dateToCalendarKey, localNowAsUtcMidnight } from './date.utils';
 
-function setFakeLocalTime(date: Date): void {
-  vi.useFakeTimers();
-  vi.setSystemTime(date);
-}
-
 describe('dateToCalendarKey', () => {
-  it('encodes year, month, and day as a comparable number', () => {
-    const date = new Date(Date.UTC(2026, 6, 18));
-    expect(dateToCalendarKey(date)).toBe(20260718);
+  it.each([
+    ['2026-07-18T00:00:00Z', 20260718],
+    ['2026-01-01T00:00:00Z', 20260101],
+    ['2026-12-31T00:00:00Z', 20261231],
+  ])('encodes %s as %i (YYYYMMDD)', (iso, expected) => {
+    expect(dateToCalendarKey(new Date(iso))).toBe(expected);
   });
 
-  it('encodes January correctly (month index 0)', () => {
-    const date = new Date(Date.UTC(2026, 0, 1));
-    expect(dateToCalendarKey(date)).toBe(20260101);
-  });
-
-  it('encodes December correctly (month index 11)', () => {
-    const date = new Date(Date.UTC(2026, 11, 31));
-    expect(dateToCalendarKey(date)).toBe(20261231);
-  });
-
-  it('ignores time-of-day component', () => {
+  it('uses the UTC calendar day and ignores the time of day', () => {
     const midnight = new Date(Date.UTC(2026, 6, 18, 0, 0, 0));
-    const laterSameDay = new Date(Date.UTC(2026, 6, 18, 23, 59, 59));
-    expect(dateToCalendarKey(midnight)).toBe(dateToCalendarKey(laterSameDay));
+    const lastSecond = new Date(Date.UTC(2026, 6, 18, 23, 59, 59));
+
+    expect(dateToCalendarKey(lastSecond)).toBe(dateToCalendarKey(midnight));
   });
 
-  it('produces keys that sort correctly for comparison', () => {
-    const earlier = new Date(Date.UTC(2026, 6, 17));
-    const later = new Date(Date.UTC(2026, 6, 18));
-    expect(dateToCalendarKey(earlier)).toBeLessThan(dateToCalendarKey(later));
-  });
-
-  it('produces different keys across year boundaries', () => {
-    const endOfYear = new Date(Date.UTC(2025, 11, 31));
-    const startOfNextYear = new Date(Date.UTC(2026, 0, 1));
-    expect(dateToCalendarKey(endOfYear)).toBeLessThan(dateToCalendarKey(startOfNextYear));
+  it.each([
+    ['consecutive days', Date.UTC(2026, 6, 17), Date.UTC(2026, 6, 18)],
+    ['a month boundary', Date.UTC(2026, 0, 31), Date.UTC(2026, 1, 1)],
+    ['a year boundary', Date.UTC(2025, 11, 31), Date.UTC(2026, 0, 1)],
+  ])('orders keys chronologically across %s', (_, earlier, later) => {
+    expect(dateToCalendarKey(new Date(earlier))).toBeLessThan(dateToCalendarKey(new Date(later)));
   });
 
   it('returns NaN for an invalid date', () => {
-    const invalid = new Date('not-a-date');
-    expect(Number.isNaN(dateToCalendarKey(invalid))).toBe(true);
+    expect(dateToCalendarKey(new Date('not-a-date'))).toBeNaN();
   });
 });
 
 describe('localNowAsUtcMidnight', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('returns a Date at UTC midnight for the current local date', () => {
-    setFakeLocalTime(new Date(2026, 6, 18, 15, 30, 45));
+  it('returns UTC midnight of the current local calendar day', () => {
+    vi.setSystemTime(new Date(2026, 6, 18, 15, 30, 45));
 
-    const res = localNowAsUtcMidnight();
-
-    expect(res.getUTCFullYear()).toBe(2026);
-    expect(res.getUTCMonth()).toBe(6);
-    expect(res.getUTCDate()).toBe(18);
-    expect(res.getUTCHours()).toBe(0);
-    expect(res.getUTCMinutes()).toBe(0);
-    expect(res.getUTCSeconds()).toBe(0);
-    expect(res.getUTCMilliseconds()).toBe(0);
+    expect(localNowAsUtcMidnight().toISOString()).toBe('2026-07-18T00:00:00.000Z');
   });
 
-  it('reflects a different local date at a different fixed time', () => {
-    setFakeLocalTime(new Date(2026, 0, 1, 0, 5, 0));
-    const res = localNowAsUtcMidnight();
-    expect(dateToCalendarKey(res)).toBe(20260101);
+  it.each([
+    ['just after local midnight', new Date(2026, 0, 1, 0, 5)],
+    ['just before local midnight', new Date(2026, 0, 1, 23, 55)],
+  ])('keeps the local calendar day %s', (_, localNow) => {
+    vi.setSystemTime(localNow);
+
+    expect(dateToCalendarKey(localNowAsUtcMidnight())).toBe(20260101);
   });
 });

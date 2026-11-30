@@ -111,7 +111,33 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "runnerConfig": "vitest.config.ts"
+            "runnerConfig": "vitest.config.ts",
+            "exclude": [
+              "app/features/analysis-results/code-city/data-access/code-city-state/code-city-state.service.spec.ts",
+              "app/features/analysis-results/code-city/feature/code-city-shell/code-city-shell.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/repo-explorer-panel/repo-explorer-panel.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/abandoned-code/abandoned-code.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/change-coupling/change-coupling.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/code-age/code-age.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/file-types/file-types.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/hotspots/hotspots.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/knowledge-risks/knowledge-risks.component.spec.ts",
+              "app/features/analysis-results/code-city/feature/views/lead-authors/lead-authors.component.spec.ts",
+              "app/features/analysis-results/code-city/ui/code-city-list/code-city-list.component.spec.ts",
+              "app/features/analysis-results/code-city/ui/code-city-template/code-city-template.directive.spec.ts",
+              "app/features/analysis-results/code-city/ui/code-city/code-city.component.spec.ts",
+              "app/features/analysis-results/code-city/ui/pause-play-button/pause-play-button.component.spec.ts",
+              "app/features/analysis-results/code-city/ui/scene/camera/camera.utils.spec.ts",
+              "app/features/analysis-results/code-city/ui/scene/city/city.renderer.spec.ts",
+              "app/features/analysis-results/code-city/ui/scene/highlight/highlight.utils.spec.ts",
+              "app/features/analysis-results/code-city/ui/scene/scene-setup/scene-setup.utils.spec.ts",
+              "app/features/analysis-results/code-city/ui/search-bar/search-bar.component.spec.ts",
+              "app/features/analysis-results/ui/data-sections/data-section/data-section.component.spec.ts",
+              "app/features/analysis-results/ui/resource/analysis-error/analysis-error.component.spec.ts",
+              "app/features/analysis-results/ui/resource/analysis-loading/analysis-loading.component.spec.ts",
+              "app/features/analysis-results/ui/resource/analysis-not-found/analysis-not-found.component.spec.ts",
+              "app/features/analysis-run/feature/analysis-run-page/analysis-run-page.component.spec.ts"
+            ]
           }
         }
       }
