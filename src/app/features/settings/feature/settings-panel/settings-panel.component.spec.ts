@@ -1,102 +1,108 @@
+import { signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { By } from '@angular/platform-browser';
-import { signal } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { MockService } from 'ng-mocks';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import { ContextLogger, LoggerService } from '@app/core/logger';
 import { LanguageFacade } from '@app/core/language';
 import type { LangPreference } from '@app/core/language';
-import { SettingsPanelComponent } from './settings-panel.component';
 import { SettingsFacade } from '../../settings.facade';
+import { SettingsPanelComponent } from './settings-panel.component';
 
 describe('SettingsPanelComponent', () => {
-  let component: SettingsPanelComponent;
   let fixture: ComponentFixture<SettingsPanelComponent>;
-
-  let settingsFacade: {
-    showPanel: ReturnType<typeof signal<boolean>>;
-    closePanel: ReturnType<typeof vi.fn>;
-  };
-
-  let languageFacade: {
-    langPreference: ReturnType<typeof signal<LangPreference>>;
-    setPreference: ReturnType<typeof vi.fn>;
-  };
+  let settings: SettingsFacade;
 
   beforeEach(async () => {
-    settingsFacade = {
-      showPanel: signal(false),
-      closePanel: vi.fn(),
-    };
-
-    languageFacade = {
-      langPreference: signal('en'),
-      setPreference: vi.fn(),
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [SettingsPanelComponent, getTranslocoModule()],
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [
-        { provide: SettingsFacade, useValue: settingsFacade },
-        { provide: LanguageFacade, useValue: languageFacade },
+        {
+          provide: LanguageFacade,
+          useValue: { langPreference: signal<LangPreference>('en'), setPreference: vi.fn() },
+        },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        // tabIndex is computed correctly by jsdom (0 for buttons, -1 for plain elements).
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
       ],
-    }).compileComponents();
+    });
+
+    settings = TestBed.inject(SettingsFacade);
+    settings.openPanel();
 
     fixture = TestBed.createComponent(SettingsPanelComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    await render();
   });
 
-  function getTrigger(): HTMLButtonElement {
-    return fixture.debugElement.query(By.css('.lang-switcher__trigger .dropdown__trigger'))
-      .nativeElement as HTMLButtonElement;
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
   }
 
-  it('has cdkTrapFocus applied to container', () => {
-    const settingsContainer = fixture.nativeElement.querySelector('.settings-panel');
-    expect(settingsContainer.getAttribute('cdktrapfocus')).not.toBeNull();
-  });
+  function panel(): HTMLElement {
+    return fixture.nativeElement;
+  }
 
-  it('calls closePanel when close button is clicked', () => {
-    const closeBtn: HTMLButtonElement =
-      fixture.nativeElement.querySelector('.settings-panel__close');
-    closeBtn.click();
+  function closeButton(): HTMLButtonElement {
+    return panel().querySelector('.settings-panel__close')!;
+  }
 
-    expect(settingsFacade.closePanel).toHaveBeenCalledOnce();
-  });
-
-  it('renders the panel title', () => {
-    const title = fixture.nativeElement.querySelector('.settings-panel__title');
-    expect(title.textContent).toContain('Settings');
-  });
-
-  it('renders language switcher inside a section labeled "Language"', () => {
-    const sectionEl = fixture.nativeElement.querySelector('app-settings-section');
-    expect(sectionEl.getAttribute('headerKey')).toBe('settings.language.header');
-    expect(sectionEl.querySelector('app-language-switcher')).toBeTruthy();
-  });
-
-  it('initially innerOverlayOpen is false', () => {
-    expect(component.innerOverlayOpen()).toBeFalsy();
-  });
-
-  it('sets innerOverlayOpen to true when real language switcher opens', () => {
-    getTrigger().click();
-    fixture.detectChanges();
-
-    expect(component.innerOverlayOpen()).toBeTruthy();
-  });
-
-  it('disables cdkTrapFocus while inner overlay is open', () => {
-    const trapFocusDebugEl = fixture.debugElement.query((el) =>
-      el.nativeElement.classList.contains('settings-panel'),
+  function focusTrapAnchorsActive(): boolean[] {
+    return Array.from(panel().querySelectorAll('.cdk-focus-trap-anchor')).map((anchor) =>
+      anchor.hasAttribute('tabindex'),
     );
-    const trapFocusDirective = trapFocusDebugEl.injector.get(CdkTrapFocus);
+  }
 
-    getTrigger().click();
-    fixture.detectChanges();
+  it('shows a translated title', () => {
+    expect(panel().querySelector('.settings-panel__title')!.textContent).toBe('Settings');
+  });
 
-    expect(trapFocusDirective.enabled).toBeFalsy();
+  it('offers the language switcher in a "Language" section', () => {
+    const section = panel().querySelector('app-settings-section')!;
+
+    expect(section.querySelector('h2')!.textContent).toBe('Language');
+    expect(section.querySelector('app-language-switcher')).not.toBeNull();
+  });
+
+  describe('closing', () => {
+    it('has a translated accessible name and tooltip', () => {
+      expect(closeButton().getAttribute('aria-label')).toBe('Close settings');
+      expect(closeButton().title).toBe('Close settings');
+    });
+
+    it('closes the panel', () => {
+      closeButton().click();
+
+      expect(settings.showPanel()).toBe(false);
+    });
+  });
+
+  describe('focus', () => {
+    it('moves focus to its first control when it opens', () => {
+      expect(document.activeElement).toBe(closeButton());
+    });
+
+    it('traps focus inside the panel', () => {
+      expect(focusTrapAnchorsActive()).toEqual([true, true]);
+    });
+
+    it('releases the trap while the language list is open, so focus can reach the list', async () => {
+      panel().querySelector<HTMLButtonElement>('app-language-switcher button')!.click();
+      await render();
+
+      expect(focusTrapAnchorsActive()).toEqual([false, false]);
+    });
   });
 });

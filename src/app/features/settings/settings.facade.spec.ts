@@ -1,56 +1,47 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { MockService } from 'ng-mocks';
 
+import { ContextLogger, LoggerService } from '@app/core/logger';
 import { SettingsFacade } from './settings.facade';
-import { SettingsStoreService } from './data-access/settings-store/settings-store.service';
-import { SettingsService } from './data-access/settings/settings.service';
 
+/** The settings state is tested through the facade; the store and service inside are real. */
 describe('SettingsFacade', () => {
-  let service: SettingsFacade;
-  let store: {
-    showPanel: ReturnType<typeof signal<boolean>>;
-  };
-
-  let settingsService: {
-    openPanel: ReturnType<typeof vi.fn>;
-    closePanel: ReturnType<typeof vi.fn>;
-  };
+  let facade: SettingsFacade;
 
   beforeEach(() => {
-    store = {
-      showPanel: signal(false),
-    };
-
-    settingsService = {
-      openPanel: vi.fn(),
-      closePanel: vi.fn(),
-    };
-
     TestBed.configureTestingModule({
       providers: [
-        { provide: SettingsService, useValue: settingsService },
-        { provide: SettingsStoreService, useValue: store },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
       ],
     });
-    service = TestBed.inject(SettingsFacade);
+
+    facade = TestBed.inject(SettingsFacade);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it('starts with the panel closed', () => {
+    expect(facade.showPanel()).toBe(false);
   });
 
-  it('updates computed signals', () => {
-    store.showPanel.set(true);
-    expect(service.showPanel()).toBeTruthy();
+  it('opens the panel', () => {
+    facade.openPanel();
+
+    expect(facade.showPanel()).toBe(true);
   });
 
-  it('handles openPanel', () => {
-    service.openPanel();
-    expect(settingsService.openPanel).toHaveBeenCalledOnce();
+  it('closes the panel', () => {
+    facade.openPanel();
+    facade.closePanel();
+
+    expect(facade.showPanel()).toBe(false);
   });
 
-  it('handles closePanel', () => {
-    service.closePanel();
-    expect(settingsService.closePanel).toHaveBeenCalledOnce();
+  it('keeps the panel open when opened twice', () => {
+    facade.openPanel();
+    facade.openPanel();
+
+    expect(facade.showPanel()).toBe(true);
   });
 });

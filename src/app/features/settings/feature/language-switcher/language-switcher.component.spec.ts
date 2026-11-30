@@ -1,104 +1,126 @@
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import { signal } from '@angular/core';
+import { OverlayContainer } from '@angular/cdk/overlay';
 
-import { DropdownComponent } from '@app/shared/ui';
 import { getTranslocoModule } from '@app/core/transloco';
 import { LanguageFacade } from '@app/core/language';
 import type { LangPreference } from '@app/core/language';
 import { LanguageSwitcherComponent } from './language-switcher.component';
 
-describe('LanguageSwitcherComponent', () => {
-  let component: LanguageSwitcherComponent;
-  let fixture: ComponentFixture<LanguageSwitcherComponent>;
+@Component({
+  imports: [LanguageSwitcherComponent],
+  template: `<app-language-switcher (openedChange)="openedChanges.push($event)" />`,
+})
+class HostComponent {
+  readonly openedChanges: boolean[] = [];
+}
 
-  let facade: {
-    langPreference: ReturnType<typeof signal<LangPreference>>;
-    setPreference: ReturnType<typeof vi.fn>;
-  };
+describe('LanguageSwitcherComponent', () => {
+  let fixture: ComponentFixture<HostComponent>;
+  let overlay: HTMLElement;
+  let preference: ReturnType<typeof signal<LangPreference>>;
+  let setPreference: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    vi.useFakeTimers();
+    preference = signal<LangPreference>('en');
+    setPreference = vi.fn((value: LangPreference) => preference.set(value));
 
-    facade = {
-      langPreference: signal('en'),
-      setPreference: vi.fn(),
-    };
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        { provide: LanguageFacade, useValue: { langPreference: preference, setPreference } },
+      ],
+    });
 
-    await TestBed.configureTestingModule({
-      imports: [LanguageSwitcherComponent, DropdownComponent, getTranslocoModule()],
-      providers: [{ provide: LanguageFacade, useValue: facade }],
-    }).compileComponents();
+    fixture = TestBed.createComponent(HostComponent);
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    await render();
+  });
 
-    fixture = TestBed.createComponent(LanguageSwitcherComponent);
-    component = fixture.componentInstance;
+  async function render(): Promise<void> {
     fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  function trigger(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('button');
+  }
+
+  function options(): HTMLElement[] {
+    return Array.from(overlay.querySelectorAll<HTMLElement>('[role="option"]'));
+  }
+
+  function option(label: string): HTMLElement {
+    return options().find((candidate) => candidate.textContent?.trim() === label)!;
+  }
+
+  function isOpen(): boolean {
+    return overlay.querySelector('[role="listbox"]') !== null;
+  }
+
+  async function open(): Promise<void> {
+    trigger().click();
+    await render();
+  }
+
+  async function choose(label: string): Promise<void> {
+    await open();
+    option(label).click();
+    await render();
+  }
+
+  describe('trigger', () => {
+    it('has a translated accessible name', () => {
+      expect(trigger().getAttribute('aria-label')).toBe('Select language');
+    });
+
+    it.each<[LangPreference, string]>([
+      ['en', 'English'],
+      ['pl', 'Polski'],
+      ['system', 'System'],
+    ])('shows the "%s" preference as "%s"', async (value, label) => {
+      preference.set(value);
+      await render();
+
+      expect(trigger().textContent?.trim()).toBe(label);
+    });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+  it('offers the system preference and every language', async () => {
+    await open();
+
+    expect(options().map((candidate) => candidate.textContent?.trim())).toEqual([
+      'System',
+      'English',
+      'Polski',
+    ]);
   });
 
-  const getButton = () => fixture.nativeElement.querySelector('button');
+  it('switches to the chosen language and closes', async () => {
+    await choose('Polski');
 
-  it('displays current language label', () => {
-    expect(getButton().textContent).toContain('English');
+    expect(setPreference).toHaveBeenCalledExactlyOnceWith('pl');
+    expect(trigger().textContent?.trim()).toBe('Polski');
+    expect(isOpen()).toBe(false);
   });
 
-  it('falls back to the first option for unknown preference', () => {
-    facade.langPreference.set('xx' as LangPreference);
-    fixture.detectChanges();
+  it('switches to following the system language', async () => {
+    await choose('System');
 
-    expect(component.currentOption).toBe(fixture.componentInstance.options[0]);
+    expect(setPreference).toHaveBeenCalledExactlyOnceWith('system');
   });
 
-  it('translates labelKey for "system"', () => {
-    facade.langPreference.set('system');
-    fixture.detectChanges();
+  it('only closes when the current language is chosen again', async () => {
+    await choose('English');
 
-    expect(getButton().textContent).toContain('System');
+    expect(setPreference).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(false);
   });
 
-  it('opens dropdown and emits openedChange(true) when trigger clicked', () => {
-    const emitted: boolean[] = [];
-    component.openedChange.subscribe((value) => emitted.push(value));
+  it('reports when its list opens and closes', async () => {
+    await choose('Polski');
 
-    getButton().click();
-    fixture.detectChanges();
-
-    expect(component.isOpen()).toBeTruthy();
-    expect(emitted).toEqual([true]);
-  });
-
-  it('does not call setPreference when selecting the current language', () => {
-    const closeSpy = vi.spyOn(component, 'close');
-
-    component.select('en');
-
-    expect(facade.setPreference).not.toHaveBeenCalled();
-    expect(closeSpy).toHaveBeenCalledOnce();
-  });
-
-  it('calls setPreference and closes when selecting a different language', () => {
-    const closeSpy = vi.spyOn(component, 'close');
-
-    component.select('pl' as LangPreference);
-
-    expect(facade.setPreference).toHaveBeenCalledExactlyOnceWith('pl');
-    expect(closeSpy).toHaveBeenCalledOnce();
-  });
-
-  it('emits selectionChange from dropdown and calls select() through the binding', () => {
-    const selectSpy = vi.spyOn(component, 'select');
-    const dropdown = fixture.debugElement.query(By.directive(DropdownComponent))
-      .componentInstance as DropdownComponent<LangPreference>;
-
-    dropdown.selectionChange.emit('pl' as LangPreference);
-    fixture.detectChanges();
-
-    expect(selectSpy).toHaveBeenCalledExactlyOnceWith('pl');
-    expect(facade.setPreference).toHaveBeenCalledExactlyOnceWith('pl');
+    expect(fixture.componentInstance.openedChanges).toEqual([true, false]);
   });
 });
