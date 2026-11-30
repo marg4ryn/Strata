@@ -1,88 +1,72 @@
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { LocalizedDatePipe } from '@app/shared/ui';
+import type { PendingAnalysis } from '../../analysis-run.model';
 import { InfoPanelComponent } from './info-panel.component';
-import type { AnalysisTarget, DateRange, PendingAnalysis } from '../../analysis-run.model';
+
+const ANALYSIS: PendingAnalysis = {
+  sessionId: 's1',
+  // Local time, so the expected text does not depend on the time zone.
+  startedAt: new Date(2026, 0, 15, 12, 30, 15).getTime(),
+  target: { targetURL: 'https://github.com/owner/repo.git', limitRange: false, range: null },
+};
+
+@Component({
+  imports: [InfoPanelComponent],
+  template: `<app-info-panel [pendingAnalysis]="analysis()" />`,
+})
+class HostComponent {
+  readonly analysis = signal<PendingAnalysis | null>(ANALYSIS);
+}
 
 describe('InfoPanelComponent', () => {
-  let fixture: ComponentFixture<InfoPanelComponent>;
+  let fixture: ComponentFixture<HostComponent>;
 
-  const range: DateRange = {
-    startDate: '2000-01-01',
-    endDate: '2000-01-01',
-    timezone: 'Europe/Warsaw',
-  };
-  const target: AnalysisTarget = {
-    targetURL: 'https://example.com/Project.git',
-    limitRange: true,
-    range: range,
-  };
-  const analysis: PendingAnalysis = {
-    sessionId: '1',
-    startedAt: 42,
-    target: target,
-  };
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [InfoPanelComponent, getTranslocoModule()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(InfoPanelComponent);
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
   });
 
-  function setInput(value: PendingAnalysis): void {
-    fixture.componentRef.setInput('pendingAnalysis', value);
+  /** Label → value pairs, with whitespace normalized (ICU may use narrow no-break spaces). */
+  function details(): Record<string, string> {
+    const groups = Array.from(fixture.nativeElement.querySelectorAll('.details__group'));
+    return Object.fromEntries(
+      groups.map((group) => [
+        (group as HTMLElement).querySelector('dt')!.textContent!.trim(),
+        (group as HTMLElement).querySelector('dd')!.textContent!.trim().replace(/\s+/g, ' '),
+      ]),
+    );
   }
 
-  it('renders target URL', () => {
-    setInput(analysis);
-    fixture.detectChanges();
-
-    const url = fixture.nativeElement.querySelector('.details__url');
-    expect(url.textContent).toContain(target.targetURL);
-  });
-
-  it('shows date range section when limitRange is true', () => {
-    setInput(analysis);
-    fixture.detectChanges();
-
-    const rangeEl = fixture.nativeElement.querySelector('.details__range');
-    expect(rangeEl).toBeTruthy();
-  });
-
-  it('does not show date range section when limitRange is false', () => {
-    setInput({
-      ...analysis,
-      target: { ...analysis.target, limitRange: false },
-    });
-    fixture.detectChanges();
-
-    const rangeEl = fixture.nativeElement.querySelector('.details__range');
-    expect(rangeEl).toBeNull();
-  });
-
-  it('formats startedAt using localizedDate pipe with dateStyle and timeStyle', () => {
-    const transformSpy = vi.spyOn(LocalizedDatePipe.prototype, 'transform');
-
-    setInput(analysis);
-    fixture.detectChanges();
-
-    expect(transformSpy).toHaveBeenCalledWith(analysis.startedAt, {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
+  it('describes the analysis of the whole repository history', () => {
+    expect(details()).toEqual({
+      'Started at': 'Jan 15, 2026, 12:30:15 PM',
+      'Target URL': 'https://github.com/owner/repo.git',
     });
   });
 
-  it('formats range start and end dates using localizedDate pipe', () => {
-    const transformSpy = vi.spyOn(LocalizedDatePipe.prototype, 'transform');
-
-    setInput(analysis);
+  it('adds the analysed date range when it was limited', () => {
+    fixture.componentInstance.analysis.set({
+      ...ANALYSIS,
+      target: {
+        ...ANALYSIS.target,
+        limitRange: true,
+        range: { startDate: '2024-01-01', endDate: '2024-06-30', timezone: 'Europe/Warsaw' },
+      },
+    });
     fixture.detectChanges();
 
-    expect(transformSpy).toHaveBeenCalledWith(range.startDate);
-    expect(transformSpy).toHaveBeenCalledWith(range.endDate);
+    expect(details()['Date Range']).toBe('Jan 1, 2024–Jun 30, 2024');
+  });
+
+  it('renders empty details without an analysis', () => {
+    fixture.componentInstance.analysis.set(null);
+    fixture.detectChanges();
+
+    expect(details()).toEqual({ 'Started at': '', 'Target URL': '' });
   });
 });

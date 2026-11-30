@@ -1,23 +1,32 @@
+import { Component } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import type { ValidationError } from '@angular/forms/signals';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import type { AnalysisTargetFormModel } from '../../analysis-run.model';
 import { AnalysisTargetFormComponent } from './analysis-target-form.component';
 
+const VALID_URL = 'https://github.com/owner/repo.git';
+
+@Component({
+  imports: [AnalysisTargetFormComponent],
+  template: `<app-analysis-target-form (analysisTargetData)="submitted.push($event)" />`,
+})
+class HostComponent {
+  readonly submitted: AnalysisTargetFormModel[] = [];
+}
+
 describe('AnalysisTargetFormComponent', () => {
-  let fixture: ComponentFixture<AnalysisTargetFormComponent>;
-  let component: AnalysisTargetFormComponent;
+  let fixture: ComponentFixture<HostComponent>;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 15, 12, 0));
 
-    await TestBed.configureTestingModule({
-      imports: [AnalysisTargetFormComponent, getTranslocoModule()],
-    }).compileComponents();
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
 
-    fixture = TestBed.createComponent(AnalysisTargetFormComponent);
-    component = fixture.componentInstance;
+    fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
   });
 
@@ -25,291 +34,232 @@ describe('AnalysisTargetFormComponent', () => {
     vi.useRealTimers();
   });
 
-  function getUrlInput(): HTMLInputElement {
-    return fixture.debugElement.query(By.css('#analysisTargetURL')).nativeElement;
+  function form(): HTMLElement {
+    return fixture.nativeElement;
   }
 
-  function getCheckbox(): HTMLInputElement {
-    return fixture.debugElement.query(By.css('input[type="checkbox"]')).nativeElement;
+  function urlInput(): HTMLInputElement {
+    return form().querySelector('#analysisTargetURL')!;
   }
 
-  function getDateInputs(): HTMLInputElement[] {
-    return fixture.debugElement
-      .queryAll(By.css('input[type="date"]'))
-      .map((de) => de.nativeElement);
+  function limitRangeCheckbox(): HTMLInputElement {
+    return form().querySelector('input[type="checkbox"]')!;
   }
 
-  function setInputValue(input: HTMLInputElement, value: string): void {
+  function dateInputs(): HTMLInputElement[] {
+    return Array.from(form().querySelectorAll('input[type="date"]'));
+  }
+
+  function submitButton(): HTMLButtonElement {
+    return form().querySelector('button[type="submit"]')!;
+  }
+
+  function errors(id: 'target-url-errors' | 'start-date-errors' | 'end-date-errors'): string[] {
+    return Array.from(form().querySelectorAll(`#${id} li`)).map((li) => li.textContent!.trim());
+  }
+
+  /** Types a value and leaves the field, like a user does. */
+  function type(input: HTMLInputElement, value: string): void {
     input.value = value;
     input.dispatchEvent(new Event('input'));
     input.dispatchEvent(new Event('blur'));
     fixture.detectChanges();
   }
 
-  function submitForm(): void {
-    fixture.debugElement.query(By.css('form')).triggerEventHandler('submit', {
-      preventDefault: () => {},
-    });
-    fixture.detectChanges();
-  }
-
-  async function advance(ms: number): Promise<void> {
+  async function wait(ms: number): Promise<void> {
     await vi.advanceTimersByTimeAsync(ms);
     fixture.detectChanges();
   }
 
-  describe('URL validation', () => {
-    it('is invalid and required when empty', async () => {
-      const input = getUrlInput();
-      setInputValue(input, '');
-      await advance(300);
+  async function submit(): Promise<void> {
+    form().querySelector('form')!.requestSubmit();
+    await wait(0);
+  }
 
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .targetURL()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages).toContain('analysisRun.form.urlRequired');
+  function limitRange(): void {
+    limitRangeCheckbox().click();
+    fixture.detectChanges();
+  }
+
+  describe('repository URL', () => {
+    it.each([
+      ['', 'URL is required'],
+      ['not-a-url', 'Enter a valid URL'],
+      ['https://github.com/owner/repo', 'Enter a valid URL'],
+    ])('rejects "%s" with "%s"', async (value, message) => {
+      type(urlInput(), value);
+      await wait(300);
+
+      expect(errors('target-url-errors')).toEqual([message]);
+      expect(urlInput().classList).toContain('invalid');
     });
 
-    it('is invalid for a malformed URL', async () => {
-      const input = getUrlInput();
-      setInputValue(input, 'invalid-url');
-      await advance(300);
+    it('rejects a URL longer than 500 characters', async () => {
+      type(urlInput(), `https://github.com/${'a'.repeat(500)}.git`);
+      await wait(300);
 
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .targetURL()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages).toContain('analysisRun.form.urlInvalid');
+      expect(errors('target-url-errors')).toHaveLength(1);
     });
 
-    it('is valid for a well-formed URL', async () => {
-      const input = getUrlInput();
-      setInputValue(input, 'https://example.com/Project.git');
-      await advance(300);
+    it('accepts a git repository URL', async () => {
+      type(urlInput(), VALID_URL);
+      await wait(300);
 
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(false);
+      expect(errors('target-url-errors')).toEqual([]);
+      expect(urlInput().classList).not.toContain('invalid');
     });
 
-    it('is invalid when exceeding max length of 500 characters', async () => {
-      const longUrl = 'https://example.com/' + 'a'.repeat(500) + '.git';
-      const input = getUrlInput();
-      setInputValue(input, longUrl);
-      await advance(300);
-
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(true);
-    });
-
-    it('debounces validation by 300ms', async () => {
-      const input = getUrlInput();
-      input.value = 'invalid-url';
-      input.dispatchEvent(new Event('input'));
+    it('waits 300ms after typing before validating', async () => {
+      // Leaving the field commits the value at once, so keep typing in an already touched field.
+      type(urlInput(), VALID_URL);
+      urlInput().value = 'not-a-url';
+      urlInput().dispatchEvent(new Event('input'));
       fixture.detectChanges();
 
-      const hasUrlError = () =>
-        component.analysisTargetForm
-          .targetURL()
-          .errors()
-          .some((e: any) => e.kind === 'url');
+      await wait(299);
+      expect(errors('target-url-errors')).toEqual([]);
 
-      await advance(100);
-      expect(hasUrlError()).toBe(false);
+      await wait(1);
+      expect(errors('target-url-errors')).toEqual(['Enter a valid URL']);
+    });
 
-      await advance(250);
-      expect(hasUrlError()).toBe(true);
+    it('shows no errors before the user leaves the field', () => {
+      expect(errors('target-url-errors')).toEqual([]);
+      expect(urlInput().classList).not.toContain('invalid');
     });
   });
 
-  describe('limitRange checkbox', () => {
-    it('hides and does not require date fields when unchecked', () => {
-      expect(component.analysisTargetForm.limitRange().value()).toBe(false);
-      expect(component.analysisTargetForm.startDate().hidden()).toBe(true);
-      expect(component.analysisTargetForm.endDate().hidden()).toBe(true);
-      expect(getDateInputs().length).toBe(0);
+  describe('date range', () => {
+    it('is hidden until the range is limited', () => {
+      expect(dateInputs()).toHaveLength(0);
+
+      limitRange();
+
+      expect(dateInputs()).toHaveLength(2);
     });
 
-    it('shows and requires date fields when checked', () => {
-      const checkbox = getCheckbox();
-      checkbox.click();
-      fixture.detectChanges();
+    it('requires both dates once the range is limited', async () => {
+      type(urlInput(), VALID_URL);
+      limitRange();
 
-      expect(component.analysisTargetForm.limitRange().value()).toBe(true);
-      expect(component.analysisTargetForm.startDate().hidden()).toBe(false);
-      expect(component.analysisTargetForm.endDate().hidden()).toBe(false);
-      expect(getDateInputs().length).toBe(2);
+      await submit();
 
-      submitForm();
-      expect(component.analysisTargetForm.startDate().invalid()).toBe(true);
-      expect(component.analysisTargetForm.endDate().invalid()).toBe(true);
+      expect(errors('start-date-errors')).toEqual(['Start date is required']);
+      expect(errors('end-date-errors')).toEqual(['End date is required']);
     });
 
-    it('stops requiring dates again after unchecking', () => {
-      const checkbox = getCheckbox();
-      checkbox.click();
-      fixture.detectChanges();
-      checkbox.click();
-      fixture.detectChanges();
+    describe('when limited', () => {
+      beforeEach(() => limitRange());
 
-      expect(component.analysisTargetForm.startDate().hidden()).toBe(true);
-      submitForm();
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(true);
-      expect(getDateInputs().length).toBe(0);
-    });
-  });
+      it('rejects dates before 1970', () => {
+        type(dateInputs()[0], '1969-12-31');
+        type(dateInputs()[1], '1969-12-31');
 
-  describe('date range validation', () => {
-    beforeEach(() => {
-      getCheckbox().click();
-      fixture.detectChanges();
-    });
+        expect(errors('start-date-errors')).toEqual(['Date cannot be earlier than 1/1/1970']);
+        expect(errors('end-date-errors')).toContain('Date cannot be earlier than 1/1/1970');
+      });
 
-    it('rejects start date before 1970-01-01', () => {
-      const [startInput] = getDateInputs();
-      setInputValue(startInput, '1969-12-31');
+      it('rejects dates in the future', () => {
+        type(dateInputs()[0], '2026-01-16');
+        type(dateInputs()[1], '2026-01-16');
 
-      expect(component.analysisTargetForm.startDate().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .startDate()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages.some((m: string) => m.includes('analysisRun.form.dateTooEarly'))).toBe(true);
-    });
+        expect(errors('start-date-errors')).toEqual(['Date cannot be in the future']);
+        expect(errors('end-date-errors')).toEqual(['Date cannot be in the future']);
+      });
 
-    it('rejects end date before 1970-01-01', () => {
-      const [, endInput] = getDateInputs();
-      setInputValue(endInput, '1969-12-31');
+      it('rejects an end date before the start date', () => {
+        type(dateInputs()[0], '2024-06-15');
+        type(dateInputs()[1], '2024-01-01');
 
-      expect(component.analysisTargetForm.endDate().invalid()).toBe(true);
-    });
+        expect(errors('end-date-errors')).toEqual(['End date must be after start date']);
+      });
 
-    it('rejects a start date in the future', () => {
-      const [startInput] = getDateInputs();
-      const future = new Date();
-      future.setFullYear(future.getFullYear() + 1);
-      setInputValue(startInput, future.toISOString().slice(0, 10));
+      it('accepts a range from 1970 up to today', () => {
+        type(dateInputs()[0], '1970-01-01');
+        type(dateInputs()[1], '2026-01-15');
 
-      expect(component.analysisTargetForm.startDate().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .startDate()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages).toContain('analysisRun.form.dateInFuture');
-    });
-
-    it('rejects an end date in the future', () => {
-      const [, endInput] = getDateInputs();
-      const future = new Date();
-      future.setFullYear(future.getFullYear() + 1);
-      setInputValue(endInput, future.toISOString().slice(0, 10));
-
-      expect(component.analysisTargetForm.endDate().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .endDate()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages).toContain('analysisRun.form.dateInFuture');
-    });
-
-    it('rejects end date earlier than start date', () => {
-      const [startInput, endInput] = getDateInputs();
-      setInputValue(startInput, '2024-06-15');
-      setInputValue(endInput, '2024-01-01');
-
-      expect(component.analysisTargetForm.endDate().invalid()).toBe(true);
-      const messages = component.analysisTargetForm
-        .endDate()
-        .errors()
-        .map((e: any) => e.message);
-      expect(messages).toContain('analysisRun.form.endBeforeStart');
-    });
-
-    it('accepts a valid date range', () => {
-      const [startInput, endInput] = getDateInputs();
-      setInputValue(startInput, '1970-01-01');
-      setInputValue(endInput, '1970-01-01');
-
-      expect(component.analysisTargetForm.startDate().invalid()).toBe(false);
-      expect(component.analysisTargetForm.endDate().invalid()).toBe(false);
+        expect(errors('start-date-errors')).toEqual([]);
+        expect(errors('end-date-errors')).toEqual([]);
+      });
     });
   });
 
-  describe('form submission', () => {
-    it('focuses the first invalid control and does not submit when form is invalid', () => {
-      submitForm();
-      fixture.detectChanges();
+  describe('submitting', () => {
+    it('focuses the first invalid field instead of submitting', async () => {
+      await submit();
 
-      expect(component.analysisTargetForm.targetURL().invalid()).toBe(true);
-      expect(document.activeElement).toBe(getUrlInput());
+      expect(document.activeElement).toBe(urlInput());
+      expect(fixture.componentInstance.submitted).toEqual([]);
+    });
+
+    it('submits the whole history of a repository', async () => {
+      type(urlInput(), VALID_URL);
+      await wait(300);
+
+      await submit();
+
+      expect(fixture.componentInstance.submitted).toEqual([
+        { targetURL: VALID_URL, limitRange: false, startDate: null, endDate: null },
+      ]);
+    });
+
+    it('submits a limited range with the dates at UTC midnight', async () => {
+      type(urlInput(), VALID_URL);
+      limitRange();
+      type(dateInputs()[0], '2024-01-01');
+      type(dateInputs()[1], '2024-06-30');
+      await wait(300);
+
+      await submit();
+
+      expect(fixture.componentInstance.submitted).toEqual([
+        {
+          targetURL: VALID_URL,
+          limitRange: true,
+          startDate: new Date('2024-01-01T00:00:00Z'),
+          endDate: new Date('2024-06-30T00:00:00Z'),
+        },
+      ]);
+    });
+
+    it('clears the form after submitting', async () => {
+      type(urlInput(), VALID_URL);
+      limitRange();
+      await wait(300);
+      type(dateInputs()[0], '2024-01-01');
+      type(dateInputs()[1], '2024-06-30');
+
+      await submit();
+
+      expect(urlInput().value).toBe('');
+      expect(limitRangeCheckbox().checked).toBe(false);
+      expect(dateInputs()).toHaveLength(0);
     });
 
     it('disables the submit button while submitting', async () => {
-      const input = getUrlInput();
-      setInputValue(input, 'https://example.com/Project.git');
-      await advance(300);
+      type(urlInput(), VALID_URL);
+      await wait(300);
 
-      const button: HTMLButtonElement = fixture.debugElement.query(
-        By.css('button[type="submit"]'),
-      ).nativeElement;
-
-      submitForm();
+      form().querySelector('form')!.requestSubmit();
       fixture.detectChanges();
-      expect(button.disabled).toBe(true);
-      expect(button.textContent).toContain('Loading');
 
-      await advance(0);
-      expect(button.disabled).toBe(false);
-      expect(button.textContent).toContain('Start Analysis');
+      expect(submitButton().disabled).toBe(true);
+      expect(submitButton().textContent).toContain('Loading');
+
+      await wait(0);
+
+      expect(submitButton().disabled).toBe(false);
+      expect(submitButton().textContent).toContain('Start Analysis');
     });
   });
 
-  describe('isInvalid helper', () => {
-    it('returns false when field is untouched, even if invalid', () => {
-      expect(component.isInvalid(component.analysisTargetForm.targetURL)).toBe(false);
-    });
+  // jsdom clears unparsable values of date inputs, so a parse error (which has no message)
+  // cannot be produced through the DOM.
+  it('falls back to a generic message for errors without one', () => {
+    const component = TestBed.createComponent(AnalysisTargetFormComponent).componentInstance;
 
-    it('returns true only after the field has been touched and is invalid', async () => {
-      const input = getUrlInput();
-      setInputValue(input, '');
-      await advance(300);
-
-      expect(component.isInvalid(component.analysisTargetForm.targetURL)).toBe(true);
-    });
-
-    it('adds the "invalid" class to the URL input when isInvalid is true', async () => {
-      const input = getUrlInput();
-      setInputValue(input, '');
-      await advance(300);
-
-      expect(input.classList.contains('invalid')).toBe(true);
-    });
-
-    it('renders an error-list item for each URL error', async () => {
-      const input = getUrlInput();
-      setInputValue(input, '');
-      await advance(300);
-
-      const items = fixture.debugElement.queryAll(By.css('.analysis-form__error-list li'));
-      expect(items.length).toBeGreaterThan(0);
-      expect(items[0].nativeElement.textContent).toContain('URL is required');
-    });
-  });
-
-  describe('errorMessage', () => {
-    it('returns the message when the error has one', () => {
-      const error = { kind: 'required', message: 'Field is required' } as any;
-      expect(component.errorMessage(error)).toBe('Field is required');
-    });
-
-    it('returns fallback message when error has no message', () => {
-      const error = { kind: 'parse' } as any;
-      expect(component.errorMessage(error)).toBe('analysisRun.form.dateInvalid');
-    });
-
-    it('prefers the original message over the fallback', () => {
-      const error = { kind: 'parse', message: 'Custom parse message' } as any;
-      expect(component.errorMessage(error)).toBe('Custom parse message');
-    });
+    expect(component.errorMessage({ kind: 'parse' } as ValidationError)).toBe(
+      'analysisRun.form.dateInvalid',
+    );
   });
 });

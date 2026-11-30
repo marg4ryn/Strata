@@ -1,139 +1,142 @@
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { ConfirmOperationService, LocalizedDatePipe } from '@app/shared/ui';
+import type { PendingAnalysis } from '../../analysis-run.model';
 import { AnalysisUnfinishedModalComponent } from './analysis-unfinished-modal.component';
-import type { AnalysisTarget, DateRange, PendingAnalysis } from '../../analysis-run.model';
+
+const ANALYSIS: PendingAnalysis = {
+  sessionId: 's1',
+  // Local time, so the expected text does not depend on the time zone.
+  startedAt: new Date(2026, 0, 15, 12, 30, 15).getTime(),
+  target: { targetURL: 'https://github.com/owner/repo.git', limitRange: false, range: null },
+};
+
+@Component({
+  imports: [AnalysisUnfinishedModalComponent],
+  template: `
+    <app-analysis-unfinished-modal
+      [pendingAnalysis]="analysis()"
+      (resumeEvent)="events.push('resume')"
+      (abandonEvent)="events.push('abandon')"
+    />
+  `,
+})
+class HostComponent {
+  readonly analysis = signal<PendingAnalysis | null>(ANALYSIS);
+  readonly events: string[] = [];
+}
 
 describe('AnalysisUnfinishedModalComponent', () => {
-  let component: AnalysisUnfinishedModalComponent;
-  let fixture: ComponentFixture<AnalysisUnfinishedModalComponent>;
-  let confirmModal: { confirm: ReturnType<typeof vi.fn> };
-
-  const range: DateRange = {
-    startDate: '2000-01-01',
-    endDate: '2000-01-01',
-    timezone: 'Europe/Warsaw',
-  };
-  const target: AnalysisTarget = {
-    targetURL: 'https://example.com/Project.git',
-    limitRange: true,
-    range: range,
-  };
-  const analysis: PendingAnalysis = {
-    sessionId: '1',
-    startedAt: 42,
-    target: target,
-  };
+  let fixture: ComponentFixture<HostComponent>;
+  let overlay: HTMLElement;
 
   beforeEach(async () => {
-    confirmModal = { confirm: vi.fn() };
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        // tabIndex is computed correctly by jsdom (0 for buttons, -1 for plain elements).
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
+      ],
+    });
 
-    await TestBed.configureTestingModule({
-      imports: [AnalysisUnfinishedModalComponent, getTranslocoModule()],
-      providers: [{ provide: ConfirmOperationService, useValue: confirmModal }],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(AnalysisUnfinishedModalComponent);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture = TestBed.createComponent(HostComponent);
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    await render();
   });
 
-  function getButtons(): { abandon: HTMLButtonElement; resume: HTMLButtonElement } {
-    const buttons = fixture.nativeElement.querySelectorAll('button');
-    return { abandon: buttons[0], resume: buttons[1] };
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
   }
 
-  function setInput(value: PendingAnalysis): void {
-    fixture.componentRef.setInput('pendingAnalysis', value);
+  function modal(): HTMLElement {
+    return fixture.nativeElement;
   }
 
-  it('renders target URL', () => {
-    setInput(analysis);
-    fixture.detectChanges();
+  /** Label → value pairs, with whitespace normalized (ICU may use narrow no-break spaces). */
+  function details(): Record<string, string> {
+    return Object.fromEntries(
+      Array.from(modal().querySelectorAll('.details__group')).map((group) => [
+        group.querySelector('dt')!.textContent!.trim(),
+        group.querySelector('dd')!.textContent!.trim().replace(/\s+/g, ' '),
+      ]),
+    );
+  }
 
-    const url = fixture.nativeElement.querySelector('.details__url');
-    expect(url.textContent).toContain(target.targetURL);
-  });
+  function button(label: 'Resume' | 'Abandon'): HTMLButtonElement {
+    return Array.from(modal().querySelectorAll<HTMLButtonElement>('.modal__footer button')).find(
+      (candidate) => candidate.textContent!.trim() === label,
+    )!;
+  }
 
-  it('shows date range section when limitRange is true', () => {
-    setInput(analysis);
-    fixture.detectChanges();
+  async function answer(label: 'Confirm' | 'Cancel'): Promise<void> {
+    const buttons = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    );
+    buttons.find((candidate) => candidate.textContent?.trim() === label)!.click();
+    await render();
+  }
 
-    const rangeEl = fixture.nativeElement.querySelector('.details__range');
-    expect(rangeEl).toBeTruthy();
-  });
-
-  it('does not show date range section when limitRange is false', () => {
-    setInput({
-      ...analysis,
-      target: { ...analysis.target, limitRange: false },
-    });
-    fixture.detectChanges();
-
-    const rangeEl = fixture.nativeElement.querySelector('.details__range');
-    expect(rangeEl).toBeNull();
-  });
-
-  it('formats startedAt using localizedDate pipe with dateStyle and timeStyle', () => {
-    const transformSpy = vi.spyOn(LocalizedDatePipe.prototype, 'transform');
-
-    setInput(analysis);
-    fixture.detectChanges();
-
-    expect(transformSpy).toHaveBeenCalledWith(analysis.startedAt, {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
+  it('describes the unfinished analysis', () => {
+    expect(modal().querySelector('h2')!.textContent).toBe('Unfinished analysis found');
+    expect(details()).toEqual({
+      'Started at': 'Jan 15, 2026, 12:30:15 PM',
+      'Target URL': 'https://github.com/owner/repo.git',
     });
   });
 
-  it('formats range start and end dates using localizedDate pipe', () => {
-    const transformSpy = vi.spyOn(LocalizedDatePipe.prototype, 'transform');
+  it('shows the analysed date range when it was limited', async () => {
+    fixture.componentInstance.analysis.set({
+      ...ANALYSIS,
+      target: {
+        ...ANALYSIS.target,
+        limitRange: true,
+        range: { startDate: '2024-01-01', endDate: '2024-06-30', timezone: 'Europe/Warsaw' },
+      },
+    });
+    await render();
 
-    setInput(analysis);
-    fixture.detectChanges();
-
-    expect(transformSpy).toHaveBeenCalledWith(range.startDate);
-    expect(transformSpy).toHaveBeenCalledWith(range.endDate);
+    expect(details()['Date Range']).toBe('Jan 1, 2024–Jun 30, 2024');
   });
 
-  it('emits resumeEvent when resume button is clicked', () => {
-    const spy = vi.fn();
-    component.resumeEvent.subscribe(spy);
+  it('resumes the analysis right away', () => {
+    button('Resume').click();
 
-    getButtons().resume.click();
-
-    expect(spy).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.events).toEqual(['resume']);
   });
 
-  it('opens confirm modal when abandon button is clicked', async () => {
-    confirmModal.confirm.mockResolvedValue(false);
+  describe('abandoning', () => {
+    beforeEach(async () => {
+      button('Abandon').click();
+      await render();
+    });
 
-    getButtons().abandon.click();
+    it('asks for confirmation first', () => {
+      expect(overlay.querySelector('[role="dialog"]')).not.toBeNull();
+      expect(fixture.componentInstance.events).toEqual([]);
+    });
 
-    expect(confirmModal.confirm).toHaveBeenCalledOnce();
-  });
+    it('abandons the analysis once confirmed', async () => {
+      await answer('Confirm');
 
-  it('does not emit abandonEvent when confirm modal is cancelled', async () => {
-    confirmModal.confirm.mockResolvedValue(false);
-    const spy = vi.fn();
-    component.abandonEvent.subscribe(spy);
+      expect(fixture.componentInstance.events).toEqual(['abandon']);
+    });
 
-    getButtons().abandon.click();
-    await fixture.whenStable();
+    it('does nothing when cancelled', async () => {
+      await answer('Cancel');
 
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('emits abandonEvent when confirm modal is confirmed', async () => {
-    confirmModal.confirm.mockResolvedValue(true);
-    const spy = vi.fn();
-    component.abandonEvent.subscribe(spy);
-
-    getButtons().abandon.click();
-    await fixture.whenStable();
-
-    expect(spy).toHaveBeenCalledOnce();
+      expect(fixture.componentInstance.events).toEqual([]);
+    });
   });
 });

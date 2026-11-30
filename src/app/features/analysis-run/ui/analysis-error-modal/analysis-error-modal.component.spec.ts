@@ -1,121 +1,108 @@
+import { Component } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { FocusMonitor } from '@angular/cdk/a11y';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import type { ErrorType, PendingAnalysis } from '../../analysis-run.model';
 import { AnalysisErrorModalComponent } from './analysis-error-modal.component';
 
+const ANALYSIS: PendingAnalysis = {
+  sessionId: 's1',
+  startedAt: new Date(2026, 0, 15, 12, 0).getTime(),
+  target: { targetURL: 'https://github.com/owner/repo.git', limitRange: false, range: null },
+};
+
+@Component({
+  imports: [AnalysisErrorModalComponent],
+  template: `
+    <app-analysis-error-modal
+      [error]="error"
+      [errorType]="errorType"
+      [pendingAnalysis]="analysis"
+      (retryEvent)="events.push('retry')"
+      (cancelEvent)="events.push('cancel')"
+    />
+  `,
+})
+class HostComponent {
+  error = 'Repository not found';
+  errorType: ErrorType = 'server';
+  readonly analysis = ANALYSIS;
+  readonly events: string[] = [];
+}
+
 describe('AnalysisErrorModalComponent', () => {
-  let component: AnalysisErrorModalComponent;
-  let fixture: ComponentFixture<AnalysisErrorModalComponent>;
-  let focusMonitor: FocusMonitor;
-  let focusViaSpy: ReturnType<typeof vi.spyOn>;
-  let stopMonitoringSpy: ReturnType<typeof vi.spyOn>;
+  let fixture: ComponentFixture<HostComponent>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AnalysisErrorModalComponent, getTranslocoModule()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(AnalysisErrorModalComponent);
-    component = fixture.componentInstance;
-
-    focusMonitor = TestBed.inject(FocusMonitor);
-    focusViaSpy = vi.spyOn(focusMonitor, 'focusVia');
-    stopMonitoringSpy = vi.spyOn(focusMonitor, 'stopMonitoring');
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
   });
 
-  function getButtons(): { cancel: HTMLButtonElement; retry: HTMLButtonElement } {
-    const buttons = fixture.nativeElement.querySelectorAll('button');
-    return { cancel: buttons[0], retry: buttons[1] };
+  function render(errorType: ErrorType): void {
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.errorType = errorType;
+    fixture.detectChanges();
   }
 
-  describe('default behavior', () => {
-    beforeEach(async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
+  function modal(): HTMLElement {
+    return fixture.nativeElement;
+  }
+
+  function buttons(): string[] {
+    return Array.from(modal().querySelectorAll<HTMLButtonElement>('.modal__footer button')).map(
+      (button) => button.textContent!.trim(),
+    );
+  }
+
+  function button(label: 'Cancel' | 'Retry'): HTMLButtonElement {
+    return Array.from(modal().querySelectorAll<HTMLButtonElement>('.modal__footer button')).find(
+      (candidate) => candidate.textContent!.trim() === label,
+    )!;
+  }
+
+  it('shows a translated title, the error and the analysis details', () => {
+    render('server');
+
+    expect(modal().querySelector('h2')!.textContent).toBe('Analysis error');
+    expect(modal().querySelector('.error-message')!.textContent).toBe('Repository not found');
+    expect(modal().querySelector('app-info-panel')!.textContent).toContain(
+      'https://github.com/owner/repo.git',
+    );
+  });
+
+  describe('after a server error', () => {
+    beforeEach(() => render('server'));
+
+    it('only offers to cancel, since retrying would fail again', () => {
+      expect(buttons()).toEqual(['Cancel']);
     });
 
-    it('displays error message via input', async () => {
-      fixture.componentRef.setInput('error', 'Server error');
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      const body = fixture.nativeElement.querySelector('.modal__body');
-      expect(body.textContent).toContain('Server error');
+    it('focuses the cancel button', () => {
+      expect(document.activeElement).toBe(button('Cancel'));
     });
 
-    it('emits cancelEvent when cancel button is clicked', () => {
-      const spy = vi.fn();
-      component.cancelEvent.subscribe(spy);
+    it('reports cancelling', () => {
+      button('Cancel').click();
 
-      getButtons().cancel.click();
-
-      expect(spy).toHaveBeenCalledOnce();
-    });
-
-    it('emits retryEvent when retry button is clicked during connection error', () => {
-      const spy = vi.fn();
-      component.retryEvent.subscribe(spy);
-      fixture.componentRef.setInput('errorType', 'connection');
-      fixture.detectChanges();
-
-      getButtons().retry.click();
-
-      expect(spy).toHaveBeenCalledOnce();
-    });
-
-    it('does not emit retryEvent when server error occurs', () => {
-      const spy = vi.fn();
-      component.retryEvent.subscribe(spy);
-      fixture.componentRef.setInput('errorType', 'server');
-      fixture.detectChanges();
-
-      expect(getButtons().retry).toBeUndefined();
-    });
-
-    it('focuses cancel button on init when retry button does not exist', () => {
-      expect(focusViaSpy).toHaveBeenCalledOnce();
-      expect(focusViaSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ nativeElement: getButtons().cancel }),
-        'program',
-      );
-    });
-
-    it('stops monitoring cancel button on destroy', () => {
-      const cancelButton = getButtons().cancel;
-      fixture.destroy();
-
-      expect(stopMonitoringSpy).toHaveBeenCalledOnce();
-      expect(stopMonitoringSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ nativeElement: cancelButton }),
-      );
+      expect(fixture.componentInstance.events).toEqual(['cancel']);
     });
   });
 
-  describe('connection error on init', () => {
-    beforeEach(async () => {
-      fixture.componentRef.setInput('errorType', 'connection');
-      fixture.detectChanges();
-      await fixture.whenStable();
+  describe('after a connection error', () => {
+    beforeEach(() => render('connection'));
+
+    it('offers to retry or cancel', () => {
+      expect(buttons()).toEqual(['Cancel', 'Retry']);
     });
 
-    it('focuses retry button on init when retry button exists', () => {
-      expect(focusViaSpy).toHaveBeenCalledOnce();
-      expect(focusViaSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ nativeElement: getButtons().retry }),
-        'program',
-      );
+    it('focuses the retry button', () => {
+      expect(document.activeElement).toBe(button('Retry'));
     });
 
-    it('stops monitoring retry button on destroy', () => {
-      const retryButton = getButtons().retry;
-      fixture.destroy();
+    it('reports retrying', () => {
+      button('Retry').click();
 
-      expect(stopMonitoringSpy).toHaveBeenCalledOnce();
-      expect(stopMonitoringSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ nativeElement: retryButton }),
-      );
+      expect(fixture.componentInstance.events).toEqual(['retry']);
     });
   });
 });

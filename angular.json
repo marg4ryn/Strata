@@ -112,6 +112,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runnerConfig": "vitest.config.ts",
+            "coverageExclude": ["**/*-testing/**"],
             "exclude": [
               "app/features/analysis-results/code-city/data-access/code-city-state/code-city-state.service.spec.ts",
               "app/features/analysis-results/code-city/feature/code-city-shell/code-city-shell.component.spec.ts",
@@ -135,8 +136,7 @@
               "app/features/analysis-results/ui/data-sections/data-section/data-section.component.spec.ts",
               "app/features/analysis-results/ui/resource/analysis-error/analysis-error.component.spec.ts",
               "app/features/analysis-results/ui/resource/analysis-loading/analysis-loading.component.spec.ts",
-              "app/features/analysis-results/ui/resource/analysis-not-found/analysis-not-found.component.spec.ts",
-              "app/features/analysis-run/feature/analysis-run-page/analysis-run-page.component.spec.ts"
+              "app/features/analysis-results/ui/resource/analysis-not-found/analysis-not-found.component.spec.ts"
             ]
           }
         }

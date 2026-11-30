@@ -2,6 +2,7 @@ import { Service, inject, effect, untracked } from '@angular/core';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { injectLogger } from '@app/core/logger';
+import { repoNameFromUrl } from '@app/shared/utils';
 import { AnalysisResultsFacade } from '@app/features/analysis-results';
 import { NotificationsFacade } from '@app/features/notifications';
 import { AnalysisHistoryFacade } from '@app/features/analysis-history';
@@ -279,8 +280,6 @@ export class AnalysisRunService {
   }
 
   getRepoName(): string {
-    const targetUrl = this.store.pendingAnalysis()?.target?.targetURL ?? '';
-    const repoName = targetUrl.split('/').pop() || '';
-    return repoName?.replace(/\.git$/, '');
+    return repoNameFromUrl(this.store.pendingAnalysis()!.target.targetURL);
   }
 }

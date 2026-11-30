@@ -11,6 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { ConfirmOperationService, LocalizedDatePipe } from '@app/shared/ui';
+import { repoNameFromUrl } from '@app/shared/utils';
 import type { AnalysisHistoryEntry } from '../../analysis-history.model';
 
 @Component({
@@ -28,10 +29,7 @@ export class AnalysisHistoryItemComponent {
   readonly removeEntry = output<string>();
   readonly loadEntry = output<string>();
 
-  /** The last two path segments of the URL without ".git", e.g. "owner/repo". */
-  readonly repoName = computed(() =>
-    this.historyEntry().target.targetURL.split('/').slice(-2).join('/').replace(/\.git$/, ''),
-  );
+  readonly repoName = computed(() => repoNameFromUrl(this.historyEntry().target.targetURL));
 
   async loadAnalysis(): Promise<void> {
     const confirmed = await this.confirmModal.confirm(

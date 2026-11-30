@@ -1,123 +1,125 @@
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { FocusMonitor } from '@angular/cdk/a11y';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { ConfirmOperationService } from '@app/shared/ui';
+import type { PendingAnalysis } from '../../analysis-run.model';
 import { AnalysisProgressSpinnerComponent } from './analysis-progress-spinner.component';
 
+const ANALYSIS: PendingAnalysis = {
+  sessionId: 's1',
+  startedAt: new Date(2026, 0, 15, 12, 0).getTime(),
+  target: { targetURL: 'https://github.com/owner/repo.git', limitRange: false, range: null },
+};
+
+@Component({
+  imports: [AnalysisProgressSpinnerComponent],
+  template: `
+    <app-analysis-progress-spinner
+      [labelKey]="labelKey()"
+      [isAborting]="isAborting()"
+      [pendingAnalysis]="analysis"
+      (abortEvent)="aborts = aborts + 1"
+    />
+  `,
+})
+class HostComponent {
+  readonly labelKey = signal('analysisRun.progress.cloning');
+  readonly isAborting = signal(false);
+  readonly analysis = ANALYSIS;
+  aborts = 0;
+}
+
 describe('AnalysisProgressSpinnerComponent', () => {
-  let component: AnalysisProgressSpinnerComponent;
-  let fixture: ComponentFixture<AnalysisProgressSpinnerComponent>;
-  let confirmModal: { confirm: ReturnType<typeof vi.fn> };
-  let focusMonitor: {
-    focusVia: ReturnType<typeof vi.fn>;
-    stopMonitoring: ReturnType<typeof vi.fn>;
-  };
+  let fixture: ComponentFixture<HostComponent>;
+  let overlay: HTMLElement;
 
   beforeEach(async () => {
-    confirmModal = { confirm: vi.fn() };
-    focusMonitor = { focusVia: vi.fn(), stopMonitoring: vi.fn() };
-
-    await TestBed.configureTestingModule({
-      imports: [AnalysisProgressSpinnerComponent, getTranslocoModule()],
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [
-        { provide: ConfirmOperationService, useValue: confirmModal },
-        { provide: FocusMonitor, useValue: focusMonitor },
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        // tabIndex is computed correctly by jsdom (0 for buttons, -1 for plain elements).
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
       ],
-    }).compileComponents();
+    });
 
-    fixture = TestBed.createComponent(AnalysisProgressSpinnerComponent);
-    component = fixture.componentInstance;
+    fixture = TestBed.createComponent(HostComponent);
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    await render();
   });
 
-  function getButtons(): { abort: HTMLButtonElement } {
-    const buttons = fixture.nativeElement.querySelectorAll('button');
-    return { abort: buttons[0] };
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
   }
 
-  it('focuses the abort button on init via FocusMonitor', () => {
-    fixture.detectChanges();
+  function abortButton(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('.loading button');
+  }
 
-    expect(focusMonitor.focusVia).toHaveBeenCalledOnce();
-    expect(focusMonitor.focusVia).toHaveBeenCalledWith(component.firstButton(), 'program');
+  async function answer(label: 'Confirm' | 'Cancel'): Promise<void> {
+    const buttons = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    );
+    buttons.find((button) => button.textContent?.trim() === label)!.click();
+    await render();
+  }
+
+  it('shows the translated progress', () => {
+    expect(fixture.nativeElement.querySelector('.loading__label').textContent).toBe('Cloning...');
   });
 
-  it('stops monitoring the abort button on destroy', () => {
-    fixture.detectChanges();
-    const button = component.firstButton();
-
-    fixture.destroy();
-
-    expect(focusMonitor.stopMonitoring).toHaveBeenCalledOnce();
-    expect(focusMonitor.stopMonitoring).toHaveBeenCalledWith(button);
+  it('shows the analysis details', () => {
+    expect(fixture.nativeElement.querySelector('app-info-panel').textContent).toContain(
+      'https://github.com/owner/repo.git',
+    );
   });
 
-  it('displays label via inputs', () => {
-    fixture.componentRef.setInput('labelKey', 'Loading...');
-    fixture.detectChanges();
-
-    const label = fixture.nativeElement.querySelector('.loading__label');
-    expect(label.textContent).toContain('Loading...');
+  it('focuses the abort button', () => {
+    expect(document.activeElement).toBe(abortButton());
   });
 
-  it('disables abort button and shows aborting text when isAborting is true', () => {
-    fixture.componentRef.setInput('isAborting', true);
-    fixture.detectChanges();
+  it('disables aborting while an abort is in progress', async () => {
+    fixture.componentInstance.isAborting.set(true);
+    await render();
 
-    const button = getButtons().abort;
-    expect(button.disabled).toBe(true);
-    expect(button.textContent.trim()).toBe('Aborting...');
+    expect(abortButton().disabled).toBe(true);
+    expect(abortButton().textContent!.trim()).toBe('Aborting...');
   });
 
-  it('enables abort button and shows default text when isAborting is false', () => {
-    fixture.componentRef.setInput('isAborting', false);
-    fixture.detectChanges();
+  describe('aborting', () => {
+    beforeEach(async () => {
+      expect(abortButton().textContent!.trim()).toBe('Abort');
+      abortButton().click();
+      await render();
+    });
 
-    const button = getButtons().abort;
-    expect(button.disabled).toBe(false);
-    expect(button.textContent.trim()).toBe('Abort');
-  });
+    it('asks for confirmation first', () => {
+      expect(overlay.querySelector('[role="dialog"] h2')!.textContent!.trim()).toBe(
+        'This operation cannot be undone. Are you sure?',
+      );
+      expect(fixture.componentInstance.aborts).toBe(0);
+    });
 
-  it('opens confirm modal when abort button is clicked', () => {
-    confirmModal.confirm.mockResolvedValue(false);
-    fixture.detectChanges();
+    it('asks to abort once confirmed', async () => {
+      await answer('Confirm');
 
-    getButtons().abort.click();
+      expect(fixture.componentInstance.aborts).toBe(1);
+    });
 
-    expect(confirmModal.confirm).toHaveBeenCalledOnce();
-  });
+    it('does nothing when cancelled', async () => {
+      await answer('Cancel');
 
-  it('passes destroyRef to confirm modal service', () => {
-    confirmModal.confirm.mockResolvedValue(false);
-    fixture.detectChanges();
-
-    getButtons().abort.click();
-
-    expect(confirmModal.confirm).toHaveBeenCalledWith(expect.anything());
-  });
-
-  it('does not emit abortEvent when confirm modal is cancelled', async () => {
-    confirmModal.confirm.mockResolvedValue(false);
-    const spy = vi.fn();
-    component.abortEvent.subscribe(spy);
-    fixture.detectChanges();
-
-    getButtons().abort.click();
-    await fixture.whenStable();
-
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('emits abortEvent when confirm modal is confirmed', async () => {
-    confirmModal.confirm.mockResolvedValue(true);
-    const spy = vi.fn();
-    component.abortEvent.subscribe(spy);
-    fixture.detectChanges();
-
-    getButtons().abort.click();
-    await fixture.whenStable();
-
-    expect(spy).toHaveBeenCalledOnce();
+      expect(fixture.componentInstance.aborts).toBe(0);
+    });
   });
 });

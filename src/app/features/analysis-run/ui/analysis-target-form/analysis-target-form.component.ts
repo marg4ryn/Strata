@@ -125,7 +125,9 @@ export class AnalysisTargetFormComponent {
 
     return {
       ...params,
-      date: new Date(params['date']).toLocaleDateString(this.activeLang()),
+      // The minimum date is UTC midnight; in the local zone it would be the day before
+      // west of Greenwich.
+      date: new Date(params['date']).toLocaleDateString(this.activeLang(), { timeZone: 'UTC' }),
     };
   }
 

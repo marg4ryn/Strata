@@ -39,9 +39,7 @@ export class AnalysisRunStorageService {
   }
 
   deletePendingAnalysis(sessionId: string): void {
-    const pendingAnalyses = this.getPendingAnalyses();
-    if (!pendingAnalyses) return;
-
+    const pendingAnalyses = this.getPendingAnalyses()!;
     const filteredAnalyses = pendingAnalyses.filter((analysis) => analysis.sessionId !== sessionId);
 
     if (filteredAnalyses.length < 1) {

@@ -1,319 +1,280 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
-import { OverlayContainer } from '@angular/cdk/overlay';
 import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { provideRouter } from '@angular/router';
+import { MockService } from 'ng-mocks';
 
+import { ContextLogger, LoggerService } from '@app/core/logger';
 import { getTranslocoModule } from '@app/core/transloco';
-import { AnalysisRunPageComponent } from './analysis-run-page.component';
+import { AnalysisHistoryFacade } from '@app/features/analysis-history';
+import { AnalysisResultsFacade } from '@app/features/analysis-results';
+import { NotificationsFacade } from '@app/features/notifications';
 import { AnalysisRunFacade } from '../../analysis-run.facade';
-import type { AnalysisStatusKey, ErrorType, PendingAnalysis } from '../../analysis-run.model';
-import { AnalysisStatus } from '../../analysis-run.model';
+import type { PendingAnalysis } from '../../analysis-run.model';
+import {
+  FakeLockManager,
+  FakeWebSocket,
+} from '../../data-access/analysis-run-testing/analysis-run-testing.utils';
+import { AnalysisRunPageComponent } from './analysis-run-page.component';
 
+const URL = 'https://github.com/owner/repo.git';
+
+/**
+ * The page is tested end to end through its UI, with the real facade and services. The
+ * boundaries are faked: the analysis server (WebSocket), other browser tabs (Web Locks),
+ * the clock, the other features' facades and the console.
+ */
 describe('AnalysisRunPageComponent', () => {
-  let component: AnalysisRunPageComponent;
   let fixture: ComponentFixture<AnalysisRunPageComponent>;
-  let overlayContainer: OverlayContainer;
-  let overlayContainerElement: HTMLElement;
-
-  let facade: {
-    pendingAnalysis: ReturnType<typeof signal<PendingAnalysis | null>>;
-    progress: ReturnType<typeof signal<AnalysisStatusKey | null>>;
-    error: ReturnType<typeof signal<string | null>>;
-    errorType: ReturnType<typeof signal<ErrorType | null>>;
-    isBusy: ReturnType<typeof signal<boolean>>;
-    isAborting: ReturnType<typeof signal<boolean>>;
-    showModal: ReturnType<typeof signal<boolean>>;
-    startNewAnalysis: ReturnType<typeof vi.fn>;
-    abortAnalysis: ReturnType<typeof vi.fn>;
-    resumeAnalysis: ReturnType<typeof vi.fn>;
-    retryAnalysis: ReturnType<typeof vi.fn>;
-    cancelAnalysis: ReturnType<typeof vi.fn>;
-    abandonAnalysis: ReturnType<typeof vi.fn>;
-  };
+  let overlay: HTMLElement;
+  let results: { navigateToAnalysis: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    facade = {
-      pendingAnalysis: signal(null),
-      progress: signal(null),
-      error: signal(null),
-      errorType: signal(null),
-      isBusy: signal(false),
-      isAborting: signal(false),
-      showModal: signal(false),
-      startNewAnalysis: vi.fn(),
-      abortAnalysis: vi.fn(),
-      resumeAnalysis: vi.fn(),
-      retryAnalysis: vi.fn(),
-      cancelAnalysis: vi.fn(),
-      abandonAnalysis: vi.fn(),
-    };
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date(2026, 0, 15, 12, 0));
+    FakeWebSocket.instances = [];
+    vi.stubGlobal('WebSocket', FakeWebSocket);
+    vi.stubGlobal('navigator', { ...navigator, locks: new FakeLockManager() });
 
-    await TestBed.configureTestingModule({
-      imports: [AnalysisRunPageComponent, getTranslocoModule()],
+    results = { navigateToAnalysis: vi.fn() };
+
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [
-        { provide: AnalysisRunFacade, useValue: facade },
+        provideRouter([]),
+        { provide: AnalysisResultsFacade, useValue: results },
+        { provide: AnalysisHistoryFacade, useValue: { addAnalysisHistoryEntry: vi.fn() } },
+        {
+          provide: NotificationsFacade,
+          useValue: MockService(NotificationsFacade),
+        },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        // tabIndex is computed correctly by jsdom (0 for buttons, -1 for plain elements).
         {
           provide: InteractivityChecker,
-          useValue: { isFocusable: () => true, isTabbable: () => true },
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
         },
       ],
-    }).compileComponents();
+    });
 
-    fixture = TestBed.createComponent(AnalysisRunPageComponent);
-    overlayContainer = TestBed.inject(OverlayContainer);
-    overlayContainerElement = overlayContainer.getContainerElement();
-    component = fixture.componentInstance;
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
   });
 
   afterEach(() => {
-    overlayContainer.ngOnDestroy();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
-  function query<T = HTMLElement>(selector: string): T | null {
-    return fixture.nativeElement.querySelector(selector);
+  async function open(): Promise<void> {
+    fixture = TestBed.createComponent(AnalysisRunPageComponent);
+    await advance(0);
   }
 
-  describe('conditional rendering', () => {
-    it('shows error modal when error is set', () => {
-      facade.error.set('Server error');
-      facade.errorType.set('server');
-      fixture.detectChanges();
+  /** Moves the clock forward and lets the page react. */
+  async function advance(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    TestBed.tick();
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+  }
 
-      expect(query('app-analysis-error-modal')).toBeTruthy();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
-      expect(query('app-analysis-unfinished-modal')).toBeNull();
-      expect(query('app-analysis-target-form')).toBeNull();
+  function page(): HTMLElement {
+    return fixture.nativeElement;
+  }
+
+  /** Which of the page's views is shown. */
+  function view(): string {
+    const views = [
+      'app-analysis-target-form',
+      'app-analysis-progress-spinner',
+      'app-analysis-error-modal',
+      'app-analysis-unfinished-modal',
+    ];
+    return views.filter((selector) => page().querySelector(selector)).join(', ');
+  }
+
+  function progressLabel(): string | undefined {
+    return page().querySelector('.loading__label')?.textContent ?? undefined;
+  }
+
+  function button(label: string): HTMLButtonElement {
+    const found = Array.from(page().querySelectorAll<HTMLButtonElement>('button')).find(
+      (candidate) => candidate.textContent?.trim() === label,
+    );
+    if (!found) throw new Error(`No "${label}" button`);
+    return found;
+  }
+
+  async function confirmDialog(): Promise<void> {
+    const confirm = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    ).find((candidate) => candidate.textContent?.trim() === 'Confirm')!;
+    confirm.click();
+    await advance(0);
+  }
+
+  function server(): FakeWebSocket {
+    return FakeWebSocket.latest();
+  }
+
+  /** Fills in the form and submits it, then waits until the server is connected. */
+  async function startAnalysis(): Promise<void> {
+    const input = page().querySelector<HTMLInputElement>('#analysisTargetURL')!;
+    input.value = URL;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    await advance(300);
+    page().querySelector('form')!.requestSubmit();
+    await advance(0);
+    server().accept();
+  }
+
+  it('starts with the analysis form', async () => {
+    await open();
+
+    expect(view()).toBe('app-analysis-target-form');
+  });
+
+  describe('running an analysis', () => {
+    beforeEach(async () => {
+      await open();
+      await startAnalysis();
     });
 
-    it('shows the spinner immediately when retrying from an error', () => {
-      facade.error.set('Connection error');
-      facade.errorType.set('connection');
-      facade.isBusy.set(true);
-      fixture.detectChanges();
-
-      const retryButton = query<HTMLElement>(
-        'app-analysis-error-modal button:nth-child(2)',
-      ) as HTMLButtonElement;
-      retryButton.click();
-      fixture.detectChanges();
-
-      expect(facade.retryAnalysis).toHaveBeenCalledOnce();
-      expect(query('app-analysis-progress-spinner')).toBeTruthy();
-      expect(query('app-analysis-error-modal')).toBeNull();
-      expect(query('app-analysis-target-form')).toBeNull();
+    it('connects to the server with the submitted repository', () => {
+      expect(server().params['repositoryUrl']).toBe(URL);
     });
 
-    it('prioritizes error modal over unfinished modal', () => {
-      facade.showModal.set(true);
-      facade.error.set('Server error');
-      facade.errorType.set('server');
-      fixture.detectChanges();
+    it('shows the progress only after 300ms, so quick answers do not flash', async () => {
+      expect(view()).toBe('app-analysis-target-form');
 
-      expect(query('app-analysis-error-modal')).toBeTruthy();
-      expect(query('app-analysis-unfinished-modal')).toBeNull();
+      await advance(300);
+
+      expect(view()).toBe('app-analysis-progress-spinner');
+      expect(progressLabel()).toBe('Connecting...');
     });
 
-    it('shows spinner only after isBusy remains true for the delay', () => {
-      vi.useFakeTimers();
-      facade.isBusy.set(true);
-      facade.isAborting.set(false);
-      fixture.detectChanges();
+    it('updates the progress label with a short delay', async () => {
+      await advance(300);
+      server().receive({ type: 'progress', data: 'CLONING' });
 
-      expect(query('app-analysis-progress-spinner')).toBeNull();
-      vi.advanceTimersByTime(component.delay - 1);
-      fixture.detectChanges();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
+      await advance(799);
+      expect(progressLabel()).toBe('Connecting...');
 
-      vi.advanceTimersByTime(1);
-      fixture.detectChanges();
-
-      expect(query('app-analysis-error-modal')).toBeNull();
-      expect(query('app-analysis-progress-spinner')).toBeTruthy();
-      expect(query('app-analysis-unfinished-modal')).toBeNull();
-      expect(query('app-analysis-target-form')).toBeNull();
+      await advance(1);
+      expect(progressLabel()).toBe('Cloning...');
     });
 
-    it('shows an error immediately without showing the spinner when loading ends before the delay', () => {
-      vi.useFakeTimers();
-      facade.isBusy.set(true);
-      fixture.detectChanges();
+    it('opens the results when the analysis succeeds', async () => {
+      await advance(300);
+      server().receive({ type: 'success', data: 'analysis-1' });
+      await advance(1000);
 
-      vi.advanceTimersByTime(component.delay / 2);
-      facade.error.set('Server error');
-      facade.errorType.set('server');
-      facade.isBusy.set(false);
-      fixture.detectChanges();
-
-      expect(query('app-analysis-error-modal')).toBeTruthy();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
-
-      vi.advanceTimersByTime(component.delay);
-      fixture.detectChanges();
-
-      expect(query('app-analysis-error-modal')).toBeTruthy();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
+      expect(results.navigateToAnalysis).toHaveBeenCalledExactlyOnceWith('analysis-1');
+      expect(view()).toBe('app-analysis-target-form');
     });
 
-    it('shows unfinished modal when showModal is true', () => {
-      facade.showModal.set(true);
-      fixture.detectChanges();
+    it('shows an error straight away when it comes before the progress', async () => {
+      server().receive({ type: 'error', data: 'Repository not found' });
+      await advance(0);
 
-      expect(query('app-analysis-error-modal')).toBeNull();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
-      expect(query('app-analysis-unfinished-modal')).toBeTruthy();
-      expect(query('app-analysis-target-form')).toBeNull();
+      expect(view()).toBe('app-analysis-error-modal');
+      expect(page().querySelector('.error-message')!.textContent).toBe('Repository not found');
     });
 
-    it('shows target form by default', () => {
-      fixture.detectChanges();
+    it('keeps the progress visible for at least a second', async () => {
+      await advance(300);
+      server().receive({ type: 'error', data: 'Repository not found' });
 
-      expect(query('app-analysis-error-modal')).toBeNull();
-      expect(query('app-analysis-progress-spinner')).toBeNull();
-      expect(query('app-analysis-unfinished-modal')).toBeNull();
-      expect(query('app-analysis-target-form')).toBeTruthy();
+      await advance(999);
+      expect(view()).toBe('app-analysis-progress-spinner');
+
+      await advance(1);
+      expect(view()).toBe('app-analysis-error-modal');
+    });
+
+    it('returns to the form when the user cancels after an error', async () => {
+      server().receive({ type: 'error', data: 'Repository not found' });
+      await advance(0);
+
+      button('Cancel').click();
+      await advance(0);
+
+      expect(view()).toBe('app-analysis-target-form');
+    });
+
+    it('reconnects when the user retries after a connection error', async () => {
+      server().fail();
+      await advance(0);
+      expect(view()).toBe('app-analysis-error-modal');
+
+      button('Retry').click();
+      await advance(0);
+
+      expect(FakeWebSocket.instances).toHaveLength(2);
+      expect(view()).toBe('app-analysis-progress-spinner');
+    });
+
+    it('aborts the analysis after confirmation', async () => {
+      await advance(300);
+
+      button('Abort').click();
+      await advance(0);
+      await confirmDialog();
+
+      expect(server().sent).toEqual([{ type: 'abort' }]);
+      expect(button('Aborting...').disabled).toBe(true);
+
+      server().receive({ type: 'aborted' });
+      await advance(1000);
+
+      expect(view()).toBe('app-analysis-target-form');
     });
   });
 
-  describe('event handling via real child components', () => {
-    it('does not call retryAnalysis when the error type is server', () => {
-      facade.error.set('Server error');
-      facade.errorType.set('server');
-      fixture.detectChanges();
+  describe('an unfinished analysis left by a closed tab', () => {
+    const pending: PendingAnalysis = {
+      sessionId: 's1',
+      startedAt: new Date(2026, 0, 15, 11, 0).getTime(),
+      target: { targetURL: URL, limitRange: false, range: null },
+    };
 
-      const buttons = query<HTMLElement>('app-analysis-error-modal')!.querySelectorAll('button');
-      const button = buttons[0] as HTMLButtonElement;
-      button.click();
-
-      expect(facade.retryAnalysis).not.toHaveBeenCalled();
-      expect(facade.cancelAnalysis).toHaveBeenCalledOnce();
-      expect(buttons.length).toBe(1);
+    beforeEach(async () => {
+      localStorage.setItem('pendingAnalyses', JSON.stringify([pending]));
+      TestBed.inject(AnalysisRunFacade).tryToReconnect();
+      await open();
     });
 
-    it('calls retryAnalysis when retry button in error modal is clicked', () => {
-      facade.error.set('Connection error');
-      facade.errorType.set('connection');
-      fixture.detectChanges();
-
-      const buttons = query<HTMLElement>('app-analysis-error-modal')!.querySelectorAll('button');
-      const retryButton = buttons[1] as HTMLButtonElement;
-      retryButton.click();
-
-      expect(facade.retryAnalysis).toHaveBeenCalledOnce();
+    it('is offered to the user', () => {
+      expect(view()).toBe('app-analysis-unfinished-modal');
+      expect(page().textContent).toContain(URL);
     });
 
-    it('calls cancelAnalysis when cancel button in error modal is clicked', () => {
-      facade.error.set('Server error');
-      facade.errorType.set('server');
-      fixture.detectChanges();
+    it('is resumed on request', async () => {
+      button('Resume').click();
+      await advance(0);
 
-      const buttons = query<HTMLElement>('app-analysis-error-modal')!.querySelectorAll('button');
-      const cancelButton = buttons[0] as HTMLButtonElement;
-      cancelButton.click();
-
-      expect(facade.cancelAnalysis).toHaveBeenCalledOnce();
+      expect(server().params).toEqual({ sessionId: 's1' });
     });
 
-    it('calls resumeAnalysis when resume button in unfinished modal is clicked', () => {
-      facade.showModal.set(true);
-      fixture.detectChanges();
+    it('is dropped after confirmation', async () => {
+      button('Abandon').click();
+      await advance(0);
+      await confirmDialog();
 
-      const buttons = query<HTMLElement>('app-analysis-unfinished-modal')!.querySelectorAll(
-        'button',
-      );
-      const resumeButton = buttons[1] as HTMLButtonElement;
-      resumeButton.click();
-
-      expect(facade.resumeAnalysis).toHaveBeenCalledOnce();
-    });
-
-    it('calls abandonAnalysis after confirming abandon in unfinished modal', async () => {
-      facade.showModal.set(true);
-      fixture.detectChanges();
-
-      const unfinishedModal = query<HTMLElement>('app-analysis-unfinished-modal')!;
-      const abandonButton = unfinishedModal.querySelectorAll('button')[0] as HTMLButtonElement;
-      abandonButton.click();
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      const confirmBtn = overlayContainerElement.querySelectorAll('button')[1] as HTMLButtonElement;
-      expect(confirmBtn).toBeTruthy();
-      confirmBtn.click();
-
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(facade.abandonAnalysis).toHaveBeenCalledOnce();
-    });
-
-    it('calls abortAnalysis when spinner emits abort', async () => {
-      facade.isBusy.set(true);
-      facade.isAborting.set(false);
-      fixture.detectChanges();
-
-      const spinnerComponent = query<HTMLElement>('app-analysis-progress-spinner')!;
-      const abortButton = spinnerComponent.querySelector('button') as HTMLButtonElement;
-      abortButton.click();
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      const confirmBtn = overlayContainerElement.querySelectorAll('button')[1] as HTMLButtonElement;
-      expect(confirmBtn).toBeTruthy();
-      confirmBtn.click();
-
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(facade.abortAnalysis).toHaveBeenCalledOnce();
-    });
-
-    it('calls startNewAnalysis when target form is submitted', () => {
-      fixture.detectChanges();
-
-      const urlInput = query<HTMLInputElement>('#analysisTargetURL')!;
-      urlInput.value = 'https://example.com/Project.git';
-      urlInput.dispatchEvent(new Event('input'));
-      urlInput.dispatchEvent(new Event('blur'));
-      fixture.detectChanges();
-
-      const form = query<HTMLFormElement>('app-analysis-target-form form');
-      form?.dispatchEvent(new Event('submit'));
-      fixture.detectChanges();
-
-      expect(facade.startNewAnalysis).toHaveBeenCalled();
-    });
-  });
-
-  describe('label computed', () => {
-    it('shows "Connecting..." when progress is null', () => {
-      fixture.detectChanges();
-      expect(component.debouncedLabelKey.value()).toBe('analysisRun.progress.connecting');
-    });
-
-    it('does not update debounced label before 800ms', async () => {
-      vi.useFakeTimers();
-      fixture.detectChanges();
-      facade.progress.set('ANALYZING');
-      fixture.detectChanges();
-      await vi.advanceTimersByTimeAsync(799);
-      fixture.detectChanges();
-
-      expect(component.debouncedLabelKey.value()).toBe(`analysisRun.progress.connecting`);
-      vi.useRealTimers();
-    });
-
-    it('updates debounced label after 800ms', async () => {
-      vi.useFakeTimers();
-      fixture.detectChanges();
-      facade.progress.set('ANALYZING');
-      fixture.detectChanges();
-      await vi.advanceTimersByTimeAsync(800);
-      fixture.detectChanges();
-
-      expect(component.debouncedLabelKey.value()).toBe(AnalysisStatus.ANALYZING);
-      vi.useRealTimers();
+      expect(view()).toBe('app-analysis-target-form');
+      expect(localStorage.getItem('pendingAnalyses')).toBeNull();
     });
   });
 });
