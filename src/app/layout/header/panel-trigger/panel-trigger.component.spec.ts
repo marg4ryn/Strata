@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { A11yModule, InteractivityChecker } from '@angular/cdk/a11y';
 
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
 import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service';
@@ -17,16 +18,17 @@ function createFacade() {
 }
 
 @Component({
-  imports: [PanelTriggerComponent],
+  imports: [PanelTriggerComponent, A11yModule],
   providers: [PanelCoordinatorService],
   template: `
     @if (showFirst()) {
       <app-panel-trigger [facade]="first" label="First panel">
         <span trigger-icon class="icon">icon</span>
         <span trigger-badge class="badge">3</span>
-        <div panel-content class="first-content">
+        <div panel-content class="first-content" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
           First content
           <button class="inside">Inside</button>
+          <button class="last">Last</button>
         </div>
       </app-panel-trigger>
     }
@@ -49,6 +51,18 @@ describe('PanelTriggerComponent', () => {
 
   beforeEach(async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
+      ],
+    });
 
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
@@ -88,12 +102,12 @@ describe('PanelTriggerComponent', () => {
 
     it('reflects the panel state', async () => {
       expect(trigger('First panel').getAttribute('aria-expanded')).toBe('false');
-      expect(trigger('First panel').classList).not.toContain('panel-trigger--active');
+      expect(trigger('First panel').classList).not.toContain('nav-link--active');
 
       await click(trigger('First panel'));
 
       expect(trigger('First panel').getAttribute('aria-expanded')).toBe('true');
-      expect(trigger('First panel').classList).toContain('panel-trigger--active');
+      expect(trigger('First panel').classList).toContain('nav-link--active');
     });
   });
 
@@ -107,6 +121,16 @@ describe('PanelTriggerComponent', () => {
 
       expect(host.first.openPanel).toHaveBeenCalledOnce();
       expect(panel('first')!.textContent).toContain('First content');
+    });
+
+    it('moves focus to the first control in the panel each time it opens', async () => {
+      await click(trigger('First panel'));
+      expect(document.activeElement).toBe(panel('first')!.querySelector('.inside'));
+
+      await click(trigger('First panel'));
+      await click(trigger('First panel'));
+
+      expect(document.activeElement).toBe(panel('first')!.querySelector('.inside'));
     });
 
     it('scrolls the page to the top when opening', async () => {

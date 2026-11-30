@@ -3,19 +3,27 @@ import type { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay, OverlayContainer } from '@angular/cdk/overlay';
+import { FocusTrapFactory, InteractivityChecker } from '@angular/cdk/a11y';
 
 import { PanelOverlayController } from './panel-overlay.controller';
 
 /**
  * Overlay behavior (Escape, outside clicks, focus return) is tested through
- * PanelTriggerComponent. This spec covers only the controller's own contract:
- * attach() and detach() are idempotent.
+ * PanelTriggerComponent. This spec covers the controller's own contract: attach() and
+ * detach() are idempotent, and attach() focuses the panel's first control.
  */
 @Component({
   imports: [CdkPortal],
   template: `
     <button #trigger>Trigger</button>
-    <ng-template cdkPortal><p class="content">Content</p></ng-template>
+    <ng-template cdkPortal>
+      <p class="content">Content</p>
+      <span class="anchor" tabindex="0"></span>
+      <div cdkTrapFocus>
+        <button class="first">First</button>
+        <button class="last">Last</button>
+      </div>
+    </ng-template>
   `,
 })
 class HostComponent {
@@ -29,6 +37,19 @@ describe('PanelOverlayController', () => {
   let trigger: HTMLButtonElement;
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
+      ],
+    });
+
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     const host = fixture.componentInstance;
@@ -37,6 +58,7 @@ describe('PanelOverlayController', () => {
     trigger = host.trigger().nativeElement;
     controller = new PanelOverlayController({
       overlay: TestBed.inject(Overlay),
+      focusTrapFactory: TestBed.inject(FocusTrapFactory),
       portal: host.portal(),
       trigger: host.trigger(),
       facade: { showPanel: () => true, openPanel: vi.fn(), closePanel: vi.fn() },
@@ -61,6 +83,12 @@ describe('PanelOverlayController', () => {
     controller.attach();
 
     expect(panes()).toBe(1);
+  });
+
+  it('focuses the first control inside the focus trap, not an element before it', () => {
+    controller.attach();
+
+    expect(document.activeElement).toBe(overlay.querySelector('.first'));
   });
 
   it('leaves focus untouched when detached without being attached', () => {

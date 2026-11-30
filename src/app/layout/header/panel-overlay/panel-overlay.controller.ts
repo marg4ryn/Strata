@@ -1,11 +1,13 @@
 import type { ElementRef } from '@angular/core';
 import type { CdkPortal } from '@angular/cdk/portal';
 import type { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import type { FocusTrapFactory } from '@angular/cdk/a11y';
 
 import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service';
 
 export interface PanelOverlayConfig {
   overlay: Overlay;
+  focusTrapFactory: FocusTrapFactory;
   portal: CdkPortal;
   trigger: ElementRef<HTMLElement>;
   facade: PanelFacade;
@@ -28,6 +30,7 @@ export class PanelOverlayController {
     });
 
     this.overlayRef.attach(portal);
+    this.focusInitialElement(this.overlayRef.overlayElement);
 
     this.overlayRef.detachments().subscribe(() => facade.closePanel());
 
@@ -44,6 +47,16 @@ export class PanelOverlayController {
     this.overlayRef.dispose();
     this.overlayRef = null;
     this.config.trigger.nativeElement.focus();
+  }
+
+  // The panel content is projected, so it is created once with the header and a focus trap
+  // inside it cannot capture focus on each opening.
+  private focusInitialElement(panel: HTMLElement): void {
+    // Start inside the panel's own focus trap so its anchors are not picked as the first element.
+    const root = panel.querySelector<HTMLElement>('[cdkTrapFocus]') ?? panel;
+    const focusTrap = this.config.focusTrapFactory.create(root, true);
+    focusTrap.focusInitialElement();
+    focusTrap.destroy();
   }
 
   private handleOutsideClick(event: Event): void {

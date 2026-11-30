@@ -11,6 +11,9 @@ import {
 } from '@angular/core';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay } from '@angular/cdk/overlay';
+import { FocusTrapFactory } from '@angular/cdk/a11y';
+
+import { NavLinkDirective } from '@app/shared/ui';
 
 import { PanelOverlayController } from '../panel-overlay/panel-overlay.controller';
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
@@ -18,7 +21,7 @@ import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service
 
 @Component({
   selector: 'app-panel-trigger',
-  imports: [CdkPortal],
+  imports: [CdkPortal, NavLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './panel-trigger.component.scss',
   templateUrl: './panel-trigger.component.html',
@@ -31,7 +34,7 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
   @ViewChild('portalRef') private portalRef!: CdkPortal;
 
   private readonly overlay = inject(Overlay);
-  // The component's own injector ties the effect below to this component's lifetime.
+  private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly injector = inject(Injector);
   private readonly coordinator = inject(PanelCoordinatorService);
   private controller!: PanelOverlayController;
@@ -41,6 +44,7 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
 
     this.controller = new PanelOverlayController({
       overlay: this.overlay,
+      focusTrapFactory: this.focusTrapFactory,
       portal: this.portalRef,
       trigger: this.triggerEl,
       facade: this.facade(),
