@@ -1,59 +1,118 @@
+import { Component } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
+import { Router, provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import en from '../../../../../assets/i18n/en.json';
 import { AboutPageComponent } from './about-page.component';
 
+@Component({ template: '' })
+class BlankPageComponent {}
+
 describe('AboutPageComponent', () => {
-  let component: AboutPageComponent;
   let fixture: ComponentFixture<AboutPageComponent>;
-  let locationSpy: { back: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    locationSpy = { back: vi.fn() };
-
-    await TestBed.configureTestingModule({
-      imports: [AboutPageComponent, getTranslocoModule()],
-      providers: [{ provide: Location, useValue: locationSpy }],
-    }).compileComponents();
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        provideRouter([
+          { path: '', component: BlankPageComponent },
+          { path: 'previous', component: BlankPageComponent },
+          { path: 'about', component: AboutPageComponent },
+        ]),
+        provideLocationMocks(),
+      ],
+    });
 
     fixture = TestBed.createComponent(AboutPageComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
   });
 
-  it('focuses back button after view init', () => {
-    const focusSpy = vi.spyOn(component.backBtn.nativeElement, 'focus');
-    component.ngAfterViewInit();
-    expect(focusSpy).toHaveBeenCalled();
+  function page(): HTMLElement {
+    return fixture.nativeElement;
+  }
+
+  function closeButton(): HTMLButtonElement {
+    return page().querySelector('button')!;
+  }
+
+  describe('close button', () => {
+    it('has a translated accessible name and tooltip', () => {
+      expect(closeButton().getAttribute('aria-label')).toBe('Close');
+      expect(closeButton().title).toBe('Close');
+    });
+
+    it('receives focus when the page opens', () => {
+      expect(document.activeElement).toBe(closeButton());
+    });
+
+    it('returns to the previous page', async () => {
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/previous');
+      await router.navigateByUrl('/about');
+
+      closeButton().click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Location).path()).toBe('/previous');
+    });
+
+    it('goes to the start page when the page was opened directly', async () => {
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/about');
+      const back = vi.spyOn(TestBed.inject(Location), 'back');
+
+      closeButton().click();
+      await fixture.whenStable();
+
+      expect(back).not.toHaveBeenCalled();
+      expect(router.url).toBe('/');
+    });
   });
 
-  it('calls location.back() on close()', () => {
-    component.close();
-    expect(locationSpy.back).toHaveBeenCalled();
+  it('shows the translated section titles in order', () => {
+    const titles = Array.from(page().querySelectorAll('h3')).map((h3) => h3.textContent!.trim());
+
+    expect(titles).toEqual([
+      en.about.codeHistory.title,
+      en.about.cityBuiltFromCode.title,
+      en.about.applications.title,
+      en.about.peopleBehindCode.title,
+      en.about.targetAudience.title,
+      en.about.limitations.title,
+      en.about.technologies.title,
+      en.about.team.title,
+    ]);
   });
 
-  it('calls close() when back button is clicked', () => {
-    const closeSpy = vi.spyOn(component, 'close');
-    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button');
-    btn.click();
-    expect(closeSpy).toHaveBeenCalled();
+  it('links every team member to their GitHub profile', () => {
+    const members = Array.from(
+      page().querySelectorAll<HTMLAnchorElement>('.about__member-link'),
+    ).map((link) => [link.textContent!.trim(), link.href]);
+
+    expect(members).toEqual([
+      ['Wiktor Piekarski', 'https://github.com/Vixoner'],
+      ['Jan Powęski', 'https://github.com/marg4ryn'],
+      ['Michał Sosnowski', 'https://github.com/SosnowskiMichal'],
+      ['Michał Wąsiński', 'https://github.com/micwasi15'],
+    ]);
   });
 
-  it('renders team member names', () => {
-    const text: string = fixture.nativeElement.textContent;
-    for (const member of component.teamMembers) {
-      expect(text).toContain(member.name);
-    }
-  });
+  it('opens every external link safely in a new tab', () => {
+    const links = Array.from(page().querySelectorAll<HTMLAnchorElement>('a[href^="http"]'));
 
-  it('renders team member links with correct href', () => {
-    const links: HTMLAnchorElement[] = fixture.nativeElement.querySelectorAll('a');
-    const hrefs = Array.from(links).map((a) => a.href);
-    for (const member of component.teamMembers) {
-      expect(hrefs).toContain(member.link);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect({ href: link.href, target: link.target, rel: link.rel }).toEqual({
+        href: link.href,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      });
     }
   });
 });

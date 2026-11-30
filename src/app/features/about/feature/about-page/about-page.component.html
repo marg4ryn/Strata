@@ -326,7 +326,12 @@
       <ul class="about__list">
         @for (member of teamMembers; track member.name) {
           <li class="about__list-item--member">
-            <a [href]="member.link" target="_blank" class="about__member-link">
+            <a
+              [href]="member.link"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="about__member-link"
+            >
               <svg viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="11" stroke="#f59e0b" stroke-width="1.5" />
                 <circle cx="12" cy="9" r="3" stroke="#f59e0b" stroke-width="1.5" />

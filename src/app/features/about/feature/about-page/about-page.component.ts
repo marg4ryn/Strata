@@ -1,6 +1,7 @@
 import type { AfterViewInit } from '@angular/core';
 import { Component, inject, ViewChild, ElementRef } from '@angular/core';
 import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface TeamMember {
@@ -18,6 +19,7 @@ export class AboutPageComponent implements AfterViewInit {
   @ViewChild('backBtn', { read: ElementRef }) backBtn!: ElementRef<HTMLButtonElement>;
 
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
 
   ngAfterViewInit() {
     this.backBtn.nativeElement.focus();
@@ -31,6 +33,11 @@ export class AboutPageComponent implements AfterViewInit {
   ];
 
   close(): void {
-    this.location.back();
+    // Opened directly (bookmark, pasted link): going back would leave the app.
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+      this.location.back();
+    } else {
+      void this.router.navigateByUrl('/');
+    }
   }
 }
