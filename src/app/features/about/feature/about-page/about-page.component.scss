@@ -35,7 +35,7 @@
 .about {
   flex: 1;
   width: 100%;
-  padding: 3rem 1rem;
+  padding: 2rem 1rem;
   margin: 0 auto;
   max-width: 900px;
 
@@ -208,6 +208,18 @@
   &__supervisor-label {
     font-weight: 600;
     color: #f59e0b;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 2rem;
+  }
+
+  &__scroll-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   &__member-link {

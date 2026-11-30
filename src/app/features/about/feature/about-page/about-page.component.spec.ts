@@ -75,6 +75,64 @@ describe('AboutPageComponent', () => {
     });
   });
 
+  describe('scroll to top button', () => {
+    let scrollTo: ReturnType<typeof vi.fn>;
+
+    function scrollTopButton(): HTMLButtonElement {
+      return page().querySelector('.about__footer button')!;
+    }
+
+    function prefersReducedMotion(reduce: boolean): void {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => ({
+          matches: reduce && query === '(prefers-reduced-motion: reduce)',
+        })),
+      );
+    }
+
+    beforeEach(() => {
+      scrollTo = vi.fn();
+      vi.stubGlobal('scrollTo', scrollTo);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('is the last element of the page and has a translated label', () => {
+      const buttons = page().querySelectorAll('button');
+
+      expect(buttons[buttons.length - 1]).toBe(scrollTopButton());
+      expect(scrollTopButton().textContent!.trim()).toBe(en.about.scrollToTop);
+    });
+
+    it('smoothly scrolls the window to the top', () => {
+      prefersReducedMotion(false);
+
+      scrollTopButton().click();
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    });
+
+    it('jumps to the top without animation when the user prefers reduced motion', () => {
+      prefersReducedMotion(true);
+
+      scrollTopButton().click();
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    });
+
+    it('moves focus to the close button at the top of the page', () => {
+      prefersReducedMotion(false);
+      scrollTopButton().focus();
+
+      scrollTopButton().click();
+
+      expect(document.activeElement).toBe(closeButton());
+    });
+  });
+
   it('shows the translated section titles in order', () => {
     const titles = Array.from(page().querySelectorAll('h3')).map((h3) => h3.textContent!.trim());
 

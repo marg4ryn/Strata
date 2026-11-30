@@ -348,4 +348,24 @@
       </ul>
     </article>
   </div>
+
+  <footer class="about__footer">
+    <button btn="secondary" class="about__scroll-top-btn" (click)="scrollToTop()">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="10" y1="16" x2="10" y2="4"></line>
+        <polyline points="4 10 10 4 16 10"></polyline>
+      </svg>
+      {{ 'about.scrollToTop' | transloco }}
+    </button>
+  </footer>
 </section>

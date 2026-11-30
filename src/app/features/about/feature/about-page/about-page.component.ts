@@ -4,6 +4,8 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { ButtonDirective } from '@app/shared/ui';
+
 interface TeamMember {
   name: string;
   link: string;
@@ -11,7 +13,7 @@ interface TeamMember {
 
 @Component({
   selector: 'app-about-page',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, ButtonDirective],
   templateUrl: './about-page.component.html',
   styleUrl: './about-page.component.scss',
 })
@@ -32,8 +34,13 @@ export class AboutPageComponent implements AfterViewInit {
     { name: 'Michał Wąsiński', link: 'https://github.com/micwasi15' },
   ];
 
+  scrollToTop(): void {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    this.backBtn.nativeElement.focus({ preventScroll: true });
+  }
+
   close(): void {
-    // Opened directly (bookmark, pasted link): going back would leave the app.
     if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
       this.location.back();
     } else {
