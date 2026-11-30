@@ -1,97 +1,99 @@
+import { Component, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { LocalizedDatePipe } from '@app/shared/ui';
+import type { Notification, NotificationType } from '../../notifications.model';
 import { NotificationItemComponent } from './notification-item.component';
-import type { Notification } from '../../notifications.model';
+
+const TYPES: NotificationType[] = ['success', 'info', 'warning', 'error'];
+
+const NOTIFICATION: Notification = {
+  id: 'notification-1',
+  type: 'success',
+  messageKey: 'analysisRun.notifications.success',
+  params: { repoName: 'strata' },
+  // Local time, so the expected text does not depend on the time zone.
+  sentAt: new Date(2024, 0, 28, 9, 0, 0).getTime(),
+};
+
+@Component({
+  imports: [NotificationItemComponent],
+  template: `<app-notification-item
+    [notification]="notification()"
+    (remove)="removed.push($event)"
+  />`,
+})
+class HostComponent {
+  readonly notification = signal(NOTIFICATION);
+  readonly removed: string[] = [];
+}
 
 describe('NotificationItemComponent', () => {
-  let component: NotificationItemComponent;
-  let fixture: ComponentFixture<NotificationItemComponent>;
-
-  const baseNotification: Notification = {
-    sentAt: 1706438400000, // 2024-01-28T08:00:00.000Z
-    type: 'info',
-    messageKey: 'Test message',
-  };
-
-  function setNotification(overrides: Partial<Notification> = {}): void {
-    fixture.componentRef.setInput('notification', { ...baseNotification, ...overrides });
-    fixture.detectChanges();
-  }
+  let fixture: ComponentFixture<HostComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [NotificationItemComponent, getTranslocoModule()],
-    }).compileComponents();
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
 
-    fixture = TestBed.createComponent(NotificationItemComponent);
-    component = fixture.componentInstance;
+    fixture = TestBed.createComponent(HostComponent);
+    await render();
   });
 
-  it('renders notification message', () => {
-    setNotification({ messageKey: 'Hello world' });
-
-    const messageEl = fixture.nativeElement.querySelector('.notification-item__message');
-    expect(messageEl.textContent.trim()).toBe('Hello world');
-  });
-
-  it('formats timestamp using localizedDate pipe', () => {
-    const transformSpy = vi.spyOn(LocalizedDatePipe.prototype, 'transform');
-
-    setNotification({ sentAt: baseNotification.sentAt });
+  async function render(): Promise<void> {
     fixture.detectChanges();
+    await fixture.whenStable();
+  }
 
-    expect(transformSpy).toHaveBeenCalledWith(baseNotification.sentAt, {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
-    });
+  function item(): HTMLElement {
+    return fixture.nativeElement.querySelector('app-notification-item');
+  }
+
+  function text(selector: string): string {
+    // Newer ICU versions put a narrow no-break space before AM/PM.
+    return item().querySelector(selector)!.textContent!.trim().replace(/\s/g, ' ');
+  }
+
+  function removeButton(): HTMLButtonElement {
+    return item().querySelector('.notification-item__close')!;
+  }
+
+  it('shows the translated message with its params', () => {
+    expect(text('.notification-item__message')).toBe('strata analysis was successful');
   });
 
-  it('emits sentAt when close button is clicked', () => {
-    setNotification({ sentAt: 999 });
+  it('shows a message without params', async () => {
+    fixture.componentInstance.notification.set({
+      ...NOTIFICATION,
+      messageKey: 'notifications.panel.empty',
+      params: undefined,
+    });
+    await render();
 
-    const emitSpy = vi.spyOn(component.remove, 'emit');
-    const closeBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.notification-item__close',
+    expect(text('.notification-item__message')).toBe('No notifications');
+  });
+
+  it('shows when the notification was sent', () => {
+    expect(text('.notification-item__time')).toBe('Jan 28, 2024, 9:00:00 AM');
+  });
+
+  it('offers a translated remove button', () => {
+    expect(removeButton().getAttribute('aria-label')).toBe('Remove notification');
+    expect(removeButton().title).toBe('Remove notification');
+  });
+
+  it('asks to remove the notification by its id', () => {
+    removeButton().click();
+
+    expect(fixture.componentInstance.removed).toEqual(['notification-1']);
+  });
+
+  it.each(TYPES)('is styled only as a %s notification', async (type) => {
+    fixture.componentInstance.notification.set({ ...NOTIFICATION, type });
+    await render();
+
+    const typeClasses = TYPES.map((candidate) => `notification-item--${candidate}`).filter(
+      (className) => item().classList.contains(className),
     );
-    closeBtn.click();
-
-    expect(emitSpy).toHaveBeenCalledWith(999);
-  });
-
-  it('close button has accessible label', () => {
-    setNotification();
-
-    const closeBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.notification-item__close',
-    );
-    expect(closeBtn.getAttribute('aria-label')).toBe('Remove notification');
-  });
-
-  describe('host classes by type', () => {
-    const cases: Array<{ type: Notification['type']; className: string }> = [
-      { type: 'success', className: 'notification-item--success' },
-      { type: 'info', className: 'notification-item--info' },
-      { type: 'error', className: 'notification-item--error' },
-      { type: 'warning', className: 'notification-item--warning' },
-    ];
-
-    it.each(cases)('applies $className for type $type', ({ type, className }) => {
-      setNotification({ type });
-
-      expect(fixture.nativeElement.classList.contains(className)).toBeTruthy();
-    });
-
-    it('applies only the matching type class, not others', () => {
-      setNotification({ type: 'error' });
-
-      const host: HTMLElement = fixture.nativeElement;
-      expect(host.classList.contains('notification-item--error')).toBeTruthy();
-      expect(host.classList.contains('notification-item--success')).toBeFalsy();
-      expect(host.classList.contains('notification-item--info')).toBeFalsy();
-      expect(host.classList.contains('notification-item--warning')).toBeFalsy();
-    });
+    expect(typeClasses).toEqual([`notification-item--${type}`]);
   });
 });
