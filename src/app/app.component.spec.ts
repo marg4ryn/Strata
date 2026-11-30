@@ -1,50 +1,74 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { ngMocks } from 'ng-mocks';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 
-import { getTranslocoModule } from '@app/core/transloco/transloco-testing/transloco-testing.utils';
+import { getTranslocoModule } from '@app/core/transloco';
 import { AppComponent } from './app.component';
-import { HeaderComponent } from './layout/header/header/header.component';
-import { FooterComponent } from './layout/footer/footer/footer.component';
 import { CACHE_CONFIG } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
 import type { CacheConfig } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
 
+const cacheConfig: CacheConfig = {
+  maxCaches: 2,
+  registryCacheName: 'test-registry',
+  registryKey: '/test',
+};
+
 describe('AppComponent', () => {
-  const config: CacheConfig = {
-    maxCaches: 2,
-    registryCacheName: 'test-reg',
-    registryKey: '/test',
-  };
+  beforeEach(() => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent, getTranslocoModule()],
-      providers: [provideRouter([]), { provide: CACHE_CONFIG, useValue: config }],
-    }).compileComponents();
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        // Route files are lazy entry points (see eslint.config.js), so load the app routes lazily.
+        provideRouter([
+          { path: '', loadChildren: () => import('./app.routes').then((m) => m.routes) },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CACHE_CONFIG, useValue: cacheConfig },
+      ],
+    });
   });
 
-  it('creates the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    expect(fixture.componentInstance).toBeTruthy();
+  async function renderApp(url: string): Promise<HTMLElement> {
+    const app = TestBed.createComponent(AppComponent);
+    await TestBed.inject(Router).navigateByUrl(url);
+    app.detectChanges();
+    await app.whenStable();
+    return app.nativeElement;
+  }
+
+  describe('layout', () => {
+    it('frames the routed page with the header and the footer', async () => {
+      const app = await renderApp('/about');
+
+      const children = Array.from(app.querySelector('.app-layout')!.children).map((el) =>
+        el.tagName.toLowerCase(),
+      );
+      expect(children).toEqual(['app-header', 'main', 'app-footer']);
+    });
   });
 
-  it('renders the header', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    expect(ngMocks.find(fixture, HeaderComponent)).toBeTruthy();
-  });
+  // Each route assertion also checks that the page is rendered inside the main landmark.
+  describe('routes', () => {
+    it('shows the analysis run page at the root', async () => {
+      const app = await renderApp('/');
 
-  it('renders the footer', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    expect(ngMocks.find(fixture, FooterComponent)).toBeTruthy();
-  });
+      expect(app.querySelector('main app-analysis-run-page')).not.toBeNull();
+    });
 
-  it('renders the router outlet inside the main content area', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    const main = ngMocks.find(fixture, 'main.app-content');
-    expect(ngMocks.find(main, 'router-outlet')).toBeTruthy();
+    it('shows the about page at /about', async () => {
+      const app = await renderApp('/about');
+
+      expect(app.querySelector('main app-about-page')).not.toBeNull();
+    });
+
+    it('lazily loads the analysis results at /analysis/:id', async () => {
+      const app = await renderApp('/analysis/42');
+
+      expect(app.querySelector('main app-analysis-results-shell')).not.toBeNull();
+    });
   });
 });

@@ -1,143 +1,182 @@
+import { signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { Overlay } from '@angular/cdk/overlay';
-import { By } from '@angular/platform-browser';
-import { signal } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { MockService } from 'ng-mocks';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisHistoryFacade } from '@app/features/analysis-history';
-import { NotificationsFacade } from '@app/features/notifications';
 import { AnalysisRunFacade } from '@app/features/analysis-run';
+import { NotificationsFacade } from '@app/features/notifications';
 import { SettingsFacade } from '@app/features/settings';
-import { ConfirmOperationService } from '@app/shared/ui';
-import { PanelTriggerComponent } from '../panel-trigger/panel-trigger.component';
 import { HeaderComponent } from './header.component';
+
+/** A facade stub whose panel state behaves like the real one. */
+function panelState() {
+  const showPanel = signal(false);
+  return {
+    showPanel,
+    openPanel: vi.fn(() => showPanel.set(true)),
+    closePanel: vi.fn(() => showPanel.set(false)),
+  };
+}
+
+type Trigger = 'Notifications' | 'Analysis history' | 'Settings';
 
 describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
-  let component: HeaderComponent;
-
-  let unreadNotificationsCountSignal: ReturnType<typeof signal<number>>;
-
-  let confirm: ReturnType<typeof MockService<ConfirmOperationService>>;
-  let analysisRun: ReturnType<typeof MockService<AnalysisRunFacade>>;
-  let notifications: ReturnType<typeof MockService<NotificationsFacade>>;
-  let history: ReturnType<typeof MockService<AnalysisHistoryFacade>>;
-  let settings: ReturnType<typeof MockService<SettingsFacade>>;
-  let overlay: ReturnType<typeof MockService<Overlay>>;
+  let overlay: HTMLElement;
+  let unreadCount: ReturnType<typeof signal<number>>;
+  let notifications: NotificationsFacade;
+  let history: AnalysisHistoryFacade;
+  let settings: SettingsFacade;
+  let analysisRun: AnalysisRunFacade;
 
   beforeEach(async () => {
-    unreadNotificationsCountSignal = signal(0);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 
+    unreadCount = signal(0);
     notifications = MockService(NotificationsFacade, {
-      showPanel: signal(false),
-      unreadNotificationsCount: unreadNotificationsCountSignal,
+      ...panelState(),
+      unreadNotificationsCount: unreadCount,
       notifications: signal([]),
     });
-
     history = MockService(AnalysisHistoryFacade, {
-      showPanel: signal(false),
+      ...panelState(),
       analysisHistory: signal([]),
     });
-
-    settings = MockService(SettingsFacade, {
-      showPanel: signal(false),
-    });
-
-    confirm = MockService(ConfirmOperationService);
-    overlay = MockService(Overlay);
+    settings = MockService(SettingsFacade, panelState());
     analysisRun = MockService(AnalysisRunFacade);
 
     await TestBed.configureTestingModule({
-      imports: [HeaderComponent, getTranslocoModule()],
+      imports: [getTranslocoModule()],
       providers: [
-        { provide: AnalysisRunFacade, useValue: analysisRun },
-        { provide: ConfirmOperationService, useValue: confirm },
         { provide: NotificationsFacade, useValue: notifications },
         { provide: AnalysisHistoryFacade, useValue: history },
         { provide: SettingsFacade, useValue: settings },
-        { provide: Overlay, useValue: overlay },
+        { provide: AnalysisRunFacade, useValue: analysisRun },
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        {
+          provide: InteractivityChecker,
+          useValue: { isFocusable: () => true, isTabbable: () => true },
+        },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HeaderComponent);
-    component = fixture.componentInstance;
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    await render();
+  });
+
+  async function render(): Promise<void> {
     fixture.detectChanges();
-  });
-
-  it('renders exactly three panel triggers', () => {
-    const triggers = fixture.debugElement.queryAll(By.directive(PanelTriggerComponent));
-    expect(triggers.length).toBe(3);
-  });
-
-  it('passes notifications facade to the first panel trigger', () => {
-    const triggers = fixture.debugElement.queryAll(By.directive(PanelTriggerComponent));
-    const notifTrigger = triggers[0].componentInstance as PanelTriggerComponent;
-    expect(notifTrigger.facade()).toBe(notifications);
-  });
-
-  it('passes history facade to the second panel trigger', () => {
-    const triggers = fixture.debugElement.queryAll(By.directive(PanelTriggerComponent));
-    const historyTrigger = triggers[1].componentInstance as PanelTriggerComponent;
-    expect(historyTrigger.facade()).toBe(history);
-  });
-
-  it('passes settings facade to the third panel trigger', () => {
-    const triggers = fixture.debugElement.queryAll(By.directive(PanelTriggerComponent));
-    const settingsTrigger = triggers[2].componentInstance as PanelTriggerComponent;
-    expect(settingsTrigger.facade()).toBe(settings);
-  });
-
-  it('renders unread notifications badge when count is above zero', () => {
-    unreadNotificationsCountSignal.set(3);
-    fixture.detectChanges();
-
-    const badge = fixture.debugElement.query(By.css('[trigger-badge]'));
-    expect(badge).toBeTruthy();
-    expect(badge.nativeElement.textContent).toContain('3');
-  });
-
-  it('caps the badge at "9+" when unread count exceeds nine', () => {
-    unreadNotificationsCountSignal.set(15);
-    fixture.detectChanges();
-
-    const badge = fixture.debugElement.query(By.css('[trigger-badge]'));
-    expect(badge.nativeElement.textContent).toContain('9+');
-  });
-
-  it('does not render badge when there are no unread notifications', () => {
-    const badge = fixture.debugElement.query(By.css('[trigger-badge]'));
-    expect(badge).toBeFalsy();
-  });
-
-  it('calls analysisRun facade when confirmed', async () => {
-    (confirm.confirm as ReturnType<typeof vi.fn>).mockResolvedValue(true);
-
-    const button = fixture.debugElement.query(By.css('button'));
-    button.nativeElement.click();
     await fixture.whenStable();
+  }
 
-    expect(analysisRun.navigateToStartNewAnalysis).toHaveBeenCalled();
-  });
+  function logo(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('.header__logo');
+  }
 
-  it('does not call analysisRun facade when confirmation is rejected', async () => {
-    (confirm.confirm as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+  function trigger(label: Trigger): HTMLButtonElement {
+    return fixture.nativeElement.querySelector(`.header__actions button[aria-label="${label}"]`);
+  }
 
-    await component.startNewAnalysis();
+  function badge(): HTMLElement | null {
+    return trigger('Notifications').querySelector('[trigger-badge]');
+  }
 
-    expect(analysisRun.navigateToStartNewAnalysis).not.toHaveBeenCalled();
-  });
-
-  it('passes destroyRef and correct params to confirmModal', async () => {
-    (confirm.confirm as ReturnType<typeof vi.fn>).mockResolvedValue(false);
-
-    await component.startNewAnalysis();
-
-    expect(confirm.confirm).toHaveBeenCalledWith(
-      expect.anything(),
-      'confirmations.startNewAnalysis',
-      'confirm',
+  function dialogButton(label: 'Cancel' | 'Confirm'): HTMLButtonElement {
+    const buttons = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
     );
+    return buttons.find((button) => button.textContent?.trim() === label)!;
+  }
+
+  describe('starting a new analysis', () => {
+    it('offers the logo as a translated button', () => {
+      expect(logo().getAttribute('aria-label')).toBe('Start a new analysis');
+    });
+
+    it('asks for confirmation first', async () => {
+      logo().click();
+      await render();
+
+      expect(overlay.querySelector('[role="dialog"]')!.textContent).toContain(
+        'Start a new analysis?',
+      );
+      expect(analysisRun.navigateToStartNewAnalysis).not.toHaveBeenCalled();
+    });
+
+    it('starts a new analysis once confirmed', async () => {
+      logo().click();
+      await render();
+
+      dialogButton('Confirm').click();
+      await fixture.whenStable();
+
+      expect(analysisRun.navigateToStartNewAnalysis).toHaveBeenCalledOnce();
+    });
+
+    it('does nothing when cancelled', async () => {
+      logo().click();
+      await render();
+
+      dialogButton('Cancel').click();
+      await fixture.whenStable();
+
+      expect(analysisRun.navigateToStartNewAnalysis).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('panels', () => {
+    it('offers a translated trigger for each panel', () => {
+      const labels = Array.from<HTMLButtonElement>(
+        fixture.nativeElement.querySelectorAll('.header__actions button'),
+      ).map((button) => button.getAttribute('aria-label'));
+
+      expect(labels).toEqual(['Notifications', 'Analysis history', 'Settings']);
+    });
+
+    it.each<[Trigger, () => { openPanel: unknown }, string]>([
+      ['Notifications', () => notifications, 'app-notification-panel'],
+      ['Analysis history', () => history, 'app-analysis-history-panel'],
+      ['Settings', () => settings, 'app-settings-panel'],
+    ])('opens the %s panel', async (label, facade, panelSelector) => {
+      trigger(label).click();
+      await render();
+
+      expect(facade().openPanel).toHaveBeenCalledOnce();
+      expect(overlay.querySelector(panelSelector)).not.toBeNull();
+    });
+
+    it('keeps only one panel open at a time', async () => {
+      trigger('Notifications').click();
+      await render();
+      trigger('Settings').click();
+      await render();
+
+      expect(notifications.closePanel).toHaveBeenCalled();
+      expect(overlay.querySelector('app-notification-panel')).toBeNull();
+      expect(overlay.querySelector('app-settings-panel')).not.toBeNull();
+    });
+  });
+
+  describe('unread notifications badge', () => {
+    it('is hidden when there are no unread notifications', () => {
+      expect(badge()).toBeNull();
+    });
+
+    it.each([
+      [1, '1'],
+      [9, '9'],
+      [10, '9+'],
+      [15, '9+'],
+    ])('shows %i unread notifications as "%s"', async (count, expected) => {
+      unreadCount.set(count);
+      await render();
+
+      expect(badge()!.textContent!.trim()).toBe(expected);
+    });
   });
 });

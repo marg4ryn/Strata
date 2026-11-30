@@ -1,16 +1,13 @@
-import type {
-  AfterViewInit,
-  OnDestroy} from '@angular/core';
+import type { AfterViewInit, OnDestroy } from '@angular/core';
 import {
   ChangeDetectionStrategy,
-  EnvironmentInjector,
   Component,
   ViewChild,
   ElementRef,
+  Injector,
   input,
   inject,
   effect,
-  runInInjectionContext,
 } from '@angular/core';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay } from '@angular/cdk/overlay';
@@ -34,7 +31,8 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
   @ViewChild('portalRef') private portalRef!: CdkPortal;
 
   private readonly overlay = inject(Overlay);
-  private readonly injector = inject(EnvironmentInjector);
+  // The component's own injector ties the effect below to this component's lifetime.
+  private readonly injector = inject(Injector);
   private readonly coordinator = inject(PanelCoordinatorService);
   private controller!: PanelOverlayController;
 
@@ -48,11 +46,10 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
       facade: this.facade(),
     });
 
-    runInInjectionContext(this.injector, () => {
-      effect(() =>
-        this.facade().showPanel() ? this.controller.attach() : this.controller.detach(),
-      );
-    });
+    effect(
+      () => (this.facade().showPanel() ? this.controller.attach() : this.controller.detach()),
+      { injector: this.injector },
+    );
   }
 
   toggle(): void {

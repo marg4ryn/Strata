@@ -37,7 +37,7 @@ describe('PanelCoordinatorService', () => {
     expect(history.closePanel).not.toHaveBeenCalled();
   });
 
-  it('does not call closePanel on an unregistered facade', () => {
+  it('does not close an opened facade that was never registered', () => {
     const notifications = fakeFacade();
     const history = fakeFacade();
 
@@ -62,7 +62,7 @@ describe('PanelCoordinatorService', () => {
     expect(notifications.closePanel).not.toHaveBeenCalled();
   });
 
-  it('registering the same facade twice does not duplicate closePanel calls', () => {
+  it('closes a facade registered twice only once', () => {
     const notifications = fakeFacade();
     const history = fakeFacade();
 
@@ -75,7 +75,7 @@ describe('PanelCoordinatorService', () => {
     expect(notifications.closePanel).toHaveBeenCalledTimes(1);
   });
 
-  it('unregistering a facade that was never registered does not throw', () => {
+  it('ignores unregistering a facade that was never registered', () => {
     const neverRegistered = fakeFacade();
     expect(() => service.unregister(neverRegistered)).not.toThrow();
   });

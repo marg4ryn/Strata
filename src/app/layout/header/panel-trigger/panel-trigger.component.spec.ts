@@ -1,198 +1,216 @@
-import type { ComponentFixture} from '@angular/core/testing';
-import { TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
-import { Overlay } from '@angular/cdk/overlay';
-import { By } from '@angular/platform-browser';
-import { Subject } from 'rxjs';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { OverlayContainer } from '@angular/cdk/overlay';
 
-import { PanelTriggerComponent } from './panel-trigger.component';
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
 import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service';
+import { PanelTriggerComponent } from './panel-trigger.component';
+
+function createFacade() {
+  const showPanel = signal(false);
+  return {
+    showPanel,
+    openPanel: vi.fn(() => showPanel.set(true)),
+    closePanel: vi.fn(() => showPanel.set(false)),
+  } satisfies PanelFacade;
+}
 
 @Component({
-  standalone: true,
   imports: [PanelTriggerComponent],
+  providers: [PanelCoordinatorService],
   template: `
-    <app-panel-trigger [facade]="facade" [label]="'Test label'">
-      <span trigger-icon>icon</span>
-      <span trigger-badge>badge</span>
-      <div panel-content>panel content</div>
+    @if (showFirst()) {
+      <app-panel-trigger [facade]="first" label="First panel">
+        <span trigger-icon class="icon">icon</span>
+        <span trigger-badge class="badge">3</span>
+        <div panel-content class="first-content">
+          First content
+          <button class="inside">Inside</button>
+        </div>
+      </app-panel-trigger>
+    }
+    <app-panel-trigger [facade]="second" label="Second panel">
+      <div panel-content class="second-content">Second content</div>
     </app-panel-trigger>
+    <button class="outside">Outside</button>
   `,
 })
 class HostComponent {
-  showPanelSignal = signal(false);
-
-  facade: PanelFacade = {
-    showPanel: this.showPanelSignal,
-    openPanel: vi.fn(() => this.showPanelSignal.set(true)),
-    closePanel: vi.fn(() => this.showPanelSignal.set(false)),
-  };
+  readonly first = createFacade();
+  readonly second = createFacade();
+  readonly showFirst = signal(true);
 }
 
 describe('PanelTriggerComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
-  let coordinator: PanelCoordinatorService;
-  let detachments$: Subject<void>;
-  let keydownEvents$: Subject<KeyboardEvent>;
-  let outsidePointerEvents$: Subject<MouseEvent>;
-  let overlayRefMock: any;
-  let overlayMock: any;
-  let scrollToSpy: ReturnType<typeof vi.spyOn>;
+  let overlay: HTMLElement;
 
   beforeEach(async () => {
-    detachments$ = new Subject();
-    keydownEvents$ = new Subject();
-    outsidePointerEvents$ = new Subject();
-
-    scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-
-    overlayRefMock = {
-      attach: vi.fn(),
-      dispose: vi.fn(),
-      detachments: vi.fn(() => detachments$),
-      keydownEvents: vi.fn(() => keydownEvents$),
-      outsidePointerEvents: vi.fn(() => outsidePointerEvents$),
-    };
-
-    overlayMock = {
-      create: vi.fn(() => overlayRefMock),
-      position: vi.fn(() => ({
-        global: vi.fn().mockReturnThis(),
-        top: vi.fn().mockReturnThis(),
-        right: vi.fn().mockReturnThis(),
-      })),
-      scrollStrategies: { close: vi.fn() },
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [HostComponent],
-      providers: [{ provide: Overlay, useValue: overlayMock }, PanelCoordinatorService],
-    }).compileComponents();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
-    coordinator = TestBed.inject(PanelCoordinatorService);
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    await render();
+  });
+
+  async function render(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
-  });
+  }
 
-  it('projects trigger icon, badge and panel content', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('[trigger-icon]')?.textContent).toContain('icon');
-    expect(compiled.querySelector('[trigger-badge]')?.textContent).toContain('badge');
-  });
+  function trigger(label: 'First panel' | 'Second panel'): HTMLButtonElement {
+    return fixture.nativeElement.querySelector(`button[aria-label="${label}"]`);
+  }
 
-  it('registers facade with orchestrator on init', () => {
-    const registerSpy = vi.spyOn(coordinator, 'register');
-    const secondFixture = TestBed.createComponent(HostComponent);
-    secondFixture.detectChanges();
-    expect(registerSpy).toHaveBeenCalledWith(secondFixture.componentInstance.facade);
-  });
+  function panel(name: 'first' | 'second'): HTMLElement | null {
+    return overlay.querySelector(`.${name}-content`);
+  }
 
-  it('creates and attaches overlay when facade.showPanel() becomes true', async () => {
-    host.showPanelSignal.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
+  async function click(target: HTMLElement): Promise<void> {
+    // CDK detects outside clicks from a pointerdown followed by a click.
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    target.click();
+    await render();
+  }
 
-    expect(overlayMock.create).toHaveBeenCalled();
-    expect(overlayRefMock.attach).toHaveBeenCalled();
-  });
-
-  it('does not create overlay while showPanel() stays false', async () => {
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(overlayMock.create).not.toHaveBeenCalled();
-  });
-
-  it('disposes overlay when facade.showPanel() goes back to false', async () => {
-    host.showPanelSignal.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    host.showPanelSignal.set(false);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(overlayRefMock.dispose).toHaveBeenCalled();
-  });
-
-  it('closes panel via facade when overlay reports detachment', async () => {
-    host.showPanelSignal.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    detachments$.next();
-    expect(host.facade.closePanel).toHaveBeenCalled();
-  });
-
-  it('closes panel on Escape keydown', async () => {
-    host.showPanelSignal.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    keydownEvents$.next({ key: 'Escape' } as KeyboardEvent);
-    expect(host.facade.closePanel).toHaveBeenCalled();
-  });
-
-  it('unregisters facade and disposes overlay on destroy', async () => {
-    host.showPanelSignal.set(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const unregisterSpy = vi.spyOn(coordinator, 'unregister');
-    fixture.destroy();
-
-    expect(unregisterSpy).toHaveBeenCalledWith(host.facade);
-    expect(overlayRefMock.dispose).toHaveBeenCalled();
-  });
-
-  it('projects panel-content into portal template', () => {
-    const triggerCmp = fixture.debugElement.query(
-      By.directive(PanelTriggerComponent),
-    ).componentInstance;
-    const portal = triggerCmp.portalRef;
-    const viewRef = portal.templateRef.createEmbeddedView({});
-    fixture.detectChanges();
-
-    const container = document.createElement('div');
-    viewRef.rootNodes.forEach((node: Node) => container.appendChild(node));
-
-    expect(container.textContent).toContain('panel content');
-    viewRef.destroy();
-  });
-
-  describe('toggle()', () => {
-    it('notifies orchestrator and opens panel when currently closed', () => {
-      const notifySpy = vi.spyOn(coordinator, 'notifyOpened');
-      const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-
-      button.click();
-
-      expect(notifySpy).toHaveBeenCalledWith(host.facade);
-      expect(host.facade.openPanel).toHaveBeenCalled();
+  describe('trigger button', () => {
+    it('uses the label as its accessible name and tooltip', () => {
+      expect(trigger('First panel').title).toBe('First panel');
     });
 
-    it('closes panel without notifying orchestrator when currently open', () => {
-      host.showPanelSignal.set(true);
-      fixture.detectChanges();
-
-      const notifySpy = vi.spyOn(coordinator, 'notifyOpened');
-      const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-
-      button.click();
-
-      expect(host.facade.closePanel).toHaveBeenCalled();
-      expect(notifySpy).not.toHaveBeenCalled();
+    it('projects the icon and the badge', () => {
+      expect(trigger('First panel').querySelector('.icon')).not.toBeNull();
+      expect(trigger('First panel').querySelector('.badge')!.textContent).toBe('3');
     });
 
-    it('scrolls to top when opening the panel', () => {
-      const trigger = fixture.nativeElement.querySelector('.panel-trigger');
-      trigger.click();
+    it('reflects the panel state', async () => {
+      expect(trigger('First panel').getAttribute('aria-expanded')).toBe('false');
+      expect(trigger('First panel').classList).not.toContain('panel-trigger--active');
 
-      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+      await click(trigger('First panel'));
+
+      expect(trigger('First panel').getAttribute('aria-expanded')).toBe('true');
+      expect(trigger('First panel').classList).toContain('panel-trigger--active');
+    });
+  });
+
+  describe('opening', () => {
+    it('keeps the panel closed initially', () => {
+      expect(panel('first')).toBeNull();
+    });
+
+    it('opens the panel when the trigger is clicked', async () => {
+      await click(trigger('First panel'));
+
+      expect(host.first.openPanel).toHaveBeenCalledOnce();
+      expect(panel('first')!.textContent).toContain('First content');
+    });
+
+    it('scrolls the page to the top when opening', async () => {
+      await click(trigger('First panel'));
+
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    });
+
+    it('opens the panel when the facade opens it', async () => {
+      host.first.openPanel();
+      await render();
+
+      expect(panel('first')).not.toBeNull();
+    });
+
+    it('closes other panels when one is opened', async () => {
+      await click(trigger('First panel'));
+      await click(trigger('Second panel'));
+
+      expect(panel('first')).toBeNull();
+      expect(panel('second')).not.toBeNull();
+    });
+  });
+
+  describe('closing', () => {
+    beforeEach(async () => {
+      await click(trigger('First panel'));
+    });
+
+    it('closes the panel when the trigger is clicked again', async () => {
+      await click(trigger('First panel'));
+
+      expect(panel('first')).toBeNull();
+      expect(trigger('First panel').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('returns focus to the trigger', async () => {
+      await click(trigger('First panel'));
+
+      expect(document.activeElement).toBe(trigger('First panel'));
+    });
+
+    it('closes the panel when the facade closes it', async () => {
+      host.first.closePanel();
+      await render();
+
+      expect(panel('first')).toBeNull();
+    });
+
+    it('closes the panel on Escape', async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await render();
+
+      expect(panel('first')).toBeNull();
+    });
+
+    it('ignores other keys', async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await render();
+
+      expect(panel('first')).not.toBeNull();
+    });
+
+    it('closes the panel on a click outside of it', async () => {
+      await click(fixture.nativeElement.querySelector('.outside'));
+
+      expect(panel('first')).toBeNull();
+    });
+
+    it('stays open on a click inside the panel', async () => {
+      await click(panel('first')!.querySelector<HTMLElement>('.inside')!);
+
+      expect(panel('first')).not.toBeNull();
+    });
+  });
+
+  describe('when destroyed', () => {
+    it('closes its open panel', async () => {
+      await click(trigger('First panel'));
+
+      host.showFirst.set(false);
+      await render();
+
+      expect(panel('first')).toBeNull();
+    });
+
+    it('stops reacting to its facade', async () => {
+      host.showFirst.set(false);
+      await render();
+
+      host.first.openPanel();
+      await render();
+
+      expect(overlay.querySelector('.cdk-overlay-pane')).toBeNull();
+    });
+
+    it('is no longer closed when another panel opens', async () => {
+      host.showFirst.set(false);
+      await render();
+      host.first.closePanel.mockClear();
+
+      await click(trigger('Second panel'));
+
+      expect(host.first.closePanel).not.toHaveBeenCalled();
     });
   });
 });
