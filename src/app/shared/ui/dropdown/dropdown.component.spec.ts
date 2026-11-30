@@ -212,6 +212,17 @@ describe('DropdownComponent', () => {
 
       expect(host.selections).toEqual(['b']);
       expect(listbox()).toBeNull();
+      expect(host.openedChanges).toEqual([true, false]);
+    });
+
+    it('closes the panel without emitting when the selected option is clicked', async () => {
+      await openPanel();
+      optionElements()[0].click();
+      await render();
+
+      expect(host.selections).toEqual([]);
+      expect(listbox()).toBeNull();
+      expect(host.openedChanges).toEqual([true, false]);
     });
   });
 });

@@ -52,7 +52,8 @@
       (keydown.space)="close()"
     >
       @for (option of options(); track option.value) {
-        <li class="dropdown__option" [cdkOption]="option.value">
+        <!-- Clicking the already selected option emits no value change, so close explicitly. -->
+        <li class="dropdown__option" [cdkOption]="option.value" (click)="close()">
           {{ option.labelKey ? (option.labelKey | transloco) : option?.label }}
         </li>
       }
