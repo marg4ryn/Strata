@@ -1,4 +1,4 @@
-import { Service, inject } from '@angular/core';
+import { DestroyRef, Service, inject } from '@angular/core';
 
 import { injectLogger } from '@app/core/logger';
 import { AnalysisResultsFacade } from '@app/features/analysis-results';
@@ -16,6 +16,8 @@ export class AnalysisHistoryService {
   private readonly channel = new BroadcastChannel('analysis-history-sync');
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.channel.close());
+
     this.channel.onmessage = (event: MessageEvent) => {
       if (event.data.type === 'add') {
         this.store.addAnalysisHistoryEntry(event.data.analysisHistoryEntry);

@@ -28,10 +28,10 @@ export class AnalysisHistoryItemComponent {
   readonly removeEntry = output<string>();
   readonly loadEntry = output<string>();
 
-  readonly repoName = computed(() => {
-    const repoName = this.historyEntry().target.targetURL.split('/').slice(-2).join('/') || '';
-    return repoName?.replace(/\.git$/, '');
-  });
+  /** The last two path segments of the URL without ".git", e.g. "owner/repo". */
+  readonly repoName = computed(() =>
+    this.historyEntry().target.targetURL.split('/').slice(-2).join('/').replace(/\.git$/, ''),
+  );
 
   async loadAnalysis(): Promise<void> {
     const confirmed = await this.confirmModal.confirm(
@@ -44,8 +44,7 @@ export class AnalysisHistoryItemComponent {
     this.loadEntry.emit(this.historyEntry().analysisId);
   }
 
-  async removeHistoryEntry(event: Event): Promise<void> {
-    event.stopPropagation();
+  async removeHistoryEntry(): Promise<void> {
     const confirmed = await this.confirmModal.confirm(
       this.destroyRef,
       marker('confirmations.deleteAnalysis'),
@@ -54,10 +53,5 @@ export class AnalysisHistoryItemComponent {
     );
     if (!confirmed) return;
     this.removeEntry.emit(this.historyEntry().analysisId);
-  }
-
-  handleRemoveHistoryEntryKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') return;
-    event.stopPropagation();
   }
 }

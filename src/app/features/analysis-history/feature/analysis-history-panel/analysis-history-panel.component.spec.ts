@@ -1,153 +1,171 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { MockService } from 'ng-mocks';
 
+import { ContextLogger, LoggerService } from '@app/core/logger';
 import { getTranslocoModule } from '@app/core/transloco';
-import { ConfirmOperationService } from '@app/shared/ui';
-import { AnalysisHistoryPanelComponent } from './analysis-history-panel.component';
+import { AnalysisResultsFacade } from '@app/features/analysis-results';
 import { AnalysisHistoryFacade } from '../../analysis-history.facade';
 import type { AnalysisHistoryEntry } from '../../analysis-history.model';
+import { AnalysisHistoryPanelComponent } from './analysis-history-panel.component';
+
+function entry(repo: string): AnalysisHistoryEntry {
+  return {
+    analysisId: `${repo}-id`,
+    completedAt: new Date(2026, 0, 15, 12, 0).getTime(),
+    target: { targetURL: `https://github.com/owner/${repo}.git`, limitRange: false, range: null },
+  };
+}
 
 describe('AnalysisHistoryPanelComponent', () => {
-  let component: AnalysisHistoryPanelComponent;
-  let fixture: ComponentFixture<AnalysisHistoryPanelComponent>;
-  let facade: {
-    analysisHistory: ReturnType<typeof signal<AnalysisHistoryEntry[]>>;
-    closePanel: ReturnType<typeof vi.fn>;
-    loadAnalysis: ReturnType<typeof vi.fn>;
-    removeAnalysisHistoryEntry: ReturnType<typeof vi.fn>;
-  };
-  let confirmModal: { confirm: ReturnType<typeof vi.fn> };
+  let fixture: ComponentFixture<AnalysisHistoryPanelComponent> | undefined;
+  let facade: AnalysisHistoryFacade;
+  let results: { navigateToAnalysis: ReturnType<typeof vi.fn> };
+  let overlay: HTMLElement;
 
-  const makeEntry = (id: string): AnalysisHistoryEntry =>
-    ({
-      analysisId: id,
-      completedAt: 42,
-      target: { targetURL: `https://github.com/owner/${id}.git`, limitRange: false, range: null },
-    }) as AnalysisHistoryEntry;
+  beforeEach(() => {
+    results = { navigateToAnalysis: vi.fn() };
 
-  beforeEach(async () => {
-    facade = {
-      analysisHistory: signal<AnalysisHistoryEntry[]>([]),
-      closePanel: vi.fn(),
-      loadAnalysis: vi.fn(),
-      removeAnalysisHistoryEntry: vi.fn(),
-    };
-    confirmModal = { confirm: vi.fn() };
-
-    await TestBed.configureTestingModule({
-      imports: [AnalysisHistoryPanelComponent, getTranslocoModule()],
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [
-        { provide: AnalysisHistoryFacade, useValue: facade },
-        { provide: ConfirmOperationService, useValue: confirmModal },
+        { provide: AnalysisResultsFacade, useValue: results },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
+        // jsdom has no layout, so CDK would consider every element non-focusable.
+        // tabIndex is computed correctly by jsdom (0 for buttons, -1 for plain elements).
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: (element: HTMLElement) => element.tabIndex >= 0,
+            isTabbable: (element: HTMLElement) => element.tabIndex >= 0,
+          },
+        },
       ],
-    }).compileComponents();
+    });
 
-    fixture = TestBed.createComponent(AnalysisHistoryPanelComponent);
-    component = fixture.componentInstance;
+    facade = TestBed.inject(AnalysisHistoryFacade);
+    facade.openPanel();
+    overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    fixture = undefined;
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  /** Creates the panel on first call, then re-renders it. */
+  async function render(): Promise<void> {
+    fixture ??= TestBed.createComponent(AnalysisHistoryPanelComponent);
     fixture.detectChanges();
     await fixture.whenStable();
+  }
+
+  function panel(): HTMLElement {
+    return fixture!.nativeElement;
+  }
+
+  function closeButton(): HTMLButtonElement {
+    return panel().querySelector('.history-panel__close')!;
+  }
+
+  function repos(): string[] {
+    return Array.from(panel().querySelectorAll('.history-item__url')).map((url) =>
+      url.textContent!.trim(),
+    );
+  }
+
+  function entryButton(repo: string, kind: 'load' | 'delete'): HTMLButtonElement {
+    const item = Array.from(panel().querySelectorAll('app-analysis-history-item')).find((el) =>
+      el.textContent?.includes(`owner/${repo}`),
+    )!;
+    return item.querySelector(`.history-item__${kind}`)!;
+  }
+
+  async function confirm(): Promise<void> {
+    const buttons = Array.from(
+      overlay.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    );
+    buttons.find((button) => button.textContent?.trim() === 'Confirm')!.click();
+    // The item emits only after the confirmation promise resolves, so settle before rendering.
+    await fixture!.whenStable();
+    await render();
+  }
+
+  it('shows a translated title', async () => {
+    await render();
+
+    expect(panel().querySelector('.history-panel__title')!.textContent).toBe('Analysis history');
   });
 
-  describe('empty state', () => {
-    it('shows empty message when analysisHistory is empty array', () => {
-      const empty = fixture.nativeElement.querySelector('.history-panel__empty');
-      expect(empty).not.toBeNull();
-      expect(empty.textContent).toContain('Analysis history is empty');
-    });
+  it('moves focus to its first control when it opens', async () => {
+    await render();
 
-    it('renders no app-analysis-history-item when empty', () => {
-      const items = fixture.nativeElement.querySelectorAll('app-analysis-history-item');
-      expect(items.length).toBe(0);
-    });
+    expect(document.activeElement).toBe(closeButton());
   });
 
-  describe('populated list', () => {
+  it('offers a translated close button that closes the panel', async () => {
+    await render();
+
+    expect(closeButton().getAttribute('aria-label')).toBe('Close analysis history');
+
+    closeButton().click();
+
+    expect(facade.showPanel()).toBe(false);
+  });
+
+  it('says the history is empty', async () => {
+    await render();
+
+    expect(panel().querySelector('.history-panel__empty')!.textContent!.trim()).toBe(
+      'Analysis history is empty',
+    );
+    expect(repos()).toEqual([]);
+  });
+
+  describe('with entries', () => {
     beforeEach(async () => {
-      facade.analysisHistory.set([makeEntry('item1'), makeEntry('item2')]);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      facade.addAnalysisHistoryEntry(entry('alpha'));
+      facade.addAnalysisHistoryEntry(entry('beta'));
+      await render();
     });
 
-    it('does not show empty message', () => {
-      expect(fixture.nativeElement.querySelector('.history-panel__empty')).toBeNull();
+    it('lists the analysed repositories', () => {
+      expect(repos()).toEqual(['owner/alpha', 'owner/beta']);
+      expect(panel().querySelector('.history-panel__empty')).toBeNull();
     });
 
-    it('renders an app-analysis-history-item for each entry', () => {
-      const items = fixture.nativeElement.querySelectorAll('app-analysis-history-item');
-      expect(items.length).toBe(2);
-    });
-  });
+    it('closes the panel and opens a confirmed analysis', async () => {
+      entryButton('beta', 'load').click();
+      await render();
+      await confirm();
 
-  describe('close button', () => {
-    it('calls facade.closePanel() when clicked', () => {
-      const closeBtn = fixture.nativeElement.querySelector('.history-panel__close');
-      closeBtn.click();
-      expect(facade.closePanel).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe('real AnalysisHistoryItem integration', () => {
-    beforeEach(async () => {
-      facade.analysisHistory.set([makeEntry('item1')]);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      expect(facade.showPanel()).toBe(false);
+      expect(results.navigateToAnalysis).toHaveBeenCalledExactlyOnceWith('beta-id');
     });
 
-    it('calls facade.removeAnalysisHistoryEntry with analysisId when item emits remove', async () => {
-      confirmModal.confirm.mockResolvedValue(true);
+    it('removes a confirmed entry', async () => {
+      entryButton('alpha', 'delete').click();
+      await render();
+      await confirm();
 
-      const deleteBtn = fixture.nativeElement.querySelector(
-        'app-analysis-history-item .history-item__delete',
-      );
-      deleteBtn.click();
-      await fixture.whenStable();
-
-      expect(confirmModal.confirm).toHaveBeenCalled();
-      expect(facade.removeAnalysisHistoryEntry).toHaveBeenCalledWith('item1');
+      expect(repos()).toEqual(['owner/beta']);
+      expect(facade.showPanel()).toBe(true);
+      expect(results.navigateToAnalysis).not.toHaveBeenCalled();
     });
 
-    it('does not call facade.removeAnalysisHistoryEntry when deletion is cancelled', async () => {
-      confirmModal.confirm.mockResolvedValue(false);
+    it('shows the empty state after removing the last entry', async () => {
+      for (const repo of ['alpha', 'beta']) {
+        entryButton(repo, 'delete').click();
+        await render();
+        await confirm();
+      }
 
-      const deleteBtn = fixture.nativeElement.querySelector(
-        'app-analysis-history-item .history-item__delete',
-      );
-      deleteBtn.click();
-      await fixture.whenStable();
-
-      expect(facade.removeAnalysisHistoryEntry).not.toHaveBeenCalled();
-    });
-
-    it('calls loadAnalysis when item emits load', async () => {
-      confirmModal.confirm.mockResolvedValue(true);
-
-      const itemHost = fixture.nativeElement.querySelector('.history-item');
-      itemHost.click();
-      await fixture.whenStable();
-
-      expect(confirmModal.confirm).toHaveBeenCalledOnce();
-      expect(facade.closePanel).toHaveBeenCalledOnce();
-      expect(facade.loadAnalysis).toHaveBeenCalledWith('item1');
-    });
-
-    it('does not call closePanel/loadAnalysis when load is cancelled', async () => {
-      confirmModal.confirm.mockResolvedValue(false);
-
-      const itemHost = fixture.nativeElement.querySelector('.history-item');
-      itemHost.click();
-      await fixture.whenStable();
-
-      expect(facade.closePanel).not.toHaveBeenCalled();
-      expect(facade.loadAnalysis).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('loadAnalysis', () => {
-    it('closes panel and loads analysis by id', () => {
-      component.loadAnalysis('direct-id');
-      expect(facade.closePanel).toHaveBeenCalledOnce();
-      expect(facade.loadAnalysis).toHaveBeenCalledWith('direct-id');
+      expect(panel().querySelector('.history-panel__empty')).not.toBeNull();
     });
   });
 });

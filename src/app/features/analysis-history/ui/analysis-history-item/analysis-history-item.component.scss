@@ -1,9 +1,7 @@
+// The load and delete buttons are siblings (an interactive element must not contain another),
+// so the delete button is positioned over the top-right corner of the load button.
 .history-item {
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  position: relative;
   min-height: 73px;
   border-radius: 8px;
   background-color: var(--bg-primary);
@@ -11,8 +9,8 @@
   transition: background-color 0.1s ease;
 
   &:hover,
-  &:focus-visible,
-  &:active {
+  &:has(.history-item__load:focus-visible),
+  &:has(.history-item__load:active) {
     background-color: var(--bg-hover);
   }
 
@@ -21,10 +19,23 @@
   }
 }
 
-.history-item__header {
+.history-item__load {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: inherit;
+  padding: 0.75rem;
+  // Keep the time clear of the delete button.
+  padding-right: calc(0.75rem + 28px);
+  border: none;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .history-item__time {
@@ -34,6 +45,9 @@
 }
 
 .history-item__delete {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
   background: none;
   border: none;
   color: var(--text-disabled);
@@ -75,12 +89,6 @@
   &:focus-visible svg {
     fill: var(--danger-primary);
   }
-}
-
-.history-item__content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
 .history-item__url {

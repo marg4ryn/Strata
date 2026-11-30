@@ -1,98 +1,235 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { MockService } from 'ng-mocks';
 
-import type { AnalysisTarget } from '@app/features/analysis-run';
+import { ContextLogger, LoggerService } from '@app/core/logger';
+import { AnalysisResultsFacade } from '@app/features/analysis-results';
 import { AnalysisHistoryFacade } from './analysis-history.facade';
-import { AnalysisHistoryStoreService } from './data-access/analysis-history-store/analysis-history-store.service';
-import { AnalysisHistoryService } from './data-access/analysis-history/analysis-history.service';
 import type { AnalysisHistoryEntry } from './analysis-history.model';
 
+const CHANNEL = 'analysis-history-sync';
+const STORAGE_KEY = 'analysisHistory';
+
+function entry(analysisId: string): AnalysisHistoryEntry {
+  return {
+    analysisId,
+    completedAt: new Date(2026, 0, 15, 12, 0).getTime(),
+    target: {
+      targetURL: `https://github.com/owner/${analysisId}.git`,
+      limitRange: false,
+      range: null,
+    },
+  };
+}
+
+/**
+ * The analysis history module is tested through its public API only. The service, store and
+ * storage inside are real; the boundaries are localStorage (jsdom), BroadcastChannel (another
+ * browser tab is simulated by a second channel with the same name), navigation to the results
+ * and the console.
+ */
 describe('AnalysisHistoryFacade', () => {
-  let service: AnalysisHistoryFacade;
-
-  let store: {
-    analysisHistory: ReturnType<typeof signal<AnalysisHistoryEntry[] | null>>;
-    showPanel: ReturnType<typeof signal<boolean>>;
-  };
-
-  let analysisHistoryService: {
-    openPanel: ReturnType<typeof vi.fn>;
-    closePanel: ReturnType<typeof vi.fn>;
-    loadAnalysis: ReturnType<typeof vi.fn>;
-    loadAnalysisHistory: ReturnType<typeof vi.fn>;
-    addAnalysisHistoryEntry: ReturnType<typeof vi.fn>;
-    removeAnalysisHistoryEntry: ReturnType<typeof vi.fn>;
-  };
+  let otherTab: BroadcastChannel;
+  let fromThisTab: unknown[];
+  let results: { navigateToAnalysis: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    store = {
-      analysisHistory: signal(null),
-      showPanel: signal(false),
-    };
+    otherTab = new BroadcastChannel(CHANNEL);
+    fromThisTab = [];
+    otherTab.onmessage = (event) => fromThisTab.push(event.data);
+    configure();
+  });
 
-    analysisHistoryService = {
-      openPanel: vi.fn(),
-      closePanel: vi.fn(),
-      loadAnalysis: vi.fn(),
-      loadAnalysisHistory: vi.fn(),
-      addAnalysisHistoryEntry: vi.fn(),
-      removeAnalysisHistoryEntry: vi.fn(),
-    };
+  afterEach(() => {
+    otherTab.close();
+    localStorage.clear();
+  });
 
+  function configure(): void {
+    results = { navigateToAnalysis: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        { provide: AnalysisHistoryStoreService, useValue: store },
-        { provide: AnalysisHistoryService, useValue: analysisHistoryService },
+        { provide: AnalysisResultsFacade, useValue: results },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
       ],
     });
-    service = TestBed.inject(AnalysisHistoryFacade);
-  });
+  }
 
-  const analysisHistoryEntry: AnalysisHistoryEntry = {
-    analysisId: '1',
-    completedAt: 42,
-    target: null as unknown as AnalysisTarget,
-  };
+  function facade(): AnalysisHistoryFacade {
+    return TestBed.inject(AnalysisHistoryFacade);
+  }
 
-  it('updates computed signals', () => {
-    store.analysisHistory.set([analysisHistoryEntry]);
-    store.showPanel.set(true);
-    expect(service.analysisHistory()).toEqual([analysisHistoryEntry]);
-    expect(service.showPanel()).toBeTruthy();
-  });
+  /** Simulates a page reload: new injector, same localStorage. */
+  function reloadApp(): void {
+    TestBed.resetTestingModule();
+    configure();
+    facade().loadAnalysisHistory();
+  }
 
-  it('handles openPanel', () => {
-    service.openPanel();
-    expect(analysisHistoryService.openPanel).toHaveBeenCalledOnce();
-  });
-
-  it('handles closePanel', () => {
-    service.closePanel();
-    expect(analysisHistoryService.closePanel).toHaveBeenCalledOnce();
-  });
-
-  it('handles loadAnalysisHistory', () => {
-    service.loadAnalysisHistory();
-    expect(analysisHistoryService.loadAnalysisHistory).toHaveBeenCalledOnce();
-  });
-
-  it('handles loadAnalysis', () => {
-    const analysisId = '123';
-    service.loadAnalysis(analysisId);
-    expect(analysisHistoryService.loadAnalysis).toHaveBeenCalledWith(analysisId);
-  });
-
-  it('handles addAnalysisHistoryEntry', () => {
-    service.addAnalysisHistoryEntry(analysisHistoryEntry);
-    expect(analysisHistoryService.addAnalysisHistoryEntry).toHaveBeenCalledWith(
-      analysisHistoryEntry,
+  function ids(): string[] {
+    return (
+      facade()
+        .analysisHistory()
+        ?.map((e) => e.analysisId) ?? []
     );
+  }
+
+  /** BroadcastChannel delivers messages asynchronously. */
+  function deliveries(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 20));
+  }
+
+  it('starts with no history and a closed panel', () => {
+    expect(facade().analysisHistory()).toBeNull();
+    expect(facade().showPanel()).toBe(false);
   });
 
-  it('handles removeAnalysisHistoryEntry', () => {
-    service.removeAnalysisHistoryEntry(analysisHistoryEntry.analysisId);
-    expect(analysisHistoryService.removeAnalysisHistoryEntry).toHaveBeenCalledWith(
-      analysisHistoryEntry.analysisId,
-    );
+  it('opens and closes the panel', () => {
+    facade().openPanel();
+    expect(facade().showPanel()).toBe(true);
+
+    facade().closePanel();
+    expect(facade().showPanel()).toBe(false);
+  });
+
+  it('navigates to a chosen analysis', () => {
+    facade().loadAnalysis('a1');
+
+    expect(results.navigateToAnalysis).toHaveBeenCalledExactlyOnceWith('a1');
+  });
+
+  describe('in this tab', () => {
+    it('adds entries in the order they were completed', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().addAnalysisHistoryEntry(entry('a2'));
+
+      expect(facade().analysisHistory()).toEqual([entry('a1'), entry('a2')]);
+    });
+
+    it('removes only the chosen entry', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().addAnalysisHistoryEntry(entry('a2'));
+
+      facade().removeAnalysisHistoryEntry('a1');
+
+      expect(ids()).toEqual(['a2']);
+    });
+
+    it('leaves no history after removing the last entry', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+
+      facade().removeAnalysisHistoryEntry('a1');
+
+      expect(facade().analysisHistory()).toBeNull();
+    });
+
+    it.each([
+      ['an unknown entry', () => facade().addAnalysisHistoryEntry(entry('a1')), ['a1']],
+      ['from an empty history', () => undefined, []],
+    ])('ignores removing %s', (_, arrange, expected) => {
+      arrange();
+
+      facade().removeAnalysisHistoryEntry('unknown');
+
+      expect(ids()).toEqual(expected);
+    });
+  });
+
+  describe('after a page reload', () => {
+    it('restores the history', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().addAnalysisHistoryEntry(entry('a2'));
+
+      reloadApp();
+
+      expect(facade().analysisHistory()).toEqual([entry('a1'), entry('a2')]);
+    });
+
+    it('remembers removed entries', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().addAnalysisHistoryEntry(entry('a2'));
+      facade().removeAnalysisHistoryEntry('a1');
+
+      reloadApp();
+
+      expect(ids()).toEqual(['a2']);
+    });
+
+    it('remembers removing the last entry', () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().removeAnalysisHistoryEntry('a1');
+
+      reloadApp();
+
+      expect(facade().analysisHistory()).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('starts empty when the stored data is corrupted', () => {
+      localStorage.setItem(STORAGE_KEY, '{not json');
+
+      reloadApp();
+
+      expect(facade().analysisHistory()).toBeNull();
+    });
+  });
+
+  describe('synchronization with other tabs', () => {
+    it('tells other tabs about an added entry', async () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      await deliveries();
+
+      expect(fromThisTab).toEqual([{ type: 'add', analysisHistoryEntry: entry('a1') }]);
+    });
+
+    it('tells other tabs about a removed entry', async () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().removeAnalysisHistoryEntry('a1');
+      await deliveries();
+
+      expect(fromThisTab).toContainEqual({ type: 'remove', analysisId: 'a1' });
+    });
+
+    it('shows an entry added in another tab without writing it to storage again', async () => {
+      facade().loadAnalysisHistory();
+
+      otherTab.postMessage({ type: 'add', analysisHistoryEntry: entry('a1') });
+      await deliveries();
+
+      expect(facade().analysisHistory()).toEqual([entry('a1')]);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('hides an entry removed in another tab', async () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+      facade().addAnalysisHistoryEntry(entry('a2'));
+
+      otherTab.postMessage({ type: 'remove', analysisId: 'a1' });
+      await deliveries();
+
+      expect(ids()).toEqual(['a2']);
+    });
+
+    it('ignores unknown messages', async () => {
+      facade().addAnalysisHistoryEntry(entry('a1'));
+
+      otherTab.postMessage({ type: 'unknown', analysisId: 'a1' });
+      await deliveries();
+
+      expect(ids()).toEqual(['a1']);
+    });
+
+    it('stops listening once the app is destroyed', async () => {
+      const destroyed = facade();
+      facade().loadAnalysisHistory();
+      TestBed.resetTestingModule();
+
+      otherTab.postMessage({ type: 'add', analysisHistoryEntry: entry('a1') });
+      await deliveries();
+
+      expect(destroyed.analysisHistory()).toBeNull();
+    });
   });
 });
