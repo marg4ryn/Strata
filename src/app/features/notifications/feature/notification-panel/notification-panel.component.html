@@ -39,7 +39,7 @@
 
   <div class="notification-panel__list">
     @if (facade.notifications()?.length) {
-      @for (n of facade.notifications(); track n.sentAt) {
+      @for (n of facade.notifications(); track n.id) {
         <app-notification-item [notification]="n" (remove)="facade.removeNotification($event)" />
       }
     } @else {

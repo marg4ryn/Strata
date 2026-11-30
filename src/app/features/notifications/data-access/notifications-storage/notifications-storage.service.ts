@@ -20,22 +20,22 @@ export class NotificationsStorageService {
     const notifications = this.getNotifications() ?? [];
     const updatedNotifications = [...notifications, notification];
     this.storage.setItem(sessionStorage, this.notificationsKey, updatedNotifications);
-    this.logger.debug('Notification saved', { sentAt: notification.sentAt });
+    this.logger.debug('Notification saved', { id: notification.id });
   }
 
-  removeNotification(sentAt: number): void {
+  removeNotification(id: string): void {
     const notifications = this.getNotifications();
     if (!notifications) return;
 
     const filteredNotifications = notifications.filter(
-      (notification) => notification.sentAt !== sentAt,
+      (notification) => notification.id !== id,
     );
 
     if (filteredNotifications.length < 1) {
       this.clearNotifications();
     } else {
       this.storage.setItem(sessionStorage, this.notificationsKey, filteredNotifications);
-      this.logger.debug('Notification removed', { sentAt });
+      this.logger.debug('Notification removed', { id });
     }
   }
 

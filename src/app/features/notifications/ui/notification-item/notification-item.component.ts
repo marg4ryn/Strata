@@ -20,7 +20,7 @@ import type { Notification } from '../../notifications.model';
 })
 export class NotificationItemComponent {
   readonly notification = input.required<Notification>();
-  readonly remove = output<number>();
+  readonly remove = output<string>();
 
   readonly params = computed(() => this.notification().params ?? {});
 }

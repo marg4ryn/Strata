@@ -7,7 +7,7 @@
     class="notification-item__close"
     [title]="'notifications.item.remove' | transloco"
     [attr.aria-label]="'notifications.item.remove' | transloco"
-    (click)="remove.emit(notification().sentAt)"
+    (click)="remove.emit(notification().id)"
   >
     <svg
       width="20"

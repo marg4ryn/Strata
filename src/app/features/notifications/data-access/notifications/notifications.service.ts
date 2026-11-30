@@ -39,9 +39,9 @@ export class NotificationsService {
     this.store.showPanel.set(false);
   }
 
-  removeNotification(sentAt: number): void {
-    this.storage.removeNotification(sentAt);
-    this.store.removeNotification(sentAt);
+  removeNotification(id: string): void {
+    this.storage.removeNotification(id);
+    this.store.removeNotification(id);
   }
 
   clearNotifications(): void {
@@ -87,7 +87,13 @@ export class NotificationsService {
     params?: Record<string, unknown>,
   ): Notification {
     const sentAt = Date.now();
-    const notification = { type, messageKey, sentAt, params } as Notification;
+    const notification = {
+      id: crypto.randomUUID(),
+      type,
+      messageKey,
+      sentAt,
+      params,
+    } as Notification;
     this.logger.debug('Notification constructed', { type });
     return notification;
   }

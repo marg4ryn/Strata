@@ -40,8 +40,8 @@ export class NotificationsFacade {
     this.service.loadNotifications();
   }
 
-  removeNotification(sentAt: number): void {
-    this.service.removeNotification(sentAt);
+  removeNotification(id: string): void {
+    this.service.removeNotification(id);
   }
 
   clearNotifications(): void {

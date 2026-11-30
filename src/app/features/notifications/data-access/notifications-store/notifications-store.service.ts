@@ -13,15 +13,15 @@ export class NotificationsStoreService {
 
   addNotification(notification: Notification): void {
     this.notifications.update((notifications) => [...(notifications ?? []), notification]);
-    this.logger.info('Notification added', { sentAt: notification.sentAt });
+    this.logger.info('Notification added', { id: notification.id });
   }
 
-  removeNotification(sentAt: number): void {
+  removeNotification(id: string): void {
     const currentNotifications = this.notifications();
     if (!currentNotifications) return;
 
-    const filtered = currentNotifications.filter((n) => n.sentAt !== sentAt);
+    const filtered = currentNotifications.filter((n) => n.id !== id);
     this.notifications.set(filtered.length < 1 ? null : filtered);
-    this.logger.info('Notification removed', { sentAt });
+    this.logger.info('Notification removed', { id });
   }
 }
