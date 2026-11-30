@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { firstValueFrom } from 'rxjs';
 
 import { TranslocoLoaderService } from './transloco-loader.service';
 
 describe('TranslocoLoaderService', () => {
   let service: TranslocoLoaderService;
-  let httpMock: HttpTestingController;
+  let backend: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -14,22 +15,31 @@ describe('TranslocoLoaderService', () => {
     });
 
     service = TestBed.inject(TranslocoLoaderService);
-    httpMock = TestBed.inject(HttpTestingController);
+    backend = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    httpMock.verify();
+    backend.verify();
   });
 
-  it('fetches translation file for given lang', () => {
-    const mockTranslation = { hello: 'world' };
+  it.each(['en', 'pl'])('loads the "%s" translation file from the assets', async (lang) => {
+    const translation = { hello: 'world' };
 
-    service.getTranslation('en').subscribe((res) => {
-      expect(res).toEqual(mockTranslation);
-    });
+    const result = firstValueFrom(service.getTranslation(lang));
+    const request = backend.expectOne(`/assets/i18n/${lang}.json`);
+    expect(request.request.method).toBe('GET');
+    request.flush(translation);
 
-    const req = httpMock.expectOne('/assets/i18n/en.json');
-    expect(req.request.method).toBe('GET');
-    req.flush(mockTranslation);
+    await expect(result).resolves.toEqual(translation);
+  });
+
+  it('propagates a failed load', async () => {
+    const result = firstValueFrom(service.getTranslation('en'));
+
+    backend
+      .expectOne('/assets/i18n/en.json')
+      .flush('Not found', { status: 404, statusText: 'Not Found' });
+
+    await expect(result).rejects.toMatchObject({ status: 404 });
   });
 });

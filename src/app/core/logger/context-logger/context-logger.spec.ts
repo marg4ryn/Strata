@@ -1,39 +1,31 @@
 import { ContextLogger } from './context-logger';
 import type { LoggerService } from '../logger/logger.service';
 
+type Method = 'debug' | 'info' | 'warn' | 'error';
+
 describe('ContextLogger', () => {
-  let logger: LoggerService;
+  let logger: Record<Method, ReturnType<typeof vi.fn>>;
   let contextLogger: ContextLogger;
 
   beforeEach(() => {
-    logger = {
-      debug: vi.fn(),
-      info: vi.fn(),
-      warn: vi.fn(),
-      error: vi.fn(),
-    } as unknown as LoggerService;
-
-    contextLogger = new ContextLogger(logger, 'TestContext');
+    logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    contextLogger = new ContextLogger(logger as unknown as LoggerService, 'TestContext');
   });
 
-  it('prefixes and delegates debug messages', () => {
-    contextLogger.debug('message', 1, 2);
-    expect(logger.debug).toHaveBeenCalledWith('[TestContext] message', 1, 2);
-  });
+  it.each<Method>(['debug', 'info', 'warn', 'error'])(
+    'prefixes %s() messages with the context and passes params through',
+    (method) => {
+      const error = new Error('boom');
 
-  it('prefixes and delegates info messages', () => {
-    contextLogger.info('message');
-    expect(logger.info).toHaveBeenCalledWith('[TestContext] message');
-  });
+      contextLogger[method]('message', error, 2);
 
-  it('prefixes and delegates warn messages', () => {
-    contextLogger.warn('message');
-    expect(logger.warn).toHaveBeenCalledWith('[TestContext] message');
-  });
+      expect(logger[method]).toHaveBeenCalledExactlyOnceWith('[TestContext] message', error, 2);
+    },
+  );
 
-  it('prefixes and delegates error messages', () => {
-    const error = new Error('boom');
-    contextLogger.error('message', error);
-    expect(logger.error).toHaveBeenCalledWith('[TestContext] message', error);
+  it('stringifies a non-string message', () => {
+    contextLogger.error(new Error('boom'));
+
+    expect(logger.error).toHaveBeenCalledWith('[TestContext] Error: boom');
   });
 });

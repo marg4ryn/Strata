@@ -60,7 +60,7 @@ export class LanguageService {
       this.transloco.setActiveLang(lang);
       this.meta.updateTag({
         name: 'description',
-        content: this.transloco.translate('meta.description') ?? '',
+        content: this.transloco.translate<string>('meta.description'),
       });
     });
   }

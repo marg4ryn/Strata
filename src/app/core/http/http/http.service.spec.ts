@@ -3,11 +3,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { environment } from '@env/environment';
+import type { HttpRequestOptions } from './http.service';
 import { HttpService } from './http.service';
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+const BODY = { name: 'value' };
 
 describe('HttpService', () => {
   let service: HttpService;
-  let httpMock: HttpTestingController;
+  let backend: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -15,83 +20,90 @@ describe('HttpService', () => {
     });
 
     service = TestBed.inject(HttpService);
-    httpMock = TestBed.inject(HttpTestingController);
+    backend = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    httpMock.verify();
+    backend.verify();
   });
 
-  describe('get', () => {
-    it.each([
-      ['/users/1', '/users/1'],
-      ['users/1', '/users/1'],
-    ])('builds correct URL for path "%s"', async (input, expectedSuffix) => {
-      const promise = service.get(input);
-      const req = httpMock.expectOne(`${environment.apiUrl}${expectedSuffix}`);
-      expect(req.request.method).toBe('GET');
-      req.flush({});
-      await promise;
-    });
+  function send(method: Method, path: string, options?: HttpRequestOptions): Promise<unknown> {
+    switch (method) {
+      case 'GET':
+        return service.get(path, options);
+      case 'POST':
+        return service.post(path, BODY, options);
+      case 'PUT':
+        return service.put(path, BODY, options);
+      case 'DELETE':
+        return service.delete(path, options);
+    }
+  }
 
-    it('serializes params correctly into the query string', async () => {
-      const promise = service.get('/users', {
-        params: { page: 2, limit: 10, active: true },
-      });
-      const req = httpMock.expectOne(`${environment.apiUrl}/users?page=2&limit=10&active=true`);
-      req.flush([]);
-      await promise;
-    });
+  const METHODS: Method[] = ['GET', 'POST', 'PUT', 'DELETE'];
 
-    it('passes custom headers', async () => {
-      const promise = service.get('/users', {
-        headers: { 'X-Custom-Header': 'value' },
-      });
-      const req = httpMock.expectOne(`${environment.apiUrl}/users`);
-      expect(req.request.headers.get('X-Custom-Header')).toBe('value');
-      req.flush({});
-      await promise;
-    });
+  it.each(METHODS)(
+    'sends %s requests to the API and resolves with the response',
+    async (method) => {
+      const response = send(method, '/users/1');
 
-    it('rejects the promise on HTTP error', async () => {
-      const promise = service.get('/users/999');
-      const req = httpMock.expectOne(`${environment.apiUrl}/users/999`);
-      req.flush('Not found', { status: 404, statusText: 'Not Found' });
-      await expect(promise).rejects.toMatchObject({ status: 404 });
-    });
+      const request = backend.expectOne(`${environment.apiUrl}/users/1`);
+      expect(request.request.method).toBe(method);
+      request.flush({ id: 1 });
+
+      await expect(response).resolves.toEqual({ id: 1 });
+    },
+  );
+
+  it.each(['/users/1', 'users/1'])(
+    'joins the path "%s" to the API URL with one slash',
+    async (path) => {
+      const response = service.get(path);
+
+      backend.expectOne(`${environment.apiUrl}/users/1`).flush({});
+
+      await response;
+    },
+  );
+
+  it.each<[Method, unknown]>([
+    ['POST', BODY],
+    ['PUT', BODY],
+  ])('sends the body with %s requests', async (method, body) => {
+    const response = send(method, '/users');
+
+    const request = backend.expectOne(`${environment.apiUrl}/users`);
+    expect(request.request.body).toEqual(body);
+    request.flush({});
+
+    await response;
   });
 
-  describe('post', () => {
-    it('sends POST request with body', async () => {
-      const body = { name: 'new user' };
-      const promise = service.post('/users', body);
-      const req = httpMock.expectOne(`${environment.apiUrl}/users`);
-      expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual(body);
-      req.flush({ id: 1, ...body });
-      await promise;
-    });
+  it.each(METHODS)('serializes query params of %s requests', async (method) => {
+    const response = send(method, '/users', { params: { page: 2, limit: 10, active: true } });
+
+    backend.expectOne(`${environment.apiUrl}/users?page=2&limit=10&active=true`).flush({});
+
+    await response;
   });
 
-  describe('put', () => {
-    it('sends PUT request with body', async () => {
-      const body = { name: 'updated' };
-      const promise = service.put('/users/1', body);
-      const req = httpMock.expectOne(`${environment.apiUrl}/users/1`);
-      expect(req.request.method).toBe('PUT');
-      expect(req.request.body).toEqual(body);
-      req.flush(body);
-      await promise;
-    });
+  it.each(METHODS)('sends custom headers with %s requests', async (method) => {
+    const response = send(method, '/users', { headers: { 'X-Custom-Header': 'value' } });
+
+    const request = backend.expectOne(`${environment.apiUrl}/users`);
+    expect(request.request.headers.get('X-Custom-Header')).toBe('value');
+    request.flush({});
+
+    await response;
   });
 
-  describe('delete', () => {
-    it('sends DELETE request', async () => {
-      const promise = service.delete('/users/1');
-      const req = httpMock.expectOne(`${environment.apiUrl}/users/1`);
-      expect(req.request.method).toBe('DELETE');
-      req.flush(null);
-      await promise;
-    });
+  it.each(METHODS)('rejects %s requests with the HTTP error', async (method) => {
+    const response = send(method, '/users/999');
+
+    backend
+      .expectOne(`${environment.apiUrl}/users/999`)
+      .flush('Not found', { status: 404, statusText: 'Not Found' });
+
+    await expect(response).rejects.toMatchObject({ status: 404 });
   });
 });
