@@ -27,9 +27,7 @@ export class NotificationsStorageService {
     const notifications = this.getNotifications();
     if (!notifications) return;
 
-    const filteredNotifications = notifications.filter(
-      (notification) => notification.id !== id,
-    );
+    const filteredNotifications = notifications.filter((notification) => notification.id !== id);
 
     if (filteredNotifications.length < 1) {
       this.clearNotifications();

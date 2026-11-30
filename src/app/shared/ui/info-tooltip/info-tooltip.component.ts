@@ -1,6 +1,6 @@
-import type { OnInit} from '@angular/core';
+import type { OnInit } from '@angular/core';
 import { Component, input, ChangeDetectionStrategy } from '@angular/core';
-import type { ConnectionPositionPair} from '@angular/cdk/overlay';
+import type { ConnectionPositionPair } from '@angular/cdk/overlay';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslocoPipe } from '@jsverse/transloco';
 

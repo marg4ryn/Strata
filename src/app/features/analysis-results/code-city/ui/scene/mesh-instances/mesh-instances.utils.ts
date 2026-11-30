@@ -1,11 +1,7 @@
 import * as THREE from 'three';
 
 import { COLORS, UNIT_CUBE } from '../scene.config';
-import type {
-  CityNode,
-  InstanceData,
-  InstanceType,
-} from '../scene.model';
+import type { CityNode, InstanceData, InstanceType } from '../scene.model';
 import { disposeMesh, disposeMeshes } from '../disposal/disposal.utils';
 
 export interface InstanceInfo {
