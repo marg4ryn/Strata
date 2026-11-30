@@ -7,6 +7,8 @@
         <button
           type="button"
           class="notification-panel__clear-all"
+          iconBtn="close"
+          size="text"
           (click)="facade.clearNotifications()"
         >
           {{ 'notifications.panel.clear' | transloco }}
@@ -15,6 +17,7 @@
       <button
         type="button"
         class="notification-panel__close"
+        iconBtn="close"
         [title]="'notifications.panel.close' | transloco"
         [attr.aria-label]="'notifications.panel.close' | transloco"
         (click)="facade.closePanel()"

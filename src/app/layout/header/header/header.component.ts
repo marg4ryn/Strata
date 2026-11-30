@@ -9,7 +9,7 @@ import {
 import { NotificationsFacade, NotificationPanelComponent } from '@app/features/notifications';
 import { SettingsFacade, SettingsPanelComponent } from '@app/features/settings';
 import { AnalysisRunFacade } from '@app/features/analysis-run';
-import { ConfirmOperationService } from '@app/shared/ui';
+import { ConfirmOperationService, NavLinkDirective } from '@app/shared/ui';
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
 import { PanelTriggerComponent } from '../panel-trigger/panel-trigger.component';
 
@@ -22,6 +22,7 @@ import { PanelTriggerComponent } from '../panel-trigger/panel-trigger.component'
     AnalysisHistoryPanelComponent,
     SettingsPanelComponent,
     TranslocoPipe,
+    NavLinkDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './header.component.html',

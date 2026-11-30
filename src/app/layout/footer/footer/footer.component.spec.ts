@@ -55,12 +55,12 @@ describe('FooterComponent', () => {
   });
 
   it('highlights the link only while the about page is shown', async () => {
-    expect(aboutLink().classList).not.toContain('footer__about-link--active');
+    expect(aboutLink().classList).not.toContain('nav-link--active');
 
     await navigate('/about');
-    expect(aboutLink().classList).toContain('footer__about-link--active');
+    expect(aboutLink().classList).toContain('nav-link--active');
 
     await navigate('/');
-    expect(aboutLink().classList).not.toContain('footer__about-link--active');
+    expect(aboutLink().classList).not.toContain('nav-link--active');
   });
 });

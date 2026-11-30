@@ -39,32 +39,7 @@
   }
 
   &__close {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     margin: 0 2px 0 0;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.1s ease;
-
-    &:hover {
-      transform: scale(1.1);
-      color: var(--text-primary);
-    }
-
-    &:focus-visible {
-      transform: scale(1.1);
-      color: var(--text-primary);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
   }
 
   @media (max-width: 640px) {

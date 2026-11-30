@@ -6,30 +6,6 @@
   position: absolute;
   top: 10px;
   right: 15px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: transparent;
-  color: var(--text-secondary);
-  border: 0;
-  cursor: pointer;
-  transition:
-    color 0.25s ease,
-    transform 0.2s ease;
-
-  &:hover {
-    color: var(--text-primary);
-    transform: scale(1.2);
-  }
-
-  &:focus-visible {
-    color: var(--text-primary);
-    transform: scale(1.05);
-  }
-
-  &:active {
-    transform: scale(0.9);
-  }
 }
 
 .about {

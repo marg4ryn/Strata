@@ -4,7 +4,7 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { ButtonDirective } from '@app/shared/ui';
+import { ButtonDirective, IconButtonDirective } from '@app/shared/ui';
 
 interface TeamMember {
   name: string;
@@ -13,7 +13,7 @@ interface TeamMember {
 
 @Component({
   selector: 'app-about-page',
-  imports: [TranslocoPipe, ButtonDirective],
+  imports: [TranslocoPipe, ButtonDirective, IconButtonDirective],
   templateUrl: './about-page.component.html',
   styleUrl: './about-page.component.scss',
 })

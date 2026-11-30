@@ -10,6 +10,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs/operators';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { NavLinkDirective } from '@app/shared/ui';
+
 export interface NavLinkGroup {
   icon: TemplateRef<void>;
   labelKey: string;
@@ -23,7 +25,14 @@ export interface NavLink {
 
 @Component({
   selector: 'app-navbar',
-  imports: [CdkMenuModule, NgTemplateOutlet, RouterLink, RouterLinkActive, TranslocoPipe],
+  imports: [
+    CdkMenuModule,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslocoPipe,
+    NavLinkDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './navbar.component.scss',
   templateUrl: './navbar.component.html',

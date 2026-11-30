@@ -1,10 +1,11 @@
 <button
   #trigger
   class="panel-trigger"
+  navLink
+  [active]="facade().showPanel()"
   type="button"
   [title]="label()"
   [attr.aria-label]="label()"
-  [class.panel-trigger--active]="facade().showPanel()"
   [attr.aria-expanded]="facade().showPanel()"
   (click)="toggle()"
 >

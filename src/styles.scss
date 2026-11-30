@@ -18,6 +18,7 @@ body {
   --bg-hover: #221f1a;
 
   --accent-primary: #b8620d;
+  --accent-fill: #b05e0c;
   --accent-hover: #6b3809;
   --accent-active: #744009;
 
@@ -44,7 +45,98 @@ body {
   --border-subtle: #2e2a24;
   --border-strong: #3d3833;
 
+  --icon-rest: var(--text-secondary);
+  --icon-hover: var(--text-primary);
+  --focus-ring: var(--accent-primary);
+
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--icon-rest);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  &--sm {
+    position: relative;
+    width: 20px;
+    height: 20px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+    }
+  }
+
+  &--lg {
+    width: 30px;
+    height: 30px;
+  }
+
+  &--text {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  &--close:hover,
+  &--close:focus-visible {
+    color: var(--icon-hover);
+  }
+
+  &--delete:hover,
+  &--delete:focus-visible {
+    color: var(--danger-primary);
+  }
+}
+
+.nav-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+
+  &--muted {
+    color: var(--text-secondary);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &--active {
+    color: var(--accent-primary);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
 
 .btn {
@@ -74,7 +166,7 @@ body {
 }
 
 .btn--primary {
-  background-color: var(--accent-primary);
+  background-color: var(--accent-fill);
   color: var(--text-primary);
 
   &:hover {

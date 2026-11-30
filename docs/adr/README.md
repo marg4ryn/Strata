@@ -21,6 +21,7 @@ This directory contains the Architecture Decision Records (ADRs) for the applica
 | 0013 | [Guillotine Packing for City Layout](0013-guillotine-packing-for-analysis-results.md)                      | Feature: Analysis Results | Accepted |
 | 0014 | [Simplified Directory Structure Convention](0014-simplified-directory-structure.md)                        | Architecture            | Accepted |
 | 0015 | [Time Zone Handling](0015-time-zone-handling.md)                                                           | Architecture            | Proposed |
+| 0016 | [Button Roles](0016-button-roles.md)                                                                       | Architecture            | Proposed |
 
 ## Adding a New ADR
 

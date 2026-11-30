@@ -10,13 +10,13 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
-import { ConfirmOperationService, LocalizedDatePipe } from '@app/shared/ui';
+import { ConfirmOperationService, IconButtonDirective, LocalizedDatePipe } from '@app/shared/ui';
 import { repoNameFromUrl } from '@app/shared/utils';
 import type { AnalysisHistoryEntry } from '../../analysis-history.model';
 
 @Component({
   selector: 'app-analysis-history-item',
-  imports: [TranslocoPipe, LocalizedDatePipe],
+  imports: [TranslocoPipe, LocalizedDatePipe, IconButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './analysis-history-item.component.html',
   styleUrl: './analysis-history-item.component.scss',

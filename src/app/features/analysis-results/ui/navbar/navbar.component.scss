@@ -32,16 +32,7 @@
     padding: 4px;
     width: 150px;
     background-color: var(--bg-primary);
-    color: var(--text-primary);
     border: none;
-    cursor: pointer;
-    transition: color 0.1s ease;
-
-    &:hover,
-    &:focus-visible,
-    &--open {
-      color: var(--accent-primary);
-    }
   }
 
   &__dropdown-link {
@@ -51,18 +42,9 @@
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     background-color: var(--bg-primary);
-    color: var(--text-primary);
     font-size: 0.8125rem;
     font-weight: 300;
-    text-decoration: none;
     min-width: 150px;
-    cursor: pointer;
-    transition: border-color 0.15s ease;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--accent-primary);
-    }
 
     &--active {
       font-weight: 600;
@@ -73,7 +55,6 @@
 
 .dropdown__panel-wrapper {
   background-color: var(--bg-primary);
-  padding: 15x;
   width: 150px;
   border: 1px solid var(--border-subtle);
   border-radius: 0 0 6px 6px;

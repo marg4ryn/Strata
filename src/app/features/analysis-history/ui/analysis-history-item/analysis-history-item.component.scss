@@ -4,14 +4,15 @@
   position: relative;
   min-height: 73px;
   border-radius: 8px;
-  background-color: var(--bg-primary);
+  --history-item-bg: var(--bg-primary);
+  background-color: var(--history-item-bg);
   border-left: 3px solid transparent;
   transition: background-color 0.1s ease;
 
   &:hover,
   &:has(.history-item__load:focus-visible),
   &:has(.history-item__load:active) {
-    background-color: var(--bg-hover);
+    --history-item-bg: var(--bg-hover);
   }
 
   &.history-item--success {
@@ -48,46 +49,10 @@
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
-  background: none;
-  border: none;
-  color: var(--text-disabled);
-  cursor: pointer;
-  font-size: 1.125rem;
-  padding: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  transition: all 0.1s ease;
-
-  &:hover {
-    transform: scale(1.1);
-    color: var(--text-primary);
-  }
-
-  &:focus-visible {
-    transform: scale(1.1);
-    color: var(--text-primary);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-
-  svg {
-    fill: var(--text-disabled);
-    transition: fill 0.1s ease;
-  }
 
   .history-item__close-inner {
-    fill: var(--bg-primary);
-  }
-
-  &:hover svg,
-  &:focus-visible svg {
-    fill: var(--danger-primary);
+    fill: var(--history-item-bg);
+    transition: fill 0.1s ease;
   }
 }
 

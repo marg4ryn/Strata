@@ -4,12 +4,13 @@
       <button
         type="button"
         class="navbar__group-toggle"
+        navLink
+        [active]="isGroupActive(group) || trigger.isOpen()"
         #trigger="cdkMenuTriggerFor"
         aria-haspopup="listbox"
         [cdkMenuTriggerFor]="menu"
         [cdkMenuPosition]="menuPositions"
         [style.width.px]="isMobile() ? 30 : 150"
-        [class.navbar__group-toggle--open]="trigger.isOpen()"
         [attr.aria-expanded]="trigger.isOpen()"
         [attr.aria-label]="'common.ariaLabel.selectOption' | transloco"
         (pointerenter)="onTriggerHover($event, trigger)"
@@ -36,6 +37,8 @@
             <a
               cdkMenuItem
               class="navbar__dropdown-link"
+              navLink
+              [active]="rla.isActive"
               routerLinkActive="active"
               #rla="routerLinkActive"
               [routerLink]="link.path"

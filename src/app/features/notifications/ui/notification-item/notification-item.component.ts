@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output, computed } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { LocalizedDatePipe } from '@app/shared/ui';
+import { IconButtonDirective, LocalizedDatePipe } from '@app/shared/ui';
 import type { Notification } from '../../notifications.model';
 
 @Component({
   selector: 'app-notification-item',
-  imports: [TranslocoPipe, LocalizedDatePipe],
+  imports: [TranslocoPipe, LocalizedDatePipe, IconButtonDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'notification-item',

@@ -42,36 +42,6 @@
   font-weight: 500;
 }
 
-.notification-item__close {
-  background: none;
-  border: none;
-  color: var(--text-disabled);
-  cursor: pointer;
-  font-size: 1.125rem;
-  padding: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  transition: all 0.1s ease;
-
-  &:hover {
-    transform: scale(1.1);
-    color: var(--text-primary);
-  }
-
-  &:focus-visible {
-    transform: scale(1.1);
-    color: var(--text-primary);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
 .notification-item__content {
   display: flex;
   flex-direction: column;

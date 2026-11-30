@@ -5,6 +5,7 @@
   <button
     type="button"
     class="notification-item__close"
+    iconBtn="close"
     [title]="'notifications.item.remove' | transloco"
     [attr.aria-label]="'notifications.item.remove' | transloco"
     (click)="remove.emit(notification().id)"
