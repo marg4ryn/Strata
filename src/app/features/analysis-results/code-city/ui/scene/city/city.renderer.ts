@@ -6,7 +6,7 @@ import {
   populateScene,
   resizeScene,
 } from '../scene-setup/scene-setup.utils';
-import type { SceneResources } from '../scene-setup/scene-setup.utils';
+import type { RendererFactory, SceneResources } from '../scene-setup/scene-setup.utils';
 import { updateCamera } from '../camera/camera.utils';
 import type { CameraControls } from '../camera/camera.utils';
 import type { CityNode, InstanceMap, ProcessedNode } from '../scene.model';
@@ -19,6 +19,8 @@ export class CityRenderer {
   private canvasObserver: MutationObserver | null = null;
   private instancedMeshes: THREE.InstancedMesh[] = [];
   private resizeHandler: (() => void) | null = null;
+
+  constructor(private readonly createRenderer?: RendererFactory) {}
 
   get sceneResources(): SceneResources | null {
     return this.resources;
@@ -35,10 +37,8 @@ export class CityRenderer {
     instanceMap: InstanceMap,
     hostElement: HTMLElement,
     onCanvasRestored: () => void,
-  ): ProcessedNode | null {
-    const resources = createScene(container, initialZoom);
-    if (!resources) return null;
-
+  ): ProcessedNode {
+    const resources = createScene(container, initialZoom, this.createRenderer);
     this.container = container;
     this.resources = resources;
     this.observeCanvasContainer(hostElement, onCanvasRestored);
@@ -95,8 +95,8 @@ export class CityRenderer {
       this.timer.dispose();
       this.timer = null;
     }
-    if (this.container) {
-      disposeScene(this.container, this.resources?.scene ?? null, this.resources?.renderer ?? null);
+    if (this.container && this.resources) {
+      disposeScene(this.container, this.resources.scene, this.resources.renderer);
     }
     this.resources = null;
     this.container = null;

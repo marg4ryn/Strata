@@ -26,6 +26,12 @@ const AMBIENT_LIGHT_INTENSITY = 1.2;
 const DIRECTIONAL_LIGHT_INTENSITY = 1.5;
 const DIRECTIONAL_LIGHT_POSITION = new THREE.Vector3(1000, 1000, 500);
 
+/** Creates the renderer. Tests pass one that needs no WebGL, which jsdom does not have. */
+export type RendererFactory = () => THREE.WebGLRenderer;
+
+const createWebGLRenderer: RendererFactory = () =>
+  new THREE.WebGLRenderer({ antialias: true, alpha: true });
+
 const getAspect = (container: HTMLDivElement): number =>
   container.clientWidth / Math.max(container.clientHeight, MIN_CONTAINER_HEIGHT);
 
@@ -42,11 +48,10 @@ export function populateScene(
 }
 
 export function createScene(
-  container: HTMLDivElement | null,
+  container: HTMLDivElement,
   initialZoom: number,
-): SceneResources | null {
-  if (!container) return null;
-
+  createRenderer: RendererFactory = createWebGLRenderer,
+): SceneResources {
   const raycaster = new THREE.Raycaster();
   raycaster.params.Line = { threshold: RAYCASTER_LINE_THRESHOLD };
   raycaster.params.Points = { threshold: RAYCASTER_POINTS_THRESHOLD };
@@ -61,7 +66,7 @@ export function createScene(
   );
   camera.position.set(initialZoom, initialZoom, initialZoom);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = createRenderer();
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
@@ -77,17 +82,15 @@ export function createScene(
 
 export function disposeScene(
   container: HTMLDivElement,
-  scene: THREE.Scene | null,
-  renderer: THREE.WebGLRenderer | null,
+  scene: THREE.Scene,
+  renderer: THREE.WebGLRenderer,
 ): void {
-  if (renderer) {
-    if (container.contains(renderer.domElement)) {
-      container.removeChild(renderer.domElement);
-    }
-    renderer.dispose();
+  if (container.contains(renderer.domElement)) {
+    container.removeChild(renderer.domElement);
   }
+  renderer.dispose();
 
-  scene?.traverse((object) => {
+  scene.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     disposeMesh(object);
   });
