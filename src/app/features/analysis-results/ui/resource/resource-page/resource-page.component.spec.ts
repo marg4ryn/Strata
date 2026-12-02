@@ -1,193 +1,155 @@
-import { Component, signal } from '@angular/core';
-import type { ResourceRef } from '@angular/core';
+import { Component, resource, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { By } from '@angular/platform-browser';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { ResourcePageComponent } from './resource-page.component';
-import { AnalysisErrorComponent } from '../analysis-error/analysis-error.component';
-import { AnalysisLoadingComponent } from '../analysis-loading/analysis-loading.component';
-import { AnalysisNotFoundComponent } from '../analysis-not-found/analysis-not-found.component';
 
-function createResourceRefMock<T>(overrides: Partial<ResourceRef<T>> = {}) {
-  return {
-    value: signal(undefined),
-    error: signal(undefined),
-    isLoading: signal(false),
-    hasValue: (() => false) as ResourceRef<T>['hasValue'],
-    status: signal('idle'),
-    set: vi.fn(),
-    update: vi.fn(),
-    reload: vi.fn(),
-    destroy: vi.fn(),
-    ...overrides,
-  } as ResourceRef<T>;
+const DELAY = 200;
+const MIN_DISPLAY = 300;
+
+/** A load the test finishes when it wants to. */
+interface PendingLoad {
+  id: string;
+  resolve: (value: string) => void;
+  reject: (error: unknown) => void;
 }
 
 @Component({
-  selector: 'app-host',
   imports: [ResourcePageComponent],
   template: `
-    <app-resource-page [data]="data()">
+    <app-resource-page [data]="page">
       <ng-template #content let-value>Value: {{ value }}</ng-template>
     </app-resource-page>
   `,
 })
 class HostComponent {
-  data = signal(createResourceRefMock<string>());
+  readonly id = signal('a');
+  readonly loads: PendingLoad[] = [];
+  readonly page = resource({
+    params: () => this.id(),
+    loader: ({ params }) =>
+      new Promise<string>((resolve, reject) => this.loads.push({ id: params, resolve, reject })),
+  });
 }
 
+/**
+ * The page is tested with a real Angular resource. Only its loader is controlled by the test,
+ * and the clock is fake, so the loader's delay and minimum display time can be checked.
+ */
 describe('ResourcePageComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
 
-  const DELAY = 200;
-  const MIN_DISPLAY = 300;
-
   beforeEach(async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
 
-    await TestBed.configureTestingModule({
-      imports: [HostComponent, getTranslocoModule()],
-    }).compileComponents();
-
+    TestBed.configureTestingModule({ imports: [ResourcePageComponent, getTranslocoModule()] });
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
+    await after(0);
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('displays the projected content when there is a value', () => {
-    host.data.set(
-      createResourceRefMock<string>({
-        hasValue: (() => true) as ResourceRef<string>['hasValue'],
-        value: signal('hello'),
-      }),
-    );
+  /** Lets the given time pass, with pending promises and effects settled. */
+  async function after(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
     fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+  }
 
-    expect(fixture.nativeElement.textContent).toContain('Value: hello');
+  function latestLoad(): PendingLoad {
+    return host.loads.at(-1)!;
+  }
+
+  /** What the page shows: the content, the loader, the not-found page, the error or nothing. */
+  function shown(): string {
+    const element: HTMLElement = fixture.nativeElement;
+    const text = (selector: string) =>
+      element.querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
+
+    if (element.querySelector('app-analysis-loading')) return `loading: ${text('p')}`;
+    if (element.querySelector('app-analysis-not-found')) return `not found: ${text('p')}`;
+    if (element.querySelector('app-analysis-error')) return `error: ${text('h2')}: ${text('p')}`;
+    return element.textContent!.trim();
+  }
+
+  it('shows the content with the loaded value', async () => {
+    latestLoad().resolve('summary');
+    await after(0);
+
+    expect(shown()).toBe('Value: summary');
   });
 
-  it('displays AnalysisNotFoundComponent for a 404 error', () => {
-    const error = new HttpErrorResponse({ status: 404 });
-    host.data.set(createResourceRefMock<string>({ error: signal(error) }));
-    fixture.detectChanges();
+  it('shows nothing while loading takes less than the delay', async () => {
+    await after(DELAY - 1);
+    expect(shown()).toBe('');
 
-    const notFound = fixture.debugElement.query(By.directive(AnalysisNotFoundComponent));
-    expect(notFound).toBeTruthy();
+    latestLoad().resolve('summary');
+    await after(0);
+
+    expect(shown()).toBe('Value: summary');
   });
 
-  it('displays AnalysisErrorComponent for errors other than 404', () => {
-    const error = new HttpErrorResponse({ status: 500 });
-    host.data.set(createResourceRefMock<string>({ error: signal(error) }));
-    fixture.detectChanges();
+  it('shows the loader when loading takes the delay', async () => {
+    await after(DELAY);
 
-    const errorCmp = fixture.debugElement.query(By.directive(AnalysisErrorComponent));
-    expect(errorCmp).toBeTruthy();
-    expect(errorCmp.componentInstance.error()).toBe(error);
+    expect(shown()).toBe('loading: Loading...');
   });
 
-  it('does not display AnalysisLoadingComponent immediately when loading starts', () => {
-    host.data.set(createResourceRefMock<string>({ isLoading: signal(true) }));
-    fixture.detectChanges();
+  it('keeps the loader for its minimum display time, so it does not flicker', async () => {
+    await after(DELAY + 10);
 
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeFalsy();
+    latestLoad().resolve('summary');
+    await after(MIN_DISPLAY - 11);
+    expect(shown()).toBe('loading: Loading...');
+
+    await after(1);
+    expect(shown()).toBe('Value: summary');
   });
 
-  it('displays AnalysisLoadingComponent after DELAY when still loading', () => {
-    host.data.set(createResourceRefMock<string>({ isLoading: signal(true) }));
-    fixture.detectChanges();
+  it('counts the minimum display time from when the loader appeared, across loads', async () => {
+    await after(DELAY + 50);
 
-    vi.advanceTimersByTime(DELAY);
-    fixture.detectChanges();
+    latestLoad().resolve('summary of a');
+    await after(0);
+    host.id.set('b');
+    await after(DELAY);
+    latestLoad().resolve('summary of b');
 
-    const loading = fixture.debugElement.query(By.directive(AnalysisLoadingComponent));
-    expect(loading).toBeTruthy();
+    await after(MIN_DISPLAY - 50 - DELAY - 1);
+    expect(shown()).toBe('loading: Loading...');
+
+    await after(1);
+    expect(shown()).toBe('Value: summary of b');
   });
 
-  it('does not display AnalysisLoadingComponent if data resolves before DELAY (cache hit)', () => {
-    const isLoading = signal(true);
-    host.data.set(createResourceRefMock<string>({ isLoading }));
-    fixture.detectChanges();
+  it('shows the loader again for a later load', async () => {
+    latestLoad().resolve('summary of a');
+    await after(0);
 
-    vi.advanceTimersByTime(DELAY / 2);
-    isLoading.set(false);
-    fixture.detectChanges();
+    host.id.set('b');
+    await after(DELAY);
 
-    vi.advanceTimersByTime(DELAY);
-    fixture.detectChanges();
-
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeFalsy();
+    expect(shown()).toBe('loading: Loading...');
   });
 
-  it('keeps AnalysisLoadingComponent visible for MIN_DISPLAY even if loading finishes early', () => {
-    const isLoading = signal(true);
-    host.data.set(createResourceRefMock<string>({ isLoading }));
-    fixture.detectChanges();
+  it('shows the not-found page when the analysis does not exist', async () => {
+    latestLoad().reject(new HttpErrorResponse({ status: 404 }));
+    await after(0);
 
-    vi.advanceTimersByTime(DELAY);
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeTruthy();
-
-    isLoading.set(false);
-    fixture.detectChanges();
-
-    vi.advanceTimersByTime(MIN_DISPLAY - 50);
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeTruthy();
-
-    vi.advanceTimersByTime(50);
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeFalsy();
+    expect(shown()).toBe('not found: The analysis you are looking for does not exist.');
   });
 
-  it('ignores a redundant isLoading=true while the loader is already visible (does not reset loadingShownAt)', () => {
-    const isLoading = signal(true);
-    host.data.set(createResourceRefMock<string>({ isLoading }));
-    fixture.detectChanges();
+  it('shows the error with its message for other failures', async () => {
+    latestLoad().reject(new Error('Server unavailable'));
+    await after(0);
 
-    // t=200: the loader becomes visible and loadingShownAt is set to 200
-    vi.advanceTimersByTime(DELAY);
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeTruthy();
-
-    // t=250: flicker - isLoading briefly becomes false and then true again (e.g. during a refetch)
-    vi.advanceTimersByTime(50);
-    isLoading.set(false);
-    fixture.detectChanges();
-    isLoading.set(true);
-    fixture.detectChanges();
-
-    // Without the guard, another DELAY would trigger a new "show" and reset loadingShownAt
-    vi.advanceTimersByTime(DELAY); // t=450
-    fixture.detectChanges();
-
-    // t=450: the data finally becomes available
-    isLoading.set(false);
-    fixture.detectChanges();
-
-    // MIN_DISPLAY is measured from the original loadingShownAt (t=200), so the loader should hide at t=500
-    // If loadingShownAt were reset to 450, the loader would remain visible until t=750
-    vi.advanceTimersByTime(49); // t=499
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeTruthy();
-
-    vi.advanceTimersByTime(2); // t=501
-    fixture.detectChanges();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeFalsy();
-  });
-
-  it('displays nothing when there is no value, error, or loading state', () => {
-    host.data.set(createResourceRefMock<string>());
-    fixture.detectChanges();
-
-    expect(fixture.debugElement.query(By.directive(AnalysisNotFoundComponent))).toBeFalsy();
-    expect(fixture.debugElement.query(By.directive(AnalysisErrorComponent))).toBeFalsy();
-    expect(fixture.debugElement.query(By.directive(AnalysisLoadingComponent))).toBeFalsy();
+    expect(shown()).toBe('error: Error: Server unavailable');
   });
 });

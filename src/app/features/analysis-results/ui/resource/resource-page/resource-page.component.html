@@ -1,4 +1,7 @@
-@if (data().hasValue()) {
+<!-- The loader stays for its minimum display time even when the result is already there. -->
+@if (showLoading()) {
+  <app-analysis-loading />
+} @else if (data().hasValue()) {
   <ng-container
     [ngTemplateOutlet]="content()"
     [ngTemplateOutletContext]="{ $implicit: data().value() }"
@@ -7,6 +10,4 @@
   <app-analysis-not-found />
 } @else if (data().error()) {
   <app-analysis-error [error]="data().error()" />
-} @else if (showLoading()) {
-  <app-analysis-loading />
 }

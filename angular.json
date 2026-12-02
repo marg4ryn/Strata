@@ -132,10 +132,7 @@
               "app/features/analysis-results/code-city/ui/scene/city/city.renderer.spec.ts",
               "app/features/analysis-results/code-city/ui/scene/highlight/highlight.utils.spec.ts",
               "app/features/analysis-results/code-city/ui/scene/scene-setup/scene-setup.utils.spec.ts",
-              "app/features/analysis-results/code-city/ui/search-bar/search-bar.component.spec.ts",
-              "app/features/analysis-results/ui/resource/analysis-error/analysis-error.component.spec.ts",
-              "app/features/analysis-results/ui/resource/analysis-loading/analysis-loading.component.spec.ts",
-              "app/features/analysis-results/ui/resource/analysis-not-found/analysis-not-found.component.spec.ts"
+              "app/features/analysis-results/code-city/ui/search-bar/search-bar.component.spec.ts"
             ]
           }
         }
