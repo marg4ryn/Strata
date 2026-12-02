@@ -46,30 +46,14 @@ The settings panel allows users to change the application language between Engli
 
 ## 🏙️ Code City Rendering
 
-### Layout
+Each folder becomes a platform with its files standing on it as buildings. Children are packed with a guillotine algorithm based on potpack, and folders are rotated by 90° when that makes their parent smaller. The layout is deterministic, so the same repository always produces the same city, and it takes milliseconds even for large trees (see [ADR 0013](docs/adr/0013-guillotine-packing-for-analysis-results.md)).
 
-Before rendering, the city is laid out bottom-up: each folder packs its children onto a platform, and that platform then becomes a single rectangle inside its parent. Packing uses a greedy guillotine algorithm based on potpack: children go in tallest first, each one into the smallest free space that fits it, with a fixed margin around every rectangle. A short sweep over eight container widths keeps the layout that wastes the least area while staying close to square, and elongated child folders are rotated by 90° when that makes their parent smaller. The layout is deterministic, so the same repository always produces the same city, and it takes milliseconds even for large trees (see [ADR 0013](docs/adr/0013-guillotine-packing-for-analysis-results.md)).
-
-### Performance
-
-Repositories can contain thousands of files, so the Code City is built to keep the number of GPU objects and draw calls constant, no matter how large the city gets. Buildings and platforms all reuse a single shared `UNIT_CUBE` (a unit `BoxGeometry`) and differ only by their transform matrix and color. The renderer creates one `InstancedMesh` per type (buildings, platforms and edges), so the GPU draws each type as a single batch instead of issuing a draw call for every node. Edges are instances of a shared, low-detail cylinder.
-
-The CPU computes all instance matrices once per city, and after that the geometry stays static. Each frame, Three.js passes only the updated camera matrices to the GPU, where the vertex shader projects every instance into screen space. Rotating, zooming or panning therefore costs no geometry rebuilds and no buffer uploads. Picking is just as cheap: instead of keeping a scene object per file, a raycaster tests the pointer against the instanced meshes, and an instance map translates the hit back to its repository node.
-
-GPU memory is released explicitly. Build buffers are local to each `GeometryBuilder.build` call, and a failed build rolls back the instance map and disposes of any meshes it already created. Replacing the city or destroying the component disposes of its meshes and scene resources. Only the shared `UNIT_CUBE` is kept alive, because every city reuses it.
-
-### Code City Shell
-
-The Code City Shell renders `<app-code-city>` outside the `<router-outlet>` that displays pages such as Hotspots, File Types and Code Age. Switching between these child routes replaces only the page content: the city component stays mounted, so its Three.js scene and GPU resources are reused. The scene is rebuilt only when the repository tree itself changes.
-
-Each page provides its sidebar content as an Angular template. A directive registers that `TemplateRef` in `CodeCityStateService`, and the shell displays it with `NgTemplateOutlet`. The service is provided by the shell, so its signals are shared by the shell, active page, search bar, repository explorer and city without becoming application-wide state.
-
-The shell passes the city tree and color data to the city as inputs. Two-way `model` bindings connect the `selectedNodePath`, `hoveredNodePath` and `keyboardNavigationActive` signals to the search bar, repository explorer and city. For example, selecting a search result selects the matching instance in the city and the same node in the explorer. The active page writes its visualization colors to the shared `colorData` signal, which updates instance colors without rebuilding geometry. Auto-rotation is controlled separately by a shell-local signal and the pause/play button.
+Repositories can contain thousands of files, yet the city takes only three draw calls: buildings, platforms and edges are each one `InstancedMesh` of a shared shape. The geometry is built once, so rotating and zooming only move the camera, and pointing at a building is a raycast that an instance map translates back to its file. The analysis pages only recolor the instances: the city stays mounted outside the `<router-outlet>`, so switching pages never rebuilds the scene (see [ADR 0018](docs/adr/0018-code-city-shell.md)).
 
 
 ## 🧪 Tests
 
-The application is tested using the Vitest + Istanbul stack. Unit tests are used wherever possible. However, components that embed child components are tested using integration tests to avoid losing code coverage (see [ADR 0007](docs/adr/0007-real-child-components-in-component-tests.md)).
+The application is tested using the Vitest + Istanbul stack. Unit tests are used wherever possible. However, components that embed child components are tested using integration tests to avoid losing code coverage (see [ADR 0007](docs/adr/0007-real-child-components-in-component-tests.md)). Coverage does not reach 100%, because the compiler generates a fallback branch for two-way bindings to signals such as `model()` that can never run (see [Code Coverage Caveats](docs/testing-coverage-caveats.md)).
 
 
 ## 🤖 AI
