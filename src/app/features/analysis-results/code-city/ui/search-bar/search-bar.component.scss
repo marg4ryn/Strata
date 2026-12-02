@@ -1,14 +1,11 @@
+// Closed, the search is a round button like the pause button next to it: an action whose
+// hover changes the background (ADR 0016). Open, it is a field with its results below.
 .search-bar {
   position: relative;
   width: 3rem;
   height: 3rem;
   transition: width 0.3s ease;
 
-  &:not(&--open) &__field:hover {
-    border-color: var(--accent-primary);
-  }
-
-  &:focus-within,
   &--open {
     width: 16rem;
   }
@@ -17,13 +14,24 @@
     display: flex;
     align-items: center;
     overflow: hidden;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
     background: var(--bg-primary);
+    cursor: pointer;
     transition: all 0.3s ease;
   }
 
-  &:focus-within &__field {
+  &:not(&--open) &__field:hover {
+    background: var(--bg-hover);
+  }
+
+  &--open &__field {
+    border-color: var(--border-subtle);
+    border-radius: 6px;
+    cursor: auto;
+  }
+
+  &--results &__field {
     border-radius: 6px 6px 0 0;
   }
 
@@ -34,11 +42,11 @@
     height: 3rem;
     padding: 0;
     border: 0;
-    border-radius: inherit;
     background: transparent;
     font-size: 0.875rem;
     color: var(--text-primary);
     opacity: 0;
+    cursor: inherit;
     transition:
       opacity 120ms ease,
       padding 180ms ease;
@@ -56,54 +64,21 @@
     }
   }
 
-  &:focus-within &__input,
   &--open &__input {
     padding-left: 0.75rem;
     opacity: 1;
   }
 
-  &__icon,
-  &__clear {
+  &__icon {
     display: grid;
     flex: 0 0 3rem;
     height: 3rem;
     place-items: center;
-    color: white;
-  }
-
-  &__icon {
-    flex-basis: 3rem;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--text-primary);
-      outline-offset: -4px;
-    }
+    color: var(--text-primary);
   }
 
   &__clear {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-disabled);
-    transition: all 0.1s ease;
-    cursor: pointer;
-
-    &:hover {
-      transform: scale(1.1);
-      color: var(--text-primary);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--text-primary);
-      outline-offset: -4px;
-      transform: scale(1.1);
-      color: var(--text-primary);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
+    margin-inline: 0.5rem;
   }
 
   &__dropdown {
@@ -146,11 +121,12 @@
     font-size: 0.8rem;
   }
 
+  // Selectable rows get the hover background on hover and when selected (ADR 0016).
   &__result {
     display: flex;
     width: 100%;
-    flex-direction: column;
-    gap: 0.2rem;
+    align-items: center;
+    gap: 0.625rem;
     padding: 0.625rem 0.75rem;
     border: 0;
     border-bottom: 1px solid var(--border-subtle);
@@ -160,21 +136,32 @@
     cursor: pointer;
 
     &--active,
-    &:hover {
-      background: var(--bg-hover);
-    }
-
+    &:hover,
     &:focus-visible {
       background: var(--bg-hover);
-      outline: 2px solid var(--text-primary);
-      outline-offset: -2px;
     }
 
-    & small {
-      overflow: hidden;
-      color: var(--text-disabled);
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    // Inside the scrolled list, the focus ring is drawn inside the row, as in tables.
+    &:focus-visible {
+      outline-offset: -2px;
     }
+  }
+
+  &__result-icon {
+    color: var(--text-disabled);
+  }
+
+  &__result-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  &__result-path {
+    overflow: hidden;
+    color: var(--text-disabled);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

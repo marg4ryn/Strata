@@ -1,16 +1,13 @@
 <div
   class="search-bar"
   [class.search-bar--open]="showDropdown()"
+  [class.search-bar--results]="showResults()"
   (focusin)="isFocused.set(true)"
   (focusout)="handleFocusOut($event)"
   (keydown)="handleKeydown($event)"
   (pointerdown)="keyboardNavigationActive.set(false)"
 >
-  <div
-    class="search-bar__field"
-    [class.search-bar__field--open]="showDropdown()"
-    (click)="searchInput.focus()"
-  >
+  <div class="search-bar__field" (click)="searchInput.focus()">
     <input
       #searchInput
       type="search"
@@ -23,8 +20,10 @@
     />
     @if (showDropdown()) {
       <button
-        class="search-bar__clear"
         type="button"
+        iconBtn="close"
+        size="lg"
+        class="search-bar__clear"
         [title]="'analysisResults.codeCity.search.clear' | transloco"
         [attr.aria-label]="'analysisResults.codeCity.search.clear' | transloco"
         (click)="query.set('')"
@@ -45,12 +44,8 @@
         </svg>
       </button>
     } @else {
-      <span
-        class="search-bar__icon"
-        [title]="'analysisResults.codeCity.search.placeholder' | transloco"
-        [attr.aria-label]="'analysisResults.codeCity.search.placeholder' | transloco"
-      >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <span class="search-bar__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
           <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
           <path
             d="M12.5 12.5L17 17"
@@ -63,7 +58,7 @@
     }
   </div>
 
-  @if (showDropdown()) {
+  @if (showResults()) {
     <div class="search-bar__dropdown">
       @if (filteredItems().length > 0) {
         @for (item of visibleItems(); track item.path) {
@@ -79,8 +74,11 @@
             (focusin)="setCityNodeHover(item)"
             (focusout)="resetCityNodeHover()"
           >
-            <span>{{ item.name }}</span>
-            <small>{{ item.path }}</small>
+            <app-node-icon class="search-bar__result-icon" [type]="item.type" />
+            <span class="search-bar__result-text">
+              <span class="search-bar__result-name">{{ item.name }}</span>
+              <small class="search-bar__result-path">{{ item.path }}</small>
+            </span>
           </button>
         }
         @if (filteredItems().length > maxResults()) {

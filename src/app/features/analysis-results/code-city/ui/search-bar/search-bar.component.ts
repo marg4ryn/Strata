@@ -2,11 +2,13 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 
+import { IconButtonDirective } from '@app/shared/ui';
 import type { CityItem } from '../../../models/code-city.model';
+import { NodeIconComponent } from '../node-icon/node-icon.component';
 
 @Component({
   selector: 'app-search-bar',
-  imports: [FormsModule, TranslocoPipe],
+  imports: [FormsModule, IconButtonDirective, NodeIconComponent, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-bar.component.html',
   styleUrl: './search-bar.component.scss',
@@ -24,11 +26,12 @@ export class SearchBarComponent {
 
   filteredItems = computed(() => {
     const query = this.query().trim().toLocaleLowerCase();
-    if (!query) return [];
     return this.items().filter((item) => item.name.toLocaleLowerCase().includes(query));
   });
 
   showDropdown = computed(() => this.isFocused());
+  /** Results, or that there are none, only once something is typed. */
+  showResults = computed(() => this.showDropdown() && this.query().trim() !== '');
   visibleItems = computed(() => this.filteredItems().slice(0, this.maxResults()));
 
   handleFocusOut(event: FocusEvent): void {
@@ -46,9 +49,8 @@ export class SearchBarComponent {
   }
 
   handleKeydown(event: KeyboardEvent): void {
-    const container = event.currentTarget;
-    const target = event.target;
-    if (!(container instanceof HTMLElement) || !(target instanceof HTMLElement)) return;
+    const container = event.currentTarget as HTMLElement;
+    const target = event.target as HTMLElement;
 
     if (event.key === 'Escape') {
       event.preventDefault();
