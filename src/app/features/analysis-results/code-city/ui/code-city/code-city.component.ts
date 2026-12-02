@@ -4,9 +4,9 @@ import {
   ElementRef,
   effect,
   inject,
+  InjectionToken,
   input,
   model,
-  NgZone,
   signal,
   untracked,
   viewChild,
@@ -18,6 +18,8 @@ import * as THREE from 'three';
 import { injectLogger } from '@app/core/logger';
 import { InteractionController } from '../scene/interaction/interaction.controller';
 import { CityRenderer } from '../scene/city/city.renderer';
+import { createWebGLRenderer } from '../scene/scene-setup/scene-setup.utils';
+import type { RendererFactory } from '../scene/scene-setup/scene-setup.utils';
 import {
   AUTO_ROTATE_DELAY,
   calculateInitialZoom,
@@ -44,6 +46,11 @@ import type {
   PathColorData,
 } from '../scene/scene.model';
 
+/** Creates the city's WebGL renderer. Tests provide one that needs no WebGL. */
+export const CITY_RENDERER_FACTORY = new InjectionToken<RendererFactory>('CITY_RENDERER_FACTORY', {
+  factory: () => createWebGLRenderer,
+});
+
 @Component({
   selector: 'app-code-city',
   imports: [TranslocoPipe],
@@ -53,7 +60,6 @@ import type {
 })
 export class CodeCityComponent implements AfterViewInit, OnDestroy {
   private readonly logger = injectLogger('CodeCityComponent');
-  private readonly ngZone = inject(NgZone);
   private readonly hostElement: HTMLElement = inject(ElementRef<HTMLElement>).nativeElement;
 
   cityNode = input<CityNode | null>(null);
@@ -70,10 +76,10 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
   protected readonly pointerInside = signal(false);
   protected readonly cursorPosition = signal({ x: 0, y: 0 });
 
+  private readonly wrapperRef = viewChild.required<ElementRef<HTMLDivElement>>('wrapper');
   private readonly containerRef = viewChild.required<ElementRef<HTMLDivElement>>('container');
-  private readonly cityRenderer = new CityRenderer();
+  private readonly cityRenderer = new CityRenderer(inject(CITY_RENDERER_FACTORY));
   private sceneInitialZoom = this.initialZoom();
-  private pointerTarget: HTMLElement | null = null;
   private pointerFrameId: number | null = null;
   private latestCursorPosition = { x: 0, y: 0 };
   private latestClientPosition = { x: 0, y: 0 };
@@ -174,19 +180,13 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
   }
 
   private startPointerTracking(): void {
-    this.pointerTarget = this.hostElement;
-    this.ngZone.runOutsideAngular(() => {
-      this.pointerTarget?.addEventListener('pointermove', this.pointerMoveHandler, {
-        passive: true,
-      });
-      this.pointerTarget?.addEventListener('pointerleave', this.pointerLeaveHandler);
-    });
+    this.hostElement.addEventListener('pointermove', this.pointerMoveHandler, { passive: true });
+    this.hostElement.addEventListener('pointerleave', this.pointerLeaveHandler);
   }
 
   private stopPointerTracking(): void {
-    this.pointerTarget?.removeEventListener('pointermove', this.pointerMoveHandler);
-    this.pointerTarget?.removeEventListener('pointerleave', this.pointerLeaveHandler);
-    this.pointerTarget = null;
+    this.hostElement.removeEventListener('pointermove', this.pointerMoveHandler);
+    this.hostElement.removeEventListener('pointerleave', this.pointerLeaveHandler);
 
     if (this.pointerFrameId !== null) {
       cancelAnimationFrame(this.pointerFrameId);
@@ -195,9 +195,7 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
   }
 
   private handlePointerMove(event: PointerEvent): void {
-    const wrapper = this.hostElement.querySelector<HTMLDivElement>('.code-city-wrapper');
-    const bounds = wrapper?.getBoundingClientRect();
-    if (!bounds) return;
+    const bounds = this.wrapperRef().nativeElement.getBoundingClientRect();
 
     this.latestClientPosition = { x: event.clientX, y: event.clientY };
     this.latestCursorPosition = {
@@ -216,9 +214,7 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
       this.pointerFrameId = null;
     }
 
-    if (this.pointerInside()) {
-      this.ngZone.run(() => this.pointerInside.set(false));
-    }
+    this.pointerInside.set(false);
   }
 
   private scheduleCursorUpdate(): void {
@@ -228,8 +224,7 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
       this.pointerFrameId = null;
       if (!this.isPointerInside || !this.hoveredNodeName()) return;
 
-      const position = this.latestCursorPosition;
-      this.ngZone.run(() => this.cursorPosition.set(position));
+      this.cursorPosition.set(this.latestCursorPosition);
     });
   }
 
@@ -247,14 +242,12 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
     const position = new THREE.Vector3().setFromMatrixPosition(matrix);
     this.controls.targetCenter.copy(position);
 
-    const camera = this.cityRenderer.sceneResources?.camera;
-    if (camera) {
-      this.controls.targetZoom = calculateOptimalZoom(instanceData, camera);
-    }
+    // A building can be selected only once the city is drawn, so the scene exists.
+    const { camera } = this.cityRenderer.sceneResources!;
+    this.controls.targetZoom = calculateOptimalZoom(instanceData, camera);
     this.controls.lastInteractionTime = Date.now();
 
     if (notify) {
-      this.selectedNodePath.set(instanceData.node.path);
       this.selectedNodePath.set(instanceData.node.path);
     }
   }
@@ -270,21 +263,17 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
 
     if (notify) {
       this.selectedNodePath.set(null);
-      this.selectedNodePath.set(null);
     }
   }
 
-  private selectCityNodeByPath(path: string | null): boolean {
+  private selectCityNodeByPath(path: string | null): void {
     if (!path) {
       this.deselectCityNode(false);
-      return true;
+      return;
     }
 
     const targetData = findInstanceByPath(this.instancePathMap, path);
-    if (!targetData) return false;
-
-    this.selectCityNode(targetData, false);
-    return true;
+    if (targetData) this.selectCityNode(targetData, false);
   }
 
   private setCityNodeHover(instanceData: InstanceData | null, notify: boolean): void {
@@ -300,7 +289,6 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
 
       if (notify) {
         this.hoveredNodePath.set(instanceData.node.path);
-        this.hoveredNodePath.set(instanceData.node.path);
       }
     }
   }
@@ -315,22 +303,13 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
 
     if (notify) {
       this.hoveredNodePath.set(null);
-      this.hoveredNodePath.set(null);
     }
   }
 
-  private setCityNodeHoverByPath(path: string | null): boolean {
-    if (!path) {
-      this.resetCityNodeHover(false);
-      return true;
-    }
-
-    const targetData = findInstanceByPath(this.instancePathMap, path);
-    if (!targetData) return false;
-
+  private setCityNodeHoverByPath(path: string | null): void {
     this.resetCityNodeHover(false);
-    this.setCityNodeHover(targetData, false);
-    return true;
+    const targetData = path ? findInstanceByPath(this.instancePathMap, path) : undefined;
+    if (targetData) this.setCityNodeHover(targetData, false);
   }
 
   private initThreeJS(data: CityNode): void {
@@ -349,8 +328,7 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
         }
       },
     );
-    const resources = this.cityRenderer.sceneResources;
-    if (!rootData || !resources) return;
+    const resources = this.cityRenderer.sceneResources!;
 
     this.instancePathMap = createInstancePathMap(this.instanceMap);
 

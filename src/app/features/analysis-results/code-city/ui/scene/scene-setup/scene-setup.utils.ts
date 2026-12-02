@@ -29,7 +29,7 @@ const DIRECTIONAL_LIGHT_POSITION = new THREE.Vector3(1000, 1000, 500);
 /** Creates the renderer. Tests pass one that needs no WebGL, which jsdom does not have. */
 export type RendererFactory = () => THREE.WebGLRenderer;
 
-const createWebGLRenderer: RendererFactory = () =>
+export const createWebGLRenderer: RendererFactory = () =>
   new THREE.WebGLRenderer({ antialias: true, alpha: true });
 
 const getAspect = (container: HTMLDivElement): number =>
