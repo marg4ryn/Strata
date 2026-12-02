@@ -137,13 +137,14 @@ describe('CodeCityShellComponent', () => {
 
   /** The names in the explorer's list of a folder. */
   function explorerItems(): string[] {
-    return Array.from(element().querySelectorAll('.repo-explorer-panel__item'), (item) =>
-      item.getAttribute('aria-label')!,
+    return Array.from(element().querySelectorAll('.repo-explorer-panel__item-name'), (name) =>
+      name.textContent!.trim(),
     );
   }
 
   function explorerItem(name: string): HTMLButtonElement {
-    return element().querySelector(`.repo-explorer-panel__item[aria-label="${name}"]`)!;
+    const index = explorerItems().indexOf(name);
+    return element().querySelectorAll<HTMLButtonElement>('.repo-explorer-panel__item')[index];
   }
 
   function hoveredInExplorer(): string[] {
@@ -308,6 +309,22 @@ describe('CodeCityShellComponent', () => {
 
       inCity((city) => city.keyboardNavigationActive.set(false));
       expect(searchBar().keyboardNavigationActive()).toBe(false);
+    });
+
+    it('shares keyboard navigation between the explorer and the city', () => {
+      inCity((city) => city.selectedNodePath.set('/'));
+      const filter = element().querySelector<HTMLInputElement>(
+        '.repo-explorer-panel__filter-input',
+      )!;
+
+      filter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      harness.detectChanges();
+      expect(city()!.keyboardNavigationActive()).toBe(true);
+      expect(city()!.hoveredNodePath()).toBe('src');
+
+      explorerItem('README.md').dispatchEvent(new MouseEvent('mouseenter'));
+      harness.detectChanges();
+      expect(city()!.keyboardNavigationActive()).toBe(false);
     });
   });
 

@@ -1,10 +1,24 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { IconButtonDirective } from '@app/shared/ui';
 import type { CityItem } from '../../../models/code-city.model';
+import { listHover } from '../../utils/list-hover/list-hover.utils';
+import { navigateList } from '../../utils/list-navigation/list-navigation.utils';
+import { searchNodes } from '../../utils/node-search/node-search.utils';
 import { NodeIconComponent } from '../node-icon/node-icon.component';
+
+let nextId = 0;
 
 @Component({
   selector: 'app-search-bar',
@@ -14,6 +28,11 @@ import { NodeIconComponent } from '../node-icon/node-icon.component';
   styleUrl: './search-bar.component.scss',
 })
 export class SearchBarComponent {
+  private readonly transloco = inject(TranslocoService);
+
+  /** Links the field to the results it controls. */
+  protected readonly resultsId = `search-bar-results-${nextId++}`;
+
   items = input<readonly CityItem[]>([]);
   maxResults = input(10);
 
@@ -24,15 +43,20 @@ export class SearchBarComponent {
   query = signal('');
   isFocused = signal(false);
 
-  filteredItems = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase();
-    return this.items().filter((item) => item.name.toLocaleLowerCase().includes(query));
+  private readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
   });
+
+  filteredItems = computed(() => searchNodes(this.items(), this.query(), this.activeLang()));
 
   showDropdown = computed(() => this.isFocused());
   /** Results, or that there are none, only once something is typed. */
   showResults = computed(() => this.showDropdown() && this.query().trim() !== '');
   visibleItems = computed(() => this.filteredItems().slice(0, this.maxResults()));
+
+  private readonly hover = listHover(this.hoveredNodePath, () =>
+    this.showResults() ? this.visibleItems().map((item) => item.path) : [],
+  );
 
   handleFocusOut(event: FocusEvent): void {
     const container = event.currentTarget;
@@ -49,44 +73,18 @@ export class SearchBarComponent {
   }
 
   handleKeydown(event: KeyboardEvent): void {
-    const container = event.currentTarget as HTMLElement;
-    const target = event.target as HTMLElement;
-
     if (event.key === 'Escape') {
+      // The city clears its selection on Escape, which is not meant when leaving the search.
       event.preventDefault();
+      event.stopPropagation();
       this.isFocused.set(false);
       this.keyboardNavigationActive.set(false);
-      target.blur();
+      (event.target as HTMLElement).blur();
       return;
     }
 
-    const results = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('.search-bar__result'),
-    );
-    if (results.length === 0) return;
-
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
+    if (navigateList(event, '.search-bar__result') === 'arrow') {
       this.keyboardNavigationActive.set(true);
-      const focusedResult = target.closest<HTMLButtonElement>('.search-bar__result');
-      const currentIndex = focusedResult ? results.indexOf(focusedResult) : -1;
-      const nextIndex =
-        currentIndex < 0
-          ? event.key === 'ArrowDown'
-            ? 0
-            : results.length - 1
-          : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
-      results[nextIndex].focus();
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      const focusedResult = target.closest<HTMLButtonElement>('.search-bar__result');
-      const result = focusedResult ?? (target instanceof HTMLInputElement ? results[0] : null);
-      if (result) {
-        event.preventDefault();
-        result.click();
-      }
     }
   }
 
@@ -98,7 +96,7 @@ export class SearchBarComponent {
   }
 
   setCityNodeHover(item: CityItem): void {
-    this.hoveredNodePath.set(item.path);
+    this.hover.enter(item.path);
   }
 
   setCityNodePointerHover(item: CityItem): void {
@@ -106,7 +104,7 @@ export class SearchBarComponent {
     this.setCityNodeHover(item);
   }
 
-  resetCityNodeHover(): void {
-    this.hoveredNodePath.set(null);
+  resetCityNodeHover(item: CityItem): void {
+    this.hover.leave(item.path);
   }
 }

@@ -122,6 +122,12 @@
   }
 
   // Selectable rows get the hover background on hover and when selected (ADR 0016).
+  &__results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   &__result {
     display: flex;
     width: 100%;

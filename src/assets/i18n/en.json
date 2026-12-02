@@ -170,6 +170,8 @@
 
   "analysisResults": {
     "resource": {
+      "loadError": "Could not load the data.",
+      "retry": "Try again",
       "error": "Error",
       "notFound": "The analysis you are looking for does not exist."
     },
@@ -217,6 +219,7 @@
       "play": "Play",
 
       "search": {
+        "resultCount": "Results: {{count}}",
         "placeholder": "Search in the repository",
         "clear": "Clear search",
         "more": "more",
@@ -226,8 +229,13 @@
       "explorer": {
         "selectNode": "Select a file or directory to view details",
         "navigateUp": "Navigate up",
-        "directoryContent": "Directory contents",
-        "directoryItems": "it.",
+        "openSource": "Open the file in its repository (new tab)",
+        "itemCount": "Number of items:",
+        "emptyFolder": "This folder is empty",
+        "filter": {
+          "placeholder": "Filter items",
+          "clear": "Clear the filter"
+        },
         "loading": "Loading file metrics…",
         "loadError": "Could not load file metrics.",
         "sections": {

@@ -169,6 +169,8 @@
   },
   "analysisResults": {
     "resource": {
+      "loadError": "Nie udało się wczytać danych.",
+      "retry": "Spróbuj ponownie",
       "error": "Błąd",
       "notFound": "Analiza, której szukasz, nie istnieje."
     },
@@ -216,6 +218,7 @@
       "play": "Odtwórz",
 
       "search": {
+        "resultCount": "Wyniki: {{count}}",
         "placeholder": "Szukaj w repozytorium",
         "clear": "Wyczyść wyszukiwanie",
         "more": "więcej",
@@ -225,8 +228,13 @@
       "explorer": {
         "selectNode": "Wybierz plik lub katalog, aby zobaczyć szczegóły",
         "navigateUp": "Przejdź w górę",
-        "directoryContent": "Zawartość katalogu",
-        "directoryItems": "el.",
+        "openSource": "Otwórz plik w jego repozytorium (nowa karta)",
+        "itemCount": "Liczba elementów:",
+        "emptyFolder": "Ten katalog jest pusty",
+        "filter": {
+          "placeholder": "Filtruj elementy",
+          "clear": "Wyczyść filtr"
+        },
         "loading": "Wczytywanie metryk pliku…",
         "loadError": "Nie udało się wczytać metryk pliku.",
         "sections": {

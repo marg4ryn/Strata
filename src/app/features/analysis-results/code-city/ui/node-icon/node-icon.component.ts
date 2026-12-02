@@ -15,5 +15,7 @@ import type { CityNodeType } from '../../../models/code-city.model';
 })
 export class NodeIconComponent {
   type = input.required<CityNodeType>();
+  /** Width and height in pixels. */
+  size = input(16);
   classes = computed(() => `node-icon node-icon--${this.type()}`);
 }

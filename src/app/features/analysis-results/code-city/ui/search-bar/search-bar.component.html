@@ -15,10 +15,12 @@
       class="search-bar__input"
       [placeholder]="'analysisResults.codeCity.search.placeholder' | transloco"
       [attr.aria-label]="'analysisResults.codeCity.search.placeholder' | transloco"
+      [attr.aria-expanded]="showResults()"
+      [attr.aria-controls]="resultsId"
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
     />
-    @if (showDropdown()) {
+    @if (showDropdown() && query()) {
       <button
         type="button"
         iconBtn="close"
@@ -58,29 +60,42 @@
     }
   </div>
 
+  <!-- Announces how many results there are, as the list itself is not announced. -->
+  <span class="visually-hidden" role="status">
+    @if (showResults()) {
+      {{
+        'analysisResults.codeCity.search.resultCount' | transloco: { count: filteredItems().length }
+      }}
+    }
+  </span>
+
   @if (showResults()) {
-    <div class="search-bar__dropdown">
+    <div class="search-bar__dropdown" [id]="resultsId">
       @if (filteredItems().length > 0) {
-        @for (item of visibleItems(); track item.path) {
-          <button
-            type="button"
-            class="search-bar__result"
-            [class.search-bar__result--active]="
-              selectedNodePath() === item.path || hoveredNodePath() === item.path
-            "
-            (click)="selectCityNode(item)"
-            (mouseenter)="setCityNodePointerHover(item)"
-            (mouseleave)="resetCityNodeHover()"
-            (focusin)="setCityNodeHover(item)"
-            (focusout)="resetCityNodeHover()"
-          >
-            <app-node-icon class="search-bar__result-icon" [type]="item.type" />
-            <span class="search-bar__result-text">
-              <span class="search-bar__result-name">{{ item.name }}</span>
-              <small class="search-bar__result-path">{{ item.path }}</small>
-            </span>
-          </button>
-        }
+        <ul class="search-bar__results">
+          @for (item of visibleItems(); track item.path) {
+            <li>
+              <button
+                type="button"
+                class="search-bar__result"
+                [class.search-bar__result--active]="
+                  selectedNodePath() === item.path || hoveredNodePath() === item.path
+                "
+                (click)="selectCityNode(item)"
+                (mouseenter)="setCityNodePointerHover(item)"
+                (mouseleave)="resetCityNodeHover(item)"
+                (focusin)="setCityNodeHover(item)"
+                (focusout)="resetCityNodeHover(item)"
+              >
+                <app-node-icon class="search-bar__result-icon" [type]="item.type" />
+                <span class="search-bar__result-text">
+                  <span class="search-bar__result-name">{{ item.name }}</span>
+                  <small class="search-bar__result-path">{{ item.path }}</small>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
         @if (filteredItems().length > maxResults()) {
           <p class="search-bar__more">
             +{{ filteredItems().length - maxResults() }}

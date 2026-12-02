@@ -113,18 +113,47 @@ describe('SearchBarComponent', () => {
       fixture.detectChanges();
     });
 
-    it('shows no list before something is typed', () => {
+    it('shows no list and no close button before something is typed', () => {
       expect(isOpen()).toBe(true);
       expect(query('.search-bar__dropdown')).toBeNull();
+      expect(query('.search-bar__clear')).toBeNull();
+      expect(query('.search-bar__icon')).not.toBeNull();
     });
 
-    it('lists the files and folders whose name contains the query, in any case', () => {
+    it('lists the files and folders whose name contains the query, in any case, folders first', () => {
       search('SERV');
 
       expect(shown()).toEqual([
-        ['file', 'Search.service.ts', '/src/Search.service.ts'],
         ['dir', 'services', '/src/services'],
+        ['file', 'Search.service.ts', '/src/Search.service.ts'],
       ]);
+    });
+
+    it('orders the results of each kind by name', () => {
+      search('main');
+
+      expect(shown().map(([, name]) => name)).toEqual(['main.md', 'main.ts']);
+    });
+
+    it('tells screen readers that the field controls the results, and how many there are', () => {
+      expect(input().getAttribute('aria-expanded')).toBe('false');
+      expect(query('[role="status"]')!.textContent!.trim()).toBe('');
+
+      search('main');
+
+      const dropdown = query('.search-bar__dropdown')!;
+      expect(input().getAttribute('aria-expanded')).toBe('true');
+      expect(input().getAttribute('aria-controls')).toBe(dropdown.id);
+      expect(dropdown.querySelectorAll('ul > li > .search-bar__result')).toHaveLength(2);
+      expect(query('[role="status"]')!.textContent!.trim()).toBe('Results: 2');
+    });
+
+    it('counts every result, also those beyond the first ones shown', () => {
+      shell.maxResults.set(2);
+
+      search('s');
+
+      expect(query('[role="status"]')!.textContent!.trim()).toBe('Results: 4');
     });
 
     it('matches names only, not paths', () => {
@@ -138,7 +167,7 @@ describe('SearchBarComponent', () => {
 
       search('s');
 
-      expect(shown().map(([, name]) => name)).toEqual(['src', 'main.ts']);
+      expect(shown().map(([, name]) => name)).toEqual(['services', 'src']);
       expect(query('.search-bar__more')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('+2 more');
     });
 
@@ -150,6 +179,13 @@ describe('SearchBarComponent', () => {
 
       expect(input().value).toBe('');
       expect(query('.search-bar__dropdown')).toBeNull();
+      expect(query('.search-bar__clear')).toBeNull();
+      expect(isOpen()).toBe(true);
+    });
+
+    it('shows a close button once something is typed', () => {
+      search('main');
+
       expect(query('.search-bar__clear')!.classList).toContain('icon-btn--close');
     });
 
@@ -162,12 +198,17 @@ describe('SearchBarComponent', () => {
       expect(shell.keyboard()).toBe(false);
     });
 
-    it('closes on Escape', () => {
+    it('closes on Escape, which does not reach the city', () => {
+      const cityKeydown = vi.fn();
+      window.addEventListener('keydown', cityKeydown);
+
       const event = key(input(), 'Escape');
+      window.removeEventListener('keydown', cityKeydown);
 
       expect(isOpen()).toBe(false);
       expect(document.activeElement).not.toBe(input());
       expect(event.defaultPrevented).toBe(true);
+      expect(cityKeydown).not.toHaveBeenCalled();
     });
   });
 
@@ -182,7 +223,7 @@ describe('SearchBarComponent', () => {
       results()[1].click();
       await fixture.whenStable();
 
-      expect(shell.selected()).toBe('/docs/main.md');
+      expect(shell.selected()).toBe('/src/main.ts');
       expect(shell.keyboard()).toBe(false);
       expect(input().value).toBe('');
       expect(isOpen()).toBe(false);
@@ -192,15 +233,41 @@ describe('SearchBarComponent', () => {
       shell.keyboard.set(true);
 
       results()[0].dispatchEvent(new MouseEvent('mouseenter'));
-      expect(shell.hovered()).toBe('/src/main.ts');
+      expect(shell.hovered()).toBe('/docs/main.md');
       expect(shell.keyboard()).toBe(false);
 
       results()[0].dispatchEvent(new MouseEvent('mouseleave'));
       expect(shell.hovered()).toBeNull();
     });
 
+    it('stops hovering a clicked result, which disappears without the pointer leaving it', async () => {
+      results()[0].dispatchEvent(new MouseEvent('mouseenter'));
+
+      results()[0].click();
+      await fixture.whenStable();
+
+      expect(shell.hovered()).toBeNull();
+    });
+
+    it('stops hovering the results when they close', () => {
+      results()[0].dispatchEvent(new MouseEvent('mouseenter'));
+
+      key(input(), 'Escape');
+
+      expect(shell.hovered()).toBeNull();
+    });
+
+    it('keeps a hover set elsewhere when the pointer leaves a result', () => {
+      results()[0].dispatchEvent(new MouseEvent('mouseenter'));
+      shell.hovered.set('/src');
+
+      results()[0].dispatchEvent(new MouseEvent('mouseleave'));
+
+      expect(shell.hovered()).toBe('/src');
+    });
+
     it('marks the result selected or hovered elsewhere, such as in the city', () => {
-      shell.selected.set('/src/main.ts');
+      shell.selected.set('/docs/main.md');
 
       expect(
         results().map((result) => result.classList.contains('search-bar__result--active')),
@@ -224,7 +291,7 @@ describe('SearchBarComponent', () => {
     it('moves through the results with the arrows, wrapping around', () => {
       key(input(), 'ArrowDown');
       expect(document.activeElement).toBe(results()[0]);
-      expect(shell.hovered()).toBe('/src/main.ts');
+      expect(shell.hovered()).toBe('/docs/main.md');
       expect(shell.keyboard()).toBe(true);
 
       key(results()[0], 'ArrowDown');
@@ -250,7 +317,7 @@ describe('SearchBarComponent', () => {
     it('selects the first result with Enter in the field', () => {
       const event = key(input(), 'Enter');
 
-      expect(shell.selected()).toBe('/src/main.ts');
+      expect(shell.selected()).toBe('/docs/main.md');
       expect(event.defaultPrevented).toBe(true);
     });
 
@@ -259,7 +326,7 @@ describe('SearchBarComponent', () => {
 
       key(results()[1], 'Enter');
 
-      expect(shell.selected()).toBe('/docs/main.md');
+      expect(shell.selected()).toBe('/src/main.ts');
     });
 
     it('leaves Enter on the close button to the button', () => {

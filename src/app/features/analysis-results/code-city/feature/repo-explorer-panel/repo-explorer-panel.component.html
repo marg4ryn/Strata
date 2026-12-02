@@ -1,9 +1,10 @@
 <aside class="repo-explorer-panel">
   @if (selectedNode(); as node) {
     <div class="repo-explorer-panel__header">
-      @if (node.path !== '/') {
+      @if (parentNode()) {
         <button
           type="button"
+          navLink="muted"
           class="repo-explorer-panel__back-button"
           (click)="navigateUp()"
           [title]="'analysisResults.codeCity.explorer.navigateUp' | transloco"
@@ -19,55 +20,175 @@
             />
           </svg>
         </button>
+      } @else {
+        <!-- The root has nowhere to go back to; a decoration of the same size keeps the name in place. -->
+        <span class="repo-explorer-panel__root-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path
+              d="M3 9L10 3L17 9V16.5C17 16.78 16.78 17 16.5 17H12.5V12.5H7.5V17H3.5C3.22 17 3 16.78 3 16.5V9Z"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
       }
 
-      <div class="repo-explorer-panel__icon" aria-hidden="true">
-        @if (node.type === 'dir') {
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M2 3H9L11 6H18V17H2V3Z" />
-          </svg>
-        } @else {
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M4 2H12L16 6V18H4V2Z" />
-            <path d="M12 2V6H16" stroke="currentColor" stroke-width="1.5" fill="none" />
-          </svg>
-        }
-      </div>
+      <app-node-icon class="repo-explorer-panel__icon" [type]="node.type" [size]="20" />
 
-      <span class="repo-explorer-panel__title">{{ node.name }}</span>
+      <h3 #title class="repo-explorer-panel__title" tabindex="-1">{{ node.name }}</h3>
+
+      @if (node.type === 'file' && details(); as d) {
+        <a
+          navLink="muted"
+          class="repo-explorer-panel__source-link"
+          [href]="d.info.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [title]="'analysisResults.codeCity.explorer.openSource' | transloco"
+          [attr.aria-label]="'analysisResults.codeCity.explorer.openSource' | transloco"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <path d="M15 3h6v6" />
+            <path d="M10 14 21 3" />
+          </svg>
+        </a>
+      }
     </div>
 
     @if (node.type === 'dir') {
-      <div class="repo-explorer-panel__content">
-        <h3 class="repo-explorer-panel__section-title">
-          {{ 'analysisResults.codeCity.explorer.directoryContent' | transloco }}
-        </h3>
-        <div class="repo-explorer-panel__list">
-          @for (child of sortedChildren(); track child.path) {
+      <div
+        class="repo-explorer-panel__folder"
+        (keydown)="handleListKeydown($event)"
+        (pointerdown)="keyboardNavigationActive.set(false)"
+      >
+        <div class="repo-explorer-panel__filter">
+          <svg
+            class="repo-explorer-panel__filter-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
+            <path
+              d="M12.5 12.5L17 17"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          <input
+            type="search"
+            class="repo-explorer-panel__filter-input"
+            [placeholder]="'analysisResults.codeCity.explorer.filter.placeholder' | transloco"
+            [attr.aria-label]="'analysisResults.codeCity.explorer.filter.placeholder' | transloco"
+            [attr.aria-controls]="listId"
+            [value]="filter()"
+            (input)="updateFilter($event)"
+            (keydown.escape)="handleFilterEscape($event)"
+          />
+          @if (filter()) {
             <button
               type="button"
-              class="repo-explorer-panel__item"
-              [class.repo-explorer-panel__item--hovered]="hoveredNodePath() === child.path"
-              (click)="selectChildNode(child)"
-              (focus)="hoveredNodePath.set(child.path)"
-              (blur)="hoveredNodePath.set(null)"
-              (mouseenter)="hoveredNodePath.set(child.path)"
-              (mouseleave)="hoveredNodePath.set(null)"
-              (keydown)="handleChildKeydown($event, child)"
-              [attr.aria-label]="child.name"
+              iconBtn="close"
+              [title]="'analysisResults.codeCity.explorer.filter.clear' | transloco"
+              [attr.aria-label]="'analysisResults.codeCity.explorer.filter.clear' | transloco"
+              (click)="filter.set('')"
             >
-              <app-node-icon class="repo-explorer-panel__item-icon" [type]="child.type" />
-
-              <span class="repo-explorer-panel__item-name">{{ child.name }}</span>
-              @if (child.type === 'dir') {
-                <span class="repo-explorer-panel__item-meta">
-                  {{ getChildrenCount(child) }}
-                  {{ 'analysisResults.codeCity.explorer.directoryItems' | transloco }}
-                </span>
-              }
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           }
         </div>
+
+        <!-- Announces how many items match the filter, as the list itself is not announced. -->
+        <span class="visually-hidden" role="status">
+          @if (filter().trim()) {
+            {{
+              'analysisResults.codeCity.search.resultCount'
+                | transloco: { count: visibleChildren().length }
+            }}
+          }
+        </span>
+
+        <ul class="repo-explorer-panel__list" [id]="listId">
+          @for (child of visibleChildren(); track child.path) {
+            <li>
+              <button
+                type="button"
+                class="repo-explorer-panel__item"
+                [class.repo-explorer-panel__item--hovered]="hoveredNodePath() === child.path"
+                (click)="selectChildNode(child)"
+                (focus)="hover.enter(child.path)"
+                (blur)="hover.leave(child.path)"
+                (mouseenter)="pointerEnter(child)"
+                (mouseleave)="hover.leave(child.path)"
+              >
+                <app-node-icon class="repo-explorer-panel__item-icon" [type]="child.type" />
+
+                <span class="repo-explorer-panel__item-name">{{ child.name }}</span>
+                @if (child.type === 'dir') {
+                  <!-- A label followed by the number reads well in any language, with no plural forms. -->
+                  <span class="repo-explorer-panel__item-count">
+                    <span class="visually-hidden">
+                      {{ 'analysisResults.codeCity.explorer.itemCount' | transloco }}
+                    </span>
+                    {{ child.children?.length ?? 0 | localizedNumber }}
+                  </span>
+                  <svg
+                    class="repo-explorer-panel__item-chevron"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M8 4L14 10L8 16"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                }
+              </button>
+            </li>
+          } @empty {
+            <li class="repo-explorer-panel__no-matches">
+              {{
+                (filter()
+                  ? 'analysisResults.codeCity.search.noResults'
+                  : 'analysisResults.codeCity.explorer.emptyFolder'
+                ) | transloco
+              }}
+            </li>
+          }
+        </ul>
       </div>
     } @else {
       <div class="file-details" aria-live="polite" [attr.aria-busy]="fileDetails.isLoading()">
@@ -396,7 +517,7 @@
                             [iconSize]="14"
                           />
                         </dt>
-                        <dd>{{ getKnowledgeRiskKey(k.knowledgeRisk) | transloco }}</dd>
+                        <dd>{{ knowledgeRiskKey(k.knowledgeRisk) | transloco }}</dd>
                       </div>
                     </dl>
                   </section>

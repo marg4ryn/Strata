@@ -1,6 +1,6 @@
 # 0016. Button Roles
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Category:** Architecture
 

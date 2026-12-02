@@ -27,18 +27,18 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  &__back-button {
+  &__back-button,
+  &__root-mark,
+  &__source-link {
     display: flex;
+    flex-shrink: 0;
     padding: 0.25rem;
     background: none;
     border: none;
-    color: var(--text-disabled);
-    cursor: pointer;
-    transition: color 0.3s ease;
+  }
 
-    &:hover {
-      color: var(--text-primary);
-    }
+  &__root-mark {
+    color: var(--text-disabled);
   }
 
   .file-details {
@@ -72,18 +72,11 @@
       }
     }
 
-    h3 {
-      margin: 0 0 0.75rem;
-      color: var(--text-primary);
-      font-size: 0.9rem;
-    }
-
     &__section {
       padding: 0.75rem 0;
       border-bottom: 1px solid var(--border-subtle);
 
-      h4,
-      h5 {
+      h4 {
         margin: 0 0 0.5rem;
         color: var(--text-secondary);
         font-size: 0.75rem;
@@ -137,7 +130,6 @@
       gap: 0.2rem;
       padding: 0.5rem;
       border-radius: 0.4rem;
-      background: var(--item-bg);
       color: var(--text-secondary);
       font-size: 0.7rem;
       overflow-wrap: anywhere;
@@ -176,7 +168,6 @@
     }
 
     &--error {
-      flex-direction: column;
       color: var(--text-primary);
 
       span + span {
@@ -187,12 +178,13 @@
   }
 
   &__icon {
-    display: flex;
     color: var(--text-disabled);
   }
 
   &__title {
     flex: 1;
+    min-width: 0;
+    margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--text-primary);
@@ -201,28 +193,78 @@
     text-overflow: ellipsis;
   }
 
-  &__content {
+  &__folder {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
   }
 
-  &__section-title {
+  &__filter {
+    display: flex;
     flex-shrink: 0;
-    padding: 0 1rem;
-    margin: 0 0 1rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-align: left;
-    color: var(--text-secondary);
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    margin-bottom: 0.5rem;
+    padding: 0 0.5rem 0 0.625rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    color: var(--text-disabled);
+
+    // The app's focus ring, drawn around the whole filter instead of the bare field.
+    &:has(:focus-visible) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
   }
 
+  &__filter-icon {
+    flex-shrink: 0;
+  }
+
+  &__filter-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+
+    &::placeholder {
+      color: var(--text-disabled);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &::-webkit-search-cancel-button {
+      appearance: none;
+    }
+  }
+
+  // Like the search bar's "no results".
+  &__no-matches {
+    margin: 0;
+    padding: 0.625rem;
+    color: var(--text-disabled);
+    font-size: 0.8rem;
+  }
+
+  // The padding keeps the focus ring (2px with a 2px offset) inside the scrolling list, which
+  // would clip it; the negative margin keeps the rows aligned with the header.
   &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     flex: 1;
     min-height: 0;
-    margin: 0;
-    padding: 0;
+    margin: 0 -4px;
+    padding: 4px;
     overflow-y: auto;
     list-style: none;
 
@@ -246,30 +288,33 @@
     }
   }
 
+  // A selectable list row (ADR 0016): the whole row gets the hover background.
   &__item {
     display: flex;
     align-items: center;
     width: 100%;
-    gap: 0.75rem;
-    padding: 0.75rem;
-    background: var(--item-bg);
-    border: 1px solid transparent;
+    gap: 0.625rem;
+    // Folders and files are as tall as each other, whatever their count badge.
+    min-height: 2.25rem;
+    padding: 0 0.625rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.15s ease;
 
     &:hover,
     &:focus-visible,
     &--hovered {
       background: var(--bg-hover);
-      border-color: var(--border-subtle);
-      outline: none;
     }
   }
 
-  &__item-icon {
+  &__item-icon,
+  &__item-chevron {
     flex-shrink: 0;
     color: var(--text-disabled);
   }
@@ -284,9 +329,17 @@
     text-overflow: ellipsis;
   }
 
-  &__item-meta {
-    font-size: 0.75rem;
-    color: var(--text-disabled);
+  &__item-count {
+    flex-shrink: 0;
+    min-width: 1.5rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    text-align: center;
   }
 
   &__empty {
