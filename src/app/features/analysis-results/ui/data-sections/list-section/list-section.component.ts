@@ -41,6 +41,11 @@ export interface DateRangeValue {
 export class ListSectionComponent {
   items = input.required<DataListItem[]>();
 
+  /** 0 and false are values to show; only a missing or empty value means no data. */
+  hasValue(value: unknown): boolean {
+    return value !== null && value !== undefined && value !== '';
+  }
+
   asDateRange(value: unknown): DateRangeValue {
     return value as DateRangeValue;
   }

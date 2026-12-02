@@ -1,102 +1,107 @@
-import type { ComponentFixture } from '@angular/core/testing';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import type { ComponentFixture } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { ListSectionComponent } from './list-section.component';
-import type { DataListItem } from './list-section.component';
+import type { DataListItem, ListItemValueType } from './list-section.component';
+
+const COMMITS = 'analysisResults.repositoryDetails.statistics.commits.label';
+const BUGS = 'analysisResults.repositoryDetails.quality.bugs.label';
+
+@Component({
+  imports: [ListSectionComponent],
+  template: `<app-list-section [items]="items()">Statistics</app-list-section>`,
+})
+class HostComponent {
+  readonly items = signal<DataListItem[]>([]);
+}
 
 describe('ListSectionComponent', () => {
-  let fixture: ComponentFixture<ListSectionComponent>;
+  let fixture: ComponentFixture<HostComponent>;
 
-  const setItems = async (items: DataListItem[]) => {
-    fixture.componentRef.setInput('items', items);
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
+    fixture = TestBed.createComponent(HostComponent);
+  });
+
+  async function render(items: DataListItem[]): Promise<HTMLElement> {
+    fixture.componentInstance.items.set(items);
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
-  };
+    return fixture.nativeElement;
+  }
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ListSectionComponent, getTranslocoModule()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ListSectionComponent);
-  });
-
-  it('shows the no data message when the items array is empty', async () => {
-    await setItems([{ labelKey: 'testLabel', value: null, valueType: 'text' }]);
-    const message = fixture.debugElement.query(By.css('.list-section__no-data'));
-    expect(message).toBeTruthy();
-  });
-
-  it('renders tooltip only when tooltipKey is set', async () => {
-    await setItems([
-      { labelKey: 'label.a', value: 'x', valueType: 'text', tooltipKey: 'tip.a' },
-      { labelKey: 'label.b', value: 'x', valueType: 'text' },
+  /** Each row as its label and value, with whitespace collapsed. */
+  function rows(element: HTMLElement): [string, string][] {
+    const text = (node: Element) => node.textContent!.replace(/\s+/g, ' ').trim();
+    return Array.from(element.querySelectorAll('.list-section__list > div'), (row) => [
+      text(row.querySelector('dt')!),
+      text(row.querySelector('dd')!),
     ]);
-    const tooltips = fixture.debugElement.queryAll(By.css('app-info-tooltip'));
-    expect(tooltips.length).toBe(1);
-  });
+  }
 
-  it('renders label and text value', async () => {
-    await setItems([{ labelKey: 'testLabel', value: 'testValue', valueType: 'text' }]);
-    const row = fixture.debugElement.query(By.css('.list-section__list > div'))
-      .nativeElement as HTMLElement;
-    expect(row.querySelector('dt')?.textContent).toContain('testLabel');
-    expect(row.querySelector('dd')?.textContent).toContain('testValue');
-  });
+  function value(valueType: ListItemValueType, itemValue: unknown): Promise<string> {
+    return render([{ labelKey: COMMITS, value: itemValue, valueType }]).then(
+      (element) => rows(element)[0][1],
+    );
+  }
 
-  it('formats number value', async () => {
-    await setItems([{ labelKey: 'testLabel', value: 42, valueType: 'number' }]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent?.trim().length).toBeGreaterThan(0);
-  });
-
-  it('formats percent value', async () => {
-    await setItems([{ labelKey: 'testLabel', value: 0.5, valueType: 'percent' }]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent).toContain('%');
-  });
-
-  it('formats datetime value', async () => {
-    await setItems([
-      { labelKey: 'testLabel', value: '2026-09-12T10:10:10', valueType: 'dateTime' },
+  it('shows the title and a row with the translated label and the value of each item', async () => {
+    const element = await render([
+      { labelKey: COMMITS, value: 'many', valueType: 'text' },
+      { labelKey: BUGS, value: 'few', valueType: 'text' },
     ]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent?.trim().length).toBeGreaterThan(0);
-  });
 
-  it('formats date value', async () => {
-    await setItems([{ labelKey: 'testLabel', value: '2024-01-01', valueType: 'date' }]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent?.trim().length).toBeGreaterThan(0);
-  });
-
-  it('formats dateRange as two dates separated by a dash', async () => {
-    await setItems([
-      {
-        labelKey: 'testLabel',
-        value: { start: '2024-01-01', end: '2024-01-31' },
-        valueType: 'dateRange',
-      },
+    expect(element.querySelector('.list-section__title')!.textContent!.trim()).toBe('Statistics');
+    expect(rows(element)).toEqual([
+      ['Commits', 'many'],
+      ['Bugs', 'few'],
     ]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent).toContain('–');
   });
 
-  it('formats duration value', async () => {
-    await setItems([{ labelKey: 'testLabel', value: 120, valueType: 'duration' }]);
-    const dd = fixture.debugElement.query(By.css('dd')).nativeElement as HTMLElement;
-    expect(dd.textContent?.trim().length).toBeGreaterThan(0);
-  });
-
-  it('renders one row per item', async () => {
-    await setItems([
-      { labelKey: 'testLabel', value: '1', valueType: 'text' },
-      { labelKey: 'testLabel', value: '2', valueType: 'text' },
+  it('shows an info tooltip only for items with a tooltip', async () => {
+    const element = await render([
+      { labelKey: COMMITS, tooltipKey: 'common.noData', value: 1, valueType: 'number' },
+      { labelKey: BUGS, value: 1, valueType: 'number' },
     ]);
-    const rows = fixture.debugElement.queryAll(By.css('.list-section__list > div'));
-    expect(rows.length).toBe(2);
+
+    const tooltips = Array.from(element.querySelectorAll('dt'), (dt) =>
+      dt.querySelector('app-info-tooltip'),
+    );
+    expect(tooltips.map(Boolean)).toEqual([true, false]);
+  });
+
+  it.each<{ valueType: ListItemValueType; value: unknown; shown: string | RegExp }>([
+    { valueType: 'number', value: 1234.567, shown: '1,234.57' },
+    { valueType: 'percent', value: 12.5, shown: '12.5%' },
+    { valueType: 'date', value: '2024-01-01', shown: 'Jan 1, 2024' },
+    { valueType: 'dateTime', value: '2026-09-12T10:10:10', shown: /^Sep 12, 2026, 10:10:10\sAM$/ },
+    {
+      valueType: 'dateRange',
+      value: { start: '2024-01-01', end: '2024-01-31' },
+      shown: 'Jan 1, 2024 – Jan 31, 2024',
+    },
+    { valueType: 'duration', value: 3720, shown: '1h 2m' },
+  ])('formats a $valueType value', async ({ valueType, value: itemValue, shown }) => {
+    const text = await value(valueType, itemValue);
+
+    if (shown instanceof RegExp) {
+      expect(text).toMatch(shown);
+    } else {
+      expect(text).toBe(shown);
+    }
+  });
+
+  it.each<{ valueType: ListItemValueType; shown: string }>([
+    { valueType: 'number', shown: '0' },
+    { valueType: 'percent', shown: '0%' },
+    { valueType: 'duration', shown: '0s' },
+  ])('shows a $valueType value of 0, not that there is no data', async ({ valueType, shown }) => {
+    expect(await value(valueType, 0)).toBe(shown);
+  });
+
+  it.each([null, undefined, ''])('shows that there is no data for %j', async (itemValue) => {
+    expect(await value('text', itemValue)).toBe('No data to display');
   });
 });
