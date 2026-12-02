@@ -1,421 +1,370 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 
 import { ChordDiagramComponent } from './chord-diagram.component';
 import type { AuthorCoupling } from '../../../models/author-coupling.model';
 
-describe('ChordDiagramComponent', () => {
-  let component: ChordDiagramComponent;
-  let fixture: ComponentFixture<ChordDiagramComponent>;
+/** jsdom has no layout, so it never reports a resize. This one lets a test report it. */
+class FakeResizeObserver {
+  static latest: FakeResizeObserver | null = null;
 
-  const coupling: AuthorCoupling[] = [
-    {
-      name: 'Ada',
-      filesChanged: 4,
-      totalChanges: 10,
-      coupledAuthors: [{ name: 'Grace', percentage: 0.5, sharedChanges: 3, sharedFilesChanged: 2 }],
-    },
-    {
-      name: 'Grace',
-      filesChanged: 3,
-      totalChanges: 8,
-      coupledAuthors: [
-        { name: 'Ada', percentage: 0.25, sharedChanges: 3, sharedFilesChanged: 2 },
-        { name: 'Linus', percentage: 0.2, sharedChanges: 2, sharedFilesChanged: 1 },
-      ],
-    },
-    {
-      name: 'Linus',
-      filesChanged: 2,
-      totalChanges: 4,
-      coupledAuthors: [],
-    },
-  ];
+  observed: Element | null = null;
+  disconnected = false;
 
-  async function renderDiagram(data: AuthorCoupling[]) {
-    const canvas = fixture.nativeElement.querySelector('.chord-diagram__canvas') as HTMLDivElement;
-    Object.defineProperties(canvas, {
-      clientWidth: { configurable: true, value: 800 },
-      clientHeight: { configurable: true, value: 600 },
-    });
-
-    fixture.componentRef.setInput('data', data);
-    fixture.detectChanges();
-
-    await fixture.whenStable();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    fixture.detectChanges();
+  constructor(private readonly callback: ResizeObserverCallback) {
+    FakeResizeObserver.latest = this;
   }
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ChordDiagramComponent],
-    }).compileComponents();
+  observe(element: Element): void {
+    this.observed = element;
+  }
 
+  disconnect(): void {
+    this.disconnected = true;
+  }
+
+  resize(): void {
+    this.callback([], this as unknown as ResizeObserver);
+  }
+}
+
+/** Ada and Grace changed files together, and so did Grace and Linus. */
+const COUPLING: AuthorCoupling[] = [
+  {
+    name: 'Ada',
+    filesChanged: 4,
+    totalChanges: 10,
+    coupledAuthors: [{ name: 'Grace', percentage: 0.5, sharedChanges: 3, sharedFilesChanged: 2 }],
+  },
+  {
+    name: 'Grace',
+    filesChanged: 3,
+    totalChanges: 8,
+    coupledAuthors: [
+      { name: 'Ada', percentage: 0.25, sharedChanges: 3, sharedFilesChanged: 2 },
+      { name: 'Linus', percentage: 0.2, sharedChanges: 2, sharedFilesChanged: 1 },
+    ],
+  },
+  { name: 'Linus', filesChanged: 2, totalChanges: 4, coupledAuthors: [] },
+];
+
+const ADA_GRACE = 'Ada → Grace: 3';
+const GRACE_LINUS = 'Grace → Linus: 2';
+
+describe('ChordDiagramComponent', () => {
+  let fixture: ComponentFixture<ChordDiagramComponent>;
+  let component: ChordDiagramComponent;
+
+  beforeEach(() => {
+    // The diagram is drawn in an animation frame. Fake frames run at once instead of every 16ms.
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+
+    TestBed.configureTestingModule({ imports: [ChordDiagramComponent] });
     fixture = TestBed.createComponent(ChordDiagramComponent);
     component = fixture.componentInstance;
   });
 
-  describe('rendering', () => {
-    it('renders the diagram containers', () => {
-      expect(fixture.debugElement.query(By.css('.chord-diagram'))).toBeTruthy();
-      expect(fixture.debugElement.query(By.css('.chord-diagram__scroll'))).toBeTruthy();
-      expect(fixture.debugElement.query(By.css('.chord-diagram__canvas'))).toBeTruthy();
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function container(): HTMLDivElement {
+    return fixture.nativeElement.querySelector('.chord-diagram__canvas');
+  }
+
+  function setContainerSize(width: number, height: number): void {
+    Object.defineProperties(container(), {
+      clientWidth: { configurable: true, value: width },
+      clientHeight: { configurable: true, value: height },
+    });
+  }
+
+  /** Applies input changes and runs the frame the diagram is drawn in. */
+  async function update(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    vi.advanceTimersToNextFrame();
+  }
+
+  async function render(data: AuthorCoupling[] | null = COUPLING): Promise<void> {
+    setContainerSize(800, 600);
+    fixture.componentRef.setInput('data', data);
+    await update();
+  }
+
+  function resizeContainer(width: number, height: number): void {
+    setContainerSize(width, height);
+    FakeResizeObserver.latest!.resize();
+    vi.advanceTimersToNextFrame();
+  }
+
+  function svg(): SVGSVGElement | null {
+    return container().querySelector('svg');
+  }
+
+  function arcs(): SVGPathElement[] {
+    return Array.from(container().querySelectorAll('path.arc'));
+  }
+
+  function ribbon(title: string): SVGPathElement {
+    return ribbons().find((path) => path.querySelector('title')!.textContent === title)!;
+  }
+
+  function ribbons(): SVGPathElement[] {
+    return Array.from(container().querySelectorAll('path.chord'));
+  }
+
+  function labels(): string[] {
+    return Array.from(container().querySelectorAll('text.label'), (label) => label.textContent!);
+  }
+
+  /** Opacity of each author's arc and label, and of each ribbon by its title. */
+  function highlight() {
+    const opacity = (element: Element) => (element as SVGElement).style.opacity;
+    return {
+      arcs: arcs().map(opacity),
+      labels: Array.from(container().querySelectorAll('text.label'), opacity),
+      ribbons: Object.fromEntries(
+        ribbons().map((path) => [path.querySelector('title')!.textContent, opacity(path)]),
+      ),
+    };
+  }
+
+  const NO_HIGHLIGHT = {
+    arcs: ['1', '1', '1'],
+    labels: ['1', '1', '1'],
+    ribbons: { [ADA_GRACE]: '0.7', [GRACE_LINUS]: '0.7' },
+  };
+
+  function mouse(element: Element, type: 'mouseover' | 'mouseout' | 'click'): void {
+    element.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+  }
+
+  describe('drawing', () => {
+    it('draws an arc and a label for every author', async () => {
+      await render();
+
+      expect(arcs()).toHaveLength(3);
+      expect(labels()).toEqual(['Ada', 'Grace', 'Linus']);
     });
 
-    it('does not render an SVG when there is no data', async () => {
-      fixture.componentRef.setInput('data', []);
-      fixture.detectChanges();
-      await fixture.whenStable();
+    it('draws a ribbon for every pair of coupled authors, titled with their shared changes', async () => {
+      await render();
 
-      expect(fixture.nativeElement.querySelector('svg')).toBeNull();
-    });
-
-    it('does not schedule rendering when the view container is unavailable', async () => {
-      const state = component as unknown as {
-        containerRef: () => undefined;
-      };
-      state.containerRef = () => undefined;
-
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(state.containerRef()).toBeUndefined();
-    });
-
-    it('does not create a diagram when the container is unavailable', () => {
-      const state = component as unknown as {
-        containerRef: () => undefined;
-        createChordDiagram: () => void;
-      };
-      state.containerRef = () => undefined;
-
-      expect(() => state.createChordDiagram.call(component)).not.toThrow();
-    });
-
-    it('does not render an SVG when the container has no measurable size', async () => {
-      const canvas = fixture.nativeElement.querySelector(
-        '.chord-diagram__canvas',
-      ) as HTMLDivElement;
-      Object.defineProperties(canvas, {
-        clientWidth: { configurable: true, value: 0 },
-        clientHeight: { configurable: true, value: 0 },
-      });
-
-      fixture.componentRef.setInput('data', coupling);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-      expect(canvas.querySelector('svg')).toBeNull();
-    });
-
-    it('does not schedule more than one render frame at a time', async () => {
-      await renderDiagram(coupling);
-
-      const scheduleRender = (component as unknown as { scheduleRender: () => void })
-        .scheduleRender;
-      const state = component as unknown as { renderFrame: number | null };
-
-      scheduleRender.call(component);
-      const scheduledFrame = state.renderFrame;
-      scheduleRender.call(component);
-
-      expect(scheduledFrame).not.toBeNull();
-      expect(state.renderFrame).toBe(scheduledFrame);
-      fixture.destroy();
-    });
-
-    it('disconnects the resize observer and removes the SVG on destroy', async () => {
-      await renderDiagram(coupling);
-      const canvas = fixture.nativeElement.querySelector(
-        '.chord-diagram__canvas',
-      ) as HTMLDivElement;
-      const observer = (component as unknown as { resizeObserver: ResizeObserver }).resizeObserver;
-      const disconnect = vi.spyOn(observer, 'disconnect');
-
-      fixture.destroy();
-
-      expect(disconnect).toHaveBeenCalled();
-      expect(canvas.querySelector('svg')).toBeNull();
-    });
-
-    it('does not remove elements on destroy when the view container is unavailable', () => {
-      const state = component as unknown as {
-        containerRef: () => undefined;
-      };
-      state.containerRef = () => undefined;
-
-      expect(() => component.ngOnDestroy()).not.toThrow();
-    });
-
-    it('renders one author arc and label for every author', async () => {
-      await renderDiagram(coupling);
-
-      const paths = fixture.nativeElement.querySelectorAll('svg > g > g > g > path');
-      const labels = fixture.nativeElement.querySelectorAll('svg text');
-
-      expect(paths).toHaveLength(coupling.length);
-      expect(Array.from(labels, (label: SVGTextElement) => label.textContent)).toEqual([
-        'Ada',
-        'Grace',
-        'Linus',
+      expect(ribbons().map((path) => path.querySelector('title')!.textContent)).toEqual([
+        ADA_GRACE,
+        GRACE_LINUS,
       ]);
     });
 
-    it('renders ribbons for coupled authors with a descriptive title', async () => {
-      await renderDiagram(coupling);
+    it('ignores couplings to authors outside the data', async () => {
+      const [ada, ...others] = COUPLING;
+      const unknown = { name: 'Unknown', percentage: 0.1, sharedChanges: 1, sharedFilesChanged: 1 };
 
-      const ribbons = fixture.nativeElement.querySelectorAll('svg path.chord');
-      const titles = fixture.nativeElement.querySelectorAll('svg path.chord title');
+      await render([{ ...ada, coupledAuthors: [...ada.coupledAuthors, unknown] }, ...others]);
 
-      expect(ribbons.length).toBeGreaterThan(0);
-      expect(Array.from(titles, (title: SVGTitleElement) => title.textContent)).toContain(
-        'Ada → Grace: 3',
-      );
+      expect(labels()).toEqual(['Ada', 'Grace', 'Linus']);
+      expect(ribbons()).toHaveLength(2);
     });
 
-    it('does not recreate the diagram when its size has not changed', async () => {
-      await renderDiagram(coupling);
+    it('fills its container', async () => {
+      await render();
 
-      const canvas = fixture.nativeElement.querySelector(
-        '.chord-diagram__canvas',
-      ) as HTMLDivElement;
-      const svg = canvas.querySelector('svg');
-      const createChordDiagram = (component as unknown as { createChordDiagram: () => void })
-        .createChordDiagram;
-
-      createChordDiagram.call(component);
-
-      expect(canvas.querySelector('svg')).toBe(svg);
+      expect([svg()!.getAttribute('width'), svg()!.getAttribute('height')]).toEqual(['800', '600']);
     });
 
-    it('uses the fallback arc gap when there is no data', () => {
-      const getArcGapSize = (component as unknown as { getArcGapSize: () => number }).getArcGapSize;
+    it.each([
+      { case: 'no data', data: null },
+      { case: 'no authors', data: [] },
+    ])('draws nothing for $case', async ({ data }) => {
+      await render(data);
 
-      expect(getArcGapSize.call(component)).toBe(0.05);
+      expect(svg()).toBeNull();
+    });
+
+    it('waits until its container has a size', async () => {
+      setContainerSize(0, 0);
+      fixture.componentRef.setInput('data', COUPLING);
+      await update();
+      expect(svg()).toBeNull();
+
+      resizeContainer(800, 600);
+
+      expect(labels()).toEqual(['Ada', 'Grace', 'Linus']);
+    });
+
+    it('redraws when the data changes', async () => {
+      await render();
+
+      fixture.componentRef.setInput('data', COUPLING.slice(0, 2));
+      await update();
+
+      expect(labels()).toEqual(['Ada', 'Grace']);
+    });
+
+    it('removes the diagram when the data becomes empty', async () => {
+      await render();
 
       fixture.componentRef.setInput('data', []);
-      expect(getArcGapSize.call(component)).toBe(0.05);
+      await update();
+
+      expect(svg()).toBeNull();
     });
 
-    it('ignores couplings to authors outside the data set', async () => {
-      const dataWithUnknownAuthor: AuthorCoupling[] = [
-        {
-          ...coupling[0],
-          coupledAuthors: [
-            ...coupling[0].coupledAuthors,
-            { name: 'Unknown', percentage: 0.1, sharedChanges: 1, sharedFilesChanged: 1 },
-          ],
-        },
-        ...coupling.slice(1),
-      ];
+    it('redraws at the new size when its container is resized', async () => {
+      await render();
 
-      await renderDiagram(dataWithUnknownAuthor);
+      resizeContainer(1000, 700);
 
-      const labels = fixture.nativeElement.querySelectorAll('svg text');
-      expect(labels).toHaveLength(coupling.length);
-      expect(fixture.nativeElement.querySelectorAll('svg path.chord').length).toBeGreaterThan(0);
+      expect([svg()!.getAttribute('width'), svg()!.getAttribute('height')]).toEqual([
+        '1000',
+        '700',
+      ]);
+    });
+
+    it('does not redraw when neither its data nor its size changed', async () => {
+      await render();
+      const drawn = svg();
+
+      resizeContainer(800, 600);
+
+      expect(svg()).toBe(drawn);
+    });
+
+    it('draws once for several changes in one frame', async () => {
+      await render();
+
+      setContainerSize(900, 700);
+      FakeResizeObserver.latest!.resize();
+      setContainerSize(1000, 700);
+      FakeResizeObserver.latest!.resize();
+
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersToNextFrame();
+      expect(svg()!.getAttribute('width')).toBe('1000');
+    });
+
+    it('stops watching its size and cancels a pending drawing when destroyed', async () => {
+      await render();
+      expect(FakeResizeObserver.latest!.observed).toBe(container());
+      FakeResizeObserver.latest!.resize();
+
+      fixture.destroy();
+
+      expect(FakeResizeObserver.latest!.disconnected).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
-  describe('event handling', () => {
-    beforeEach(() => {
-      component.hoveredAuthor.set(null);
-      component.selectedAuthor.set(null);
+  describe('hovering and selecting', () => {
+    beforeEach(async () => {
+      await render();
     });
 
-    it('emits the hovered author when an author arc is hovered', async () => {
-      await renderDiagram(coupling);
-
-      const arc = fixture.nativeElement.querySelector('svg > g > g > g > path') as SVGPathElement;
-      arc.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    it('highlights a hovered author with the connected authors and ribbons', () => {
+      mouse(arcs()[0], 'mouseover');
 
       expect(component.hoveredAuthor()).toBe('Ada');
+      expect(highlight()).toEqual({
+        arcs: ['1', '1', '0.1'],
+        labels: ['1', '1', '0.1'],
+        ribbons: { [ADA_GRACE]: '1', [GRACE_LINUS]: '0.1' },
+      });
     });
 
-    it('toggles the selected author when an author arc is clicked', async () => {
-      await renderDiagram(coupling);
+    it('clears the highlight when the author is no longer hovered', () => {
+      mouse(arcs()[0], 'mouseover');
+      mouse(arcs()[0], 'mouseout');
 
-      const arc = fixture.nativeElement.querySelector('svg > g > g > g > path') as SVGPathElement;
-      arc.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(component.hoveredAuthor()).toBeNull();
+      expect(highlight()).toEqual(NO_HIGHLIGHT);
+    });
+
+    it('highlights only a hovered ribbon and reports its source author', () => {
+      mouse(ribbon(GRACE_LINUS), 'mouseover');
+
+      expect(component.hoveredAuthor()).toBe('Grace');
+      expect(highlight()).toEqual({
+        arcs: ['0.1', '1', '1'],
+        labels: ['0.1', '1', '1'],
+        ribbons: { [ADA_GRACE]: '0.1', [GRACE_LINUS]: '1' },
+      });
+    });
+
+    it('highlights the whole author when moving from their ribbon to their arc', () => {
+      mouse(ribbon(GRACE_LINUS), 'mouseover');
+      mouse(ribbon(GRACE_LINUS), 'mouseout');
+      mouse(arcs()[1], 'mouseover');
+
+      expect(highlight().ribbons).toEqual({ [ADA_GRACE]: '1', [GRACE_LINUS]: '1' });
+    });
+
+    it('clears the highlight when the ribbon is no longer hovered', () => {
+      mouse(ribbon(ADA_GRACE), 'mouseover');
+      mouse(ribbon(ADA_GRACE), 'mouseout');
+
+      expect(component.hoveredAuthor()).toBeNull();
+      expect(highlight()).toEqual(NO_HIGHLIGHT);
+    });
+
+    it.each([
+      { target: 'an arc', element: () => arcs()[0] },
+      { target: 'a ribbon', element: () => ribbon(ADA_GRACE) },
+    ])('selects the author by clicking $target, and unselects by clicking again', ({ element }) => {
+      mouse(element(), 'click');
       expect(component.selectedAuthor()).toBe('Ada');
 
-      arc.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      mouse(element(), 'click');
       expect(component.selectedAuthor()).toBeNull();
     });
 
-    it('clears the hovered author when an author arc is no longer hovered', async () => {
-      await renderDiagram(coupling);
+    it('highlights an author selected from outside', async () => {
+      fixture.componentRef.setInput('selectedAuthor', 'Linus');
+      await update();
 
-      const arc = fixture.nativeElement.querySelector('svg > g > g > g > path') as SVGPathElement;
-      arc.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      arc.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-
-      expect(component.hoveredAuthor()).toBeNull();
+      expect(highlight()).toEqual({
+        arcs: ['0.1', '1', '1'],
+        labels: ['0.1', '1', '1'],
+        ribbons: { [ADA_GRACE]: '0.1', [GRACE_LINUS]: '1' },
+      });
     });
 
-    it('emits the source author and highlights the hovered ribbon', async () => {
-      await renderDiagram(coupling);
+    it('prefers the hovered author to the selected one', async () => {
+      fixture.componentRef.setInput('selectedAuthor', 'Ada');
+      fixture.componentRef.setInput('hoveredAuthor', 'Linus');
+      await update();
 
-      const ribbons = Array.from(
-        fixture.nativeElement.querySelectorAll('svg path.chord'),
-      ) as SVGPathElement[];
-      ribbons[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      fixture.detectChanges();
-
-      expect(component.hoveredAuthor()).toBe('Ada');
-      expect(ribbons[0].style.opacity).toBe('1');
-      expect(ribbons.slice(1).every((ribbon) => ribbon.style.opacity === '0.1')).toBe(true);
+      expect(highlight().arcs).toEqual(['0.1', '1', '1']);
     });
 
-    it('clears the hovered author when a ribbon is no longer hovered', async () => {
-      await renderDiagram(coupling);
+    it('highlights an author hovered from outside, even while a ribbon of others is hovered', async () => {
+      mouse(ribbon(ADA_GRACE), 'mouseover');
 
-      const ribbon = fixture.nativeElement.querySelector('svg path.chord') as SVGPathElement;
-      ribbon.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      ribbon.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      fixture.componentRef.setInput('hoveredAuthor', 'Linus');
+      await update();
 
-      expect(component.hoveredAuthor()).toBeNull();
+      expect(highlight().arcs).toEqual(['0.1', '1', '1']);
     });
 
-    it('toggles the selected source author when a ribbon is clicked', async () => {
-      await renderDiagram(coupling);
+    it('does not highlight an author who is not in the diagram', async () => {
+      fixture.componentRef.setInput('selectedAuthor', 'Ada');
+      await update();
 
-      const ribbon = fixture.nativeElement.querySelector('svg path.chord') as SVGPathElement;
-      ribbon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(component.selectedAuthor()).toBe('Ada');
+      fixture.componentRef.setInput('selectedAuthor', 'Unknown');
+      await update();
 
-      ribbon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(component.selectedAuthor()).toBeNull();
+      expect(highlight()).toEqual(NO_HIGHLIGHT);
     });
 
-    it('highlights the hovered author through the effect', async () => {
-      await renderDiagram(coupling);
+    it('keeps the highlight when the diagram is redrawn', async () => {
+      fixture.componentRef.setInput('selectedAuthor', 'Ada');
+      await update();
 
-      component.hoveredAuthor.set('Ada');
-      fixture.detectChanges();
+      resizeContainer(1000, 700);
 
-      const arcs = Array.from(
-        fixture.nativeElement.querySelectorAll('svg > g > g > g > path'),
-      ) as SVGPathElement[];
-      expect(arcs.map((arc) => arc.style.opacity)).toEqual(['1', '1', '0.1']);
-    });
-
-    it('highlights ribbons connected to the selected author', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Ada');
-      fixture.detectChanges();
-
-      const ribbons = Array.from(
-        fixture.nativeElement.querySelectorAll('svg path.chord'),
-      ) as SVGPathElement[];
-      expect(ribbons.some((ribbon) => ribbon.style.opacity === '1')).toBe(true);
-    });
-
-    it('dims ribbons that are not connected to the selected author', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Ada');
-      fixture.detectChanges();
-
-      const ribbons = Array.from(
-        fixture.nativeElement.querySelectorAll('svg path.chord'),
-      ) as SVGPathElement[];
-      expect(ribbons.some((ribbon) => ribbon.style.opacity === '0.1')).toBe(true);
-    });
-
-    it('prioritizes hovered author over selected author', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Ada');
-      component.hoveredAuthor.set('Linus');
-      fixture.detectChanges();
-
-      const arcs = Array.from(
-        fixture.nativeElement.querySelectorAll('svg > g > g > g > path'),
-      ) as SVGPathElement[];
-      const withSelectedAndHovered = arcs.map((arc) => arc.style.opacity);
-
-      component.selectedAuthor.set(null);
-      fixture.detectChanges();
-
-      const withHoveredOnly = arcs.map((arc) => arc.style.opacity);
-
-      expect(withSelectedAndHovered).toEqual(withHoveredOnly);
-      expect(withSelectedAndHovered).not.toEqual(['1', '1', '1']);
-    });
-
-    it('highlights a ribbon when the selected author is its target', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Linus');
-      fixture.detectChanges();
-
-      const ribbons = Array.from(
-        fixture.nativeElement.querySelectorAll('svg path.chord'),
-      ) as SVGPathElement[];
-      expect(ribbons.some((ribbon) => ribbon.style.opacity === '1')).toBe(true);
-    });
-
-    it('resets highlighting when the selected author is not in the diagram', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Unknown');
-      fixture.detectChanges();
-
-      const arcs = Array.from(
-        fixture.nativeElement.querySelectorAll('svg > g > g > g > path'),
-      ) as SVGPathElement[];
-      expect(arcs.every((arc) => arc.style.opacity === '1')).toBe(true);
-    });
-
-    it('resets highlighting when no author is hovered or selected', async () => {
-      await renderDiagram(coupling);
-
-      component.selectedAuthor.set('Ada');
-      fixture.detectChanges();
-      component.selectedAuthor.set(null);
-      fixture.detectChanges();
-
-      const arcs = Array.from(
-        fixture.nativeElement.querySelectorAll('svg > g > g > g > path'),
-      ) as SVGPathElement[];
-      expect(arcs.every((arc) => arc.style.opacity === '1')).toBe(true);
-    });
-
-    it('ignores highlighting when no chords or SVG group are available', () => {
-      const methods = component as unknown as {
-        highlightAuthor: (author: string) => void;
-        highlightConnected: (group: unknown, chords: unknown[]) => void;
-        highlightRibbon: (chord: unknown) => void;
-        resetHighlight: () => void;
-      };
-
-      expect(() => methods.highlightAuthor('Ada')).not.toThrow();
-      expect(() => methods.highlightConnected({ index: 0 }, [])).not.toThrow();
-      expect(() => methods.highlightRibbon({})).not.toThrow();
-      expect(() => methods.resetHighlight()).not.toThrow();
-    });
-
-    it('resets highlighting when the selected author has no rendered group', async () => {
-      await renderDiagram(coupling);
-
-      const state = component as unknown as {
-        renderedChords: { groups: never[] };
-        renderedAuthors: string[];
-        resetHighlight: () => void;
-        highlightAuthor: (author: string) => void;
-      };
-      state.renderedChords = { groups: [] };
-      state.renderedAuthors = ['Ada'];
-      const resetHighlight = vi.spyOn(state, 'resetHighlight');
-
-      state.highlightAuthor('Ada');
-
-      expect(resetHighlight).not.toHaveBeenCalled();
+      expect(highlight().arcs).toEqual(['1', '1', '0.1']);
     });
   });
 });

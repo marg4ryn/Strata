@@ -14,6 +14,18 @@ import type { AuthorCoupling } from '../../../models/author-coupling.model';
 
 type ChordGroupWithAngle = d3.ChordGroup & { angle: number };
 
+type SvgGroup = d3.Selection<SVGGElement, unknown, null, undefined>;
+
+/** What is drawn now, so the diagram is redrawn only when its data or size changes. */
+interface DrawnDiagram {
+  svg: SvgGroup;
+  data: AuthorCoupling[];
+  width: number;
+  height: number;
+  authors: string[];
+  chords: d3.Chords;
+}
+
 const DIAGRAM_SIZE = 0.25;
 
 const ARC_TRANSPARENCY_NORMAL = 1.0;
@@ -39,113 +51,81 @@ export class ChordDiagramComponent implements OnDestroy {
   hoveredAuthor = model<string | null>(null);
   selectedAuthor = model<string | null>(null);
 
-  private containerRef = viewChild<ElementRef<HTMLDivElement>>('container');
+  private readonly containerRef = viewChild.required<ElementRef<HTMLDivElement>>('container');
 
-  private svgGroup: d3.Selection<SVGGElement, unknown, null, undefined> | null = null;
-  private colors = d3.schemeCategory10.concat(d3.schemePaired);
-  private resizeObserver: ResizeObserver | null = null;
-  private renderFrame: number | null = null;
-  private renderedSize: { width: number; height: number } | null = null;
-  private renderedAuthors: string[] = [];
-  private renderedChords: d3.Chords | null = null;
+  private readonly colors = d3.schemeCategory10.concat(d3.schemePaired);
+  private readonly resizeObserver = new ResizeObserver(() => this.scheduleDraw());
+  private drawFrame: number | null = null;
+  private drawn: DrawnDiagram | null = null;
   private hoveredRibbon: d3.Chord | null = null;
 
   constructor() {
     effect(() => {
-      const hovered = this.hoveredAuthor();
-      const selected = this.selectedAuthor();
-
-      if (!this.renderedChords) return;
-
-      if (hovered) {
-        if (
-          (this.hoveredRibbon &&
-            this.hoveredRibbon.source.index === this.renderedAuthors.indexOf(hovered)) ||
-          this.hoveredRibbon?.target.index === this.renderedAuthors.indexOf(hovered)
-        ) {
-          this.highlightRibbon(this.hoveredRibbon);
-        } else {
-          this.highlightAuthor(hovered);
-        }
-        return;
-      }
-
-      if (selected) {
-        this.highlightAuthor(selected);
-      } else {
-        this.resetHighlight();
-      }
+      this.data();
+      this.scheduleDraw();
     });
 
-    afterNextRender(() => {
-      const container = this.containerRef()?.nativeElement;
-      if (container) {
-        this.resizeObserver = new ResizeObserver(() => {
-          this.scheduleRender();
-        });
-        this.resizeObserver.observe(container);
-      }
+    // Hovered and selected authors also come from outside, e.g. from the parent's tables.
+    effect(() => this.applyHighlight());
 
-      this.scheduleRender();
-    });
+    afterNextRender(() => this.resizeObserver.observe(this.containerRef().nativeElement));
   }
 
   ngOnDestroy(): void {
-    this.resizeObserver?.disconnect();
-    if (this.renderFrame !== null) {
-      cancelAnimationFrame(this.renderFrame);
-    }
-    const el = this.containerRef()?.nativeElement;
-    if (el) {
-      d3.select(el).selectAll('*').remove();
+    this.resizeObserver.disconnect();
+    if (this.drawFrame !== null) {
+      cancelAnimationFrame(this.drawFrame);
     }
   }
 
-  private createChordDiagram(): void {
-    const authorData = this.data();
-    const container = this.containerRef()?.nativeElement;
-    if (!container || !authorData || authorData.length === 0) return;
+  // Drawing waits for a frame, so the container has its final size and several changes in one
+  // frame draw once.
+  private scheduleDraw(): void {
+    if (this.drawFrame !== null) return;
 
-    const size = this.getContainerSize(container);
-    if (!size) return;
-    if (this.renderedSize?.width === size.width && this.renderedSize.height === size.height) {
+    this.drawFrame = requestAnimationFrame(() => {
+      this.drawFrame = null;
+      this.draw();
+    });
+  }
+
+  private draw(): void {
+    const container = this.containerRef().nativeElement;
+    const data = this.data() ?? [];
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    if (data.length === 0 || width === 0 || height === 0) {
+      this.clear(container);
       return;
     }
 
-    const { width, height } = size;
-    this.renderedSize = size;
-    d3.select(container).selectAll('*').remove();
+    const drawn = this.drawn;
+    if (drawn?.data === data && drawn.width === width && drawn.height === height) return;
+
+    this.clear(container);
+
     const minDimension = Math.min(width, height);
     const outerRadius = minDimension * DIAGRAM_SIZE;
     const innerRadius = outerRadius * ARC_THICKNESS;
 
-    const { authors, matrix } = this.buildAdjacencyMatrix(authorData);
-    const chords = this.computeChords(matrix, this.getArcGapSize());
-    this.renderedAuthors = authors;
-    this.renderedChords = chords;
+    const { authors, matrix } = this.buildAdjacencyMatrix(data);
+    const chords = this.computeChords(matrix, this.getArcGapSize(authors.length));
+    const svg = this.createSvgRoot(container, width, height);
+    this.drawn = { svg, data, width, height, authors, chords };
 
-    this.svgGroup = this.createSvgRoot(container, width, height);
-
-    const arcGroups = this.renderArcGroups(this.svgGroup, chords.groups);
+    const arcGroups = this.renderArcGroups(svg, chords.groups);
     this.renderArcs(arcGroups, innerRadius, outerRadius, authors);
     this.renderLabels(arcGroups, outerRadius, minDimension, authors);
-    this.renderRibbons(this.svgGroup, chords, innerRadius, authors);
+    this.renderRibbons(svg, chords, innerRadius, authors);
+
+    this.applyHighlight();
   }
 
-  private scheduleRender(): void {
-    if (this.renderFrame !== null) return;
-
-    this.renderFrame = requestAnimationFrame(() => {
-      this.renderFrame = null;
-      this.createChordDiagram();
-    });
-  }
-
-  private getContainerSize(container: HTMLDivElement): { width: number; height: number } | null {
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-
-    return width > 0 && height > 0 ? { width, height } : null;
+  private clear(container: HTMLDivElement): void {
+    d3.select(container).selectAll('*').remove();
+    this.drawn = null;
+    this.hoveredRibbon = null;
   }
 
   private buildAdjacencyMatrix(authorData: AuthorCoupling[]): {
@@ -170,11 +150,9 @@ export class ChordDiagramComponent implements OnDestroy {
     return { authors, matrix };
   }
 
-  private getArcGapSize(): number {
-    const authorData = this.data();
-    if (!authorData || authorData.length === 0) return 0.05;
-    const n = authorData.length;
-    return 2 * Math.exp(-n / 4);
+  /** The more authors, the smaller the gaps between their arcs. */
+  private getArcGapSize(authorsCount: number): number {
+    return 2 * Math.exp(-authorsCount / 4);
   }
 
   private computeChords(matrix: number[][], arcGapSize: number): d3.Chords {
@@ -182,11 +160,7 @@ export class ChordDiagramComponent implements OnDestroy {
     return chord(matrix);
   }
 
-  private createSvgRoot(
-    container: HTMLDivElement,
-    width: number,
-    height: number,
-  ): d3.Selection<SVGGElement, unknown, null, undefined> {
+  private createSvgRoot(container: HTMLDivElement, width: number, height: number): SvgGroup {
     return d3
       .select(container)
       .append('svg')
@@ -197,7 +171,7 @@ export class ChordDiagramComponent implements OnDestroy {
   }
 
   private renderArcGroups(
-    svg: d3.Selection<SVGGElement, unknown, null, undefined>,
+    svg: SvgGroup,
     chordGroups: d3.ChordGroup[],
   ): d3.Selection<SVGGElement, ChordGroupWithAngle, SVGGElement, unknown> {
     return svg
@@ -218,6 +192,7 @@ export class ChordDiagramComponent implements OnDestroy {
 
     groups
       .append('path')
+      .attr('class', 'arc')
       .style('fill', (d) => this.colors[d.index % this.colors.length])
       .style('stroke', (d) =>
         d3
@@ -227,19 +202,13 @@ export class ChordDiagramComponent implements OnDestroy {
       )
       .attr('d', arc)
       .style('cursor', 'pointer')
-      .on('mouseover', (_event, d) => {
-        this.hoveredRibbon = null;
-        this.hoveredAuthor.set(authors[d.index]);
-      })
-      .on('mouseout', () => {
-        this.hoveredRibbon = null;
-        this.hoveredAuthor.set(null);
-      })
+      .on('mouseover', (_event, d) => this.hover(authors[d.index], null))
+      .on('mouseout', () => this.hover(null, null))
       .on('click', (_event, d) => this.toggleSelectedAuthor(authors[d.index]));
   }
 
   private renderRibbons(
-    svg: d3.Selection<SVGGElement, unknown, null, undefined>,
+    svg: SvgGroup,
     chords: d3.Chords,
     innerRadius: number,
     authors: string[],
@@ -264,14 +233,8 @@ export class ChordDiagramComponent implements OnDestroy {
       )
       .style('opacity', RIBBON_TRANSPARENCY_NORMAL)
       .style('cursor', 'pointer')
-      .on('mouseover', (_event, d) => {
-        this.hoveredRibbon = d;
-        this.hoveredAuthor.set(authors[d.source.index]);
-      })
-      .on('mouseout', () => {
-        this.hoveredRibbon = null;
-        this.hoveredAuthor.set(null);
-      })
+      .on('mouseover', (_event, d) => this.hover(authors[d.source.index], d))
+      .on('mouseout', () => this.hover(null, null))
       .on('click', (_event, d) => this.toggleSelectedAuthor(authors[d.source.index]))
       .append('title')
       .text((d) => `${authors[d.source.index]} → ${authors[d.target.index]}: ${d.source.value}`);
@@ -287,6 +250,7 @@ export class ChordDiagramComponent implements OnDestroy {
 
     groups
       .append('text')
+      .attr('class', 'label')
       .each((d) => {
         d.angle = (d.startAngle + d.endAngle) / 2;
       })
@@ -310,83 +274,86 @@ export class ChordDiagramComponent implements OnDestroy {
       .style('text-shadow', '0 0 4px rgba(0,0,0,0.8), 0 0 8px rgba(0,0,0,0.6)');
   }
 
-  private highlightAuthor(author: string): void {
-    if (!this.renderedChords) return;
+  private hover(author: string | null, ribbon: d3.Chord | null): void {
+    this.hoveredRibbon = ribbon;
+    this.hoveredAuthor.set(author);
+    // Moving between a ribbon and an arc of the same author does not change hoveredAuthor.
+    this.applyHighlight();
+  }
 
-    const index = this.renderedAuthors.indexOf(author);
+  /** The hovered author wins over the selected one. A hovered ribbon highlights only itself. */
+  private applyHighlight(): void {
+    const hovered = this.hoveredAuthor();
+    const author = hovered ?? this.selectedAuthor();
+    const drawn = this.drawn;
+    if (!drawn) return;
+
+    const index = author === null ? -1 : drawn.authors.indexOf(author);
+    const ribbon = this.hoveredRibbon;
+
     if (index === -1) {
-      this.resetHighlight();
-      return;
+      this.setOpacities(
+        drawn,
+        () => true,
+        () => RIBBON_TRANSPARENCY_NORMAL,
+      );
+    } else if (
+      hovered &&
+      ribbon &&
+      (ribbon.source.index === index || ribbon.target.index === index)
+    ) {
+      this.highlightRibbon(drawn, ribbon);
+    } else {
+      this.highlightAuthor(drawn, index);
+    }
+  }
+
+  private highlightAuthor(drawn: DrawnDiagram, index: number): void {
+    const isOwn = (c: d3.Chord) => c.source.index === index || c.target.index === index;
+    const connected = new Set<number>([index]);
+    for (const c of drawn.chords.filter(isOwn)) {
+      connected.add(c.source.index);
+      connected.add(c.target.index);
     }
 
-    const group = this.renderedChords.groups.find((item) => item.index === index);
-    if (group) this.highlightConnected(group, this.renderedChords);
+    this.setOpacities(
+      drawn,
+      (i) => connected.has(i),
+      (c) => (isOwn(c) ? RIBBON_TRANSPARENCY_HIGHLIGHT : RIBBON_TRANSPARENCY_DISABLED),
+    );
   }
 
-  private highlightConnected(group: d3.ChordGroup, chords: d3.Chords): void {
-    if (!this.svgGroup) return;
-
-    const connectedIndices = new Set<number>([group.index]);
-    chords.forEach((c) => {
-      if (c.source.index === group.index) connectedIndices.add(c.target.index);
-      if (c.target.index === group.index) connectedIndices.add(c.source.index);
-    });
-
-    this.svgGroup
-      .selectAll<SVGPathElement, ChordGroupWithAngle>('g > path')
-      .style('opacity', (d) =>
-        connectedIndices.has(d.index) ? ARC_TRANSPARENCY_NORMAL : ARC_TRANSPARENCY_DISABLED,
-      );
-
-    this.svgGroup
-      .selectAll<SVGTextElement, ChordGroupWithAngle>('g > text')
-      .style('opacity', (d) =>
-        connectedIndices.has(d.index) ? LABEL_TRANSPARENCY_NORMAL : LABEL_TRANSPARENCY_DISABLED,
-      );
-
-    this.svgGroup
-      .selectAll<SVGPathElement, d3.Chord>('.chord')
-      .style('opacity', (c) =>
-        c.source.index === group.index || c.target.index === group.index
-          ? RIBBON_TRANSPARENCY_HIGHLIGHT
-          : RIBBON_TRANSPARENCY_DISABLED,
-      );
-  }
-
-  private highlightRibbon(chord: d3.Chord): void {
-    if (!this.svgGroup) return;
-
-    const { source, target } = chord;
-    const endpointIndices = new Set<number>([source.index, target.index]);
+  private highlightRibbon(drawn: DrawnDiagram, ribbon: d3.Chord): void {
+    const { source, target } = ribbon;
     const isSameRibbon = (c: d3.Chord) =>
       (c.source.index === source.index && c.target.index === target.index) ||
       (c.source.index === target.index && c.target.index === source.index);
 
-    this.svgGroup
-      .selectAll<SVGPathElement, ChordGroupWithAngle>('g > path')
-      .style('opacity', (d) =>
-        endpointIndices.has(d.index) ? ARC_TRANSPARENCY_NORMAL : ARC_TRANSPARENCY_DISABLED,
-      );
-
-    this.svgGroup
-      .selectAll<SVGTextElement, ChordGroupWithAngle>('g > text')
-      .style('opacity', (d) =>
-        endpointIndices.has(d.index) ? LABEL_TRANSPARENCY_NORMAL : LABEL_TRANSPARENCY_DISABLED,
-      );
-
-    this.svgGroup
-      .selectAll<SVGPathElement, d3.Chord>('.chord')
-      .style('opacity', (c) =>
-        isSameRibbon(c) ? RIBBON_TRANSPARENCY_HIGHLIGHT : RIBBON_TRANSPARENCY_DISABLED,
-      );
+    this.setOpacities(
+      drawn,
+      (i) => i === source.index || i === target.index,
+      (c) => (isSameRibbon(c) ? RIBBON_TRANSPARENCY_HIGHLIGHT : RIBBON_TRANSPARENCY_DISABLED),
+    );
   }
 
-  private resetHighlight(): void {
-    if (!this.svgGroup) return;
+  private setOpacities(
+    drawn: DrawnDiagram,
+    isAuthorActive: (index: number) => boolean,
+    ribbonOpacity: (chord: d3.Chord) => number,
+  ): void {
+    drawn.svg
+      .selectAll<SVGPathElement, ChordGroupWithAngle>('.arc')
+      .style('opacity', (d) =>
+        isAuthorActive(d.index) ? ARC_TRANSPARENCY_NORMAL : ARC_TRANSPARENCY_DISABLED,
+      );
 
-    this.svgGroup.selectAll('g > path').style('opacity', ARC_TRANSPARENCY_NORMAL);
-    this.svgGroup.selectAll('g > text').style('opacity', LABEL_TRANSPARENCY_NORMAL);
-    this.svgGroup.selectAll('.chord').style('opacity', RIBBON_TRANSPARENCY_NORMAL);
+    drawn.svg
+      .selectAll<SVGTextElement, ChordGroupWithAngle>('.label')
+      .style('opacity', (d) =>
+        isAuthorActive(d.index) ? LABEL_TRANSPARENCY_NORMAL : LABEL_TRANSPARENCY_DISABLED,
+      );
+
+    drawn.svg.selectAll<SVGPathElement, d3.Chord>('.chord').style('opacity', ribbonOpacity);
   }
 
   private toggleSelectedAuthor(author: string): void {
