@@ -167,13 +167,13 @@
             legendLabelKey: 'analysisResults.charts.authors.unique.legend',
             tooltipLabelKey: 'analysisResults.charts.authors.unique.tooltip',
             color: '#9b5cff',
-            points: uniqueAuthorsSeries(),
+            points: trends().uniqueAuthors,
           },
           {
             legendLabelKey: 'analysisResults.charts.authors.active.legend',
             tooltipLabelKey: 'analysisResults.charts.authors.active.tooltip',
             color: '#ff4fd8',
-            points: activeAuthorsSeries(),
+            points: trends().activeAuthors,
           },
         ]"
       >
@@ -197,7 +197,7 @@
             legendLabelKey: 'analysisResults.charts.commits.commits.legend',
             tooltipLabelKey: 'analysisResults.charts.commits.commits.tooltip',
             color: '#2563eb',
-            points: commitSeries(),
+            points: trends().commits,
           },
         ]"
       >
@@ -221,13 +221,13 @@
             legendLabelKey: 'analysisResults.charts.changeDynamics.total.legend',
             tooltipLabelKey: 'analysisResults.charts.changeDynamics.total.tooltip',
             color: '#f3f4f6',
-            points: totalLinesSeries(),
+            points: trends().totalLines,
           },
           {
             legendLabelKey: 'analysisResults.charts.changeDynamics.changed.legend',
             tooltipLabelKey: 'analysisResults.charts.changeDynamics.changed.tooltip',
             color: '#f59e0b',
-            points: linesChangedSeries(),
+            points: trends().linesChanged,
           },
         ]"
       >
@@ -250,13 +250,13 @@
             legendLabelKey: 'analysisResults.charts.codeChurn.added.legend',
             tooltipLabelKey: 'analysisResults.charts.codeChurn.added.tooltip',
             color: '#16b866',
-            points: linesAddedSeries(),
+            points: trends().linesAdded,
           },
           {
             legendLabelKey: 'analysisResults.charts.codeChurn.deleted.legend',
             tooltipLabelKey: 'analysisResults.charts.codeChurn.deleted.tooltip',
             color: '#e63946',
-            points: linesDeletedSeries(),
+            points: trends().linesDeleted,
           },
         ]"
       >

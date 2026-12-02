@@ -12,6 +12,7 @@ import { BarChartSectionComponent } from '../../../ui/data-sections/bar-chart-se
 import { TableSectionComponent } from '../../../ui/data-sections/table-section/table-section.component';
 import type { ChartDataPoint } from '../../../utils/aggregation/aggregation.utils';
 import type { TableRows } from '../../../ui/data-sections/table-section/table-section.component';
+import type { RepositoryTrends } from '../../../models/repository-summary.model';
 
 @Component({
   selector: 'app-repository-details',
@@ -39,92 +40,51 @@ export class RepositoryDetailsComponent {
     () => this.id(),
   );
 
-  commitSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: e.commits,
-      })) ?? [],
-  );
+  /** Only the page content reads this, and the page shows it once the summary is loaded. */
+  private readonly summary = computed(() => this.resource.value()!);
 
-  uniqueAuthorsSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: e.uniqueAuthors,
-      })) ?? [],
-  );
+  readonly trends = computed(() => {
+    const trends = this.summary().trends;
+    const series = (value: (day: RepositoryTrends) => number): ChartDataPoint[] =>
+      trends.map((day) => ({ date: day.date, value: value(day) }));
 
-  activeAuthorsSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: e.activeAuthors,
-      })) ?? [],
-  );
-
-  linesChangedSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: e.linesAdded + e.linesDeleted,
-      })) ?? [],
-  );
-
-  totalLinesSeries = computed<ChartDataPoint[]>(() => {
+    // The total grows day by day by the lines added minus the lines deleted.
     let totalLines = 0;
+    const total = [...trends]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((day) => ({
+        date: day.date,
+        value: (totalLines += day.linesAdded - day.linesDeleted),
+      }));
 
-    return (
-      this.resource
-        .value()
-        ?.trends.slice()
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .map((e) => {
-          totalLines += e.linesAdded - e.linesDeleted;
-
-          return {
-            date: e.date,
-            value: totalLines,
-          };
-        }) ?? []
-    );
+    return {
+      commits: series((day) => day.commits),
+      uniqueAuthors: series((day) => day.uniqueAuthors),
+      activeAuthors: series((day) => day.activeAuthors),
+      totalLines: total,
+      linesChanged: series((day) => day.linesAdded + day.linesDeleted),
+      linesAdded: series((day) => day.linesAdded),
+      linesDeleted: series((day) => -day.linesDeleted),
+    };
   });
 
-  linesAddedSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: e.linesAdded,
-      })) ?? [],
+  readonly fileTypesRows = computed<TableRows[]>(() =>
+    this.summary().details.statistics.fileTypeStatistics.map((type) => [
+      { value: type.fileType, valueType: 'text' },
+      { value: type.files, valueType: 'number' },
+      { value: type.codeLines, valueType: 'number' },
+      { value: type.blankLines, valueType: 'number' },
+      { value: type.commentLines, valueType: 'number' },
+    ]),
   );
 
-  linesDeletedSeries = computed<ChartDataPoint[]>(
-    () =>
-      this.resource.value()?.trends.map((e) => ({
-        date: e.date,
-        value: -e.linesDeleted,
-      })) ?? [],
-  );
-
-  fileTypesRows = computed<TableRows[]>(
-    () =>
-      this.resource.value()?.details?.statistics?.fileTypeStatistics.map((e) => [
-        { value: e.fileType, valueType: 'text' },
-        { value: e.files, valueType: 'number' },
-        { value: e.codeLines, valueType: 'number' },
-        { value: e.blankLines, valueType: 'number' },
-        { value: e.commentLines, valueType: 'number' },
-      ]) ?? [],
-  );
-
-  authorsRows = computed<TableRows[]>(
-    () =>
-      this.resource.value()?.authors.map((e) => [
-        { value: e.name, valueType: 'text' },
-        { value: e.commits, valueType: 'number' },
-        { value: e.filesAsLeadAuthor, valueType: 'number' },
-        { value: e.linesAdded, valueType: 'number' },
-        { value: e.linesDeleted, valueType: 'number' },
-      ]) ?? [],
+  readonly authorsRows = computed<TableRows[]>(() =>
+    this.summary().authors.map((author) => [
+      { value: author.name, valueType: 'text' },
+      { value: author.commits, valueType: 'number' },
+      { value: author.filesAsLeadAuthor, valueType: 'number' },
+      { value: author.linesAdded, valueType: 'number' },
+      { value: author.linesDeleted, valueType: 'number' },
+    ]),
   );
 }

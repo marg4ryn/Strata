@@ -40,15 +40,13 @@ export class AnalysisResultsShellComponent {
 
   repoName = computed(() => {
     if (!this.resource.hasValue()) return '';
-    const info = this.resource.value()?.details?.info;
-    if (!info) return '';
+    const info = this.resource.value().details.info;
     return `${info.repositoryOwner}/${info.repositoryName}`;
   });
 
   dateRange = computed<DateRange | null>(() => {
     if (!this.resource.hasValue()) return null;
-    const info = this.resource.value()?.details?.info;
-    if (!info) return null;
+    const info = this.resource.value().details.info;
     return {
       startDate: info.analysisRangeStartDate,
       endDate: info.analysisRangeEndDate,

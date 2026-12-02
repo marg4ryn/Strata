@@ -95,7 +95,8 @@ export class DeveloperRelationshipsComponent {
     () => this.id(),
   );
 
-  authors = computed(() => this.resource.value() ?? []);
+  /** Only the page content reads this, and the page shows it once the relationships are loaded. */
+  authors = computed(() => this.resource.value()!);
 
   authorRows = computed<TableRows[]>(() =>
     this.authors().map((author) => [
