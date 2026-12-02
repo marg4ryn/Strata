@@ -3,28 +3,20 @@
   align-items: center;
   justify-content: center;
   width: 3rem;
+  min-width: 0;
   height: 3rem;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
+  padding: 0;
   border-radius: 50%;
-  cursor: pointer;
-  transition: border-color 0.3s ease;
 
-  &:hover {
-    border-color: var(--accent-primary);
-  }
-
-  &:focus-visible {
-    border-color: var(--accent-primary);
-    outline: none;
+  // It floats over the city, so it needs a surface at rest. Hover and focus come from
+  // btn--secondary (ADR 0016).
+  &:not(:hover, :focus-visible, :active) {
+    background-color: var(--bg-primary);
   }
 
   &__icon {
-    width: 2rem;
-    height: 2rem;
-    fill: white;
-    stroke: var(--bg-primary);
-    stroke-width: 1;
-    stroke-linejoin: round;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
   }
 }
