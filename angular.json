@@ -128,10 +128,6 @@
               "app/features/analysis-results/code-city/ui/code-city-template/code-city-template.directive.spec.ts",
               "app/features/analysis-results/code-city/ui/code-city/code-city.component.spec.ts",
               "app/features/analysis-results/code-city/ui/pause-play-button/pause-play-button.component.spec.ts",
-              "app/features/analysis-results/code-city/ui/scene/camera/camera.utils.spec.ts",
-              "app/features/analysis-results/code-city/ui/scene/city/city.renderer.spec.ts",
-              "app/features/analysis-results/code-city/ui/scene/highlight/highlight.utils.spec.ts",
-              "app/features/analysis-results/code-city/ui/scene/scene-setup/scene-setup.utils.spec.ts",
               "app/features/analysis-results/code-city/ui/search-bar/search-bar.component.spec.ts"
             ]
           }

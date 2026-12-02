@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 
+import { GeometryBuilder } from '../geometry/geometry.builder';
+import { processNode } from '../layout/layout.utils';
+import type { InstanceMap } from '../scene.model';
+import { file, folder } from '../scene-testing/scene-testing.utils';
 import {
   applyColorData,
   applyInteractionColor,
@@ -7,106 +11,98 @@ import {
   getColorDataForPath,
   restoreOriginalColor,
 } from './highlight.utils';
-import { COLORS } from '../scene.config';
-import type { InstanceData } from '../scene.model';
 
-function createBuildingData(path: string, instanceIndex = 0): InstanceData {
-  const mesh = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshBasicMaterial({ vertexColors: true }),
-    2,
-  );
+const RED = 0xff0000;
+const MAGENTA = 0xff00ff;
+const CITY = folder('src', file('src/a.ts'), file('src/b.ts'));
 
-  return {
-    node: {
-      name: path.split('/').pop() ?? path,
-      path,
-      type: 'file',
-    },
-    width: 1,
-    depth: 1,
-    type: 'building',
-    instanceIndex,
-    mesh,
-  };
-}
+/** Colors are compared in three's linear space, where white and red have exact components. */
+const WHITE_RGB = [1, 1, 1];
+const RED_RGB = [1, 0, 0];
 
-function getMeshColor(instanceData: InstanceData): THREE.Color {
-  const color = new THREE.Color();
-  instanceData.mesh.getColorAt(instanceData.instanceIndex, color);
-  return color;
-}
+describe('highlight', () => {
+  let instanceMap: InstanceMap;
 
-it('stores color metadata for a path and applies the expected gradient', () => {
-  const path = '/src/app/example.service.ts';
-  const instanceMap = new Map<string, InstanceData>([[path, createBuildingData(path)]]);
-  const colorData = [{ path, color: 0xff0000, intensity: 0.25 }];
+  beforeEach(() => {
+    instanceMap = new Map();
+    new GeometryBuilder().build(CITY, processNode(CITY), instanceMap);
+  });
 
-  applyColorData(colorData, instanceMap);
+  afterEach(() => {
+    // The colors of the city are module state, so forget them between tests.
+    clearColorData(new Map());
+  });
 
-  expect(getColorDataForPath(path)).toEqual({ color: 0xff0000, intensity: 0.25 });
+  function instance(path: string) {
+    return [...instanceMap.values()].find((data) => data.node.path === path)!;
+  }
 
-  const result = getMeshColor(instanceMap.get(path)!);
-  const expected = new THREE.Color().lerpColors(
-    new THREE.Color(COLORS.building),
-    new THREE.Color(colorData[0].color),
-    0.75,
-  );
+  function colorOf(path: string): number[] {
+    const data = instance(path);
+    const color = new THREE.Color();
+    data.mesh.getColorAt(data.instanceIndex, color);
+    return color.toArray().map((component) => Number(component.toFixed(6)));
+  }
 
-  expect(result.r).toBeCloseTo(expected.r);
-  expect(result.g).toBeCloseTo(expected.g);
-  expect(result.b).toBeCloseTo(expected.b);
-});
+  describe('applyColorData', () => {
+    it.each([
+      { intensity: 0, rgb: WHITE_RGB },
+      { intensity: 0.25, rgb: [1, 0.5, 0.5] },
+      { intensity: 0.5, rgb: RED_RGB },
+      { intensity: 1, rgb: RED_RGB },
+      { intensity: -1, rgb: WHITE_RGB },
+    ])('tints a building toward its color by twice its intensity ($intensity)', (data) => {
+      applyColorData([{ path: 'src/a.ts', color: RED, intensity: data.intensity }], instanceMap);
 
-it('clears all stored path colors and restores the base building color', () => {
-  const path = '/src/app/feature.ts';
-  const instanceMap = new Map<string, InstanceData>([[path, createBuildingData(path)]]);
+      expect(colorOf('src/a.ts')).toEqual(data.rgb);
+    });
 
-  applyColorData([{ path, color: 0x00ff00, intensity: 0.5 }], instanceMap);
-  clearColorData(instanceMap);
+    it('leaves buildings without data and platforms as they are', () => {
+      applyColorData([{ path: 'src/a.ts', color: RED, intensity: 1 }], instanceMap);
 
-  expect(getColorDataForPath(path)).toBeUndefined();
+      expect(colorOf('src/b.ts')).toEqual(WHITE_RGB);
+      expect(colorOf('src')).toEqual(WHITE_RGB);
+    });
 
-  const baseColor = getMeshColor(instanceMap.get(path)!);
-  expect(baseColor.r).toBe(1);
-  expect(baseColor.g).toBe(1);
-  expect(baseColor.b).toBe(1);
-});
+    it('remembers the color data of each path', () => {
+      applyColorData([{ path: 'src/a.ts', color: RED, intensity: 0.3 }], instanceMap);
 
-it('applies a temporary interaction color and then restores the original path color', () => {
-  const path = '/src/app/selected-file.ts';
-  const instanceMap = new Map<string, InstanceData>([[path, createBuildingData(path)]]);
+      expect(getColorDataForPath('src/a.ts')).toEqual({ color: RED, intensity: 0.3 });
+      expect(getColorDataForPath('src/b.ts')).toBeUndefined();
+    });
+  });
 
-  applyColorData([{ path, color: 0x00ff00, intensity: 0.5 }], instanceMap);
-  applyInteractionColor(instanceMap.get(path)!, 0xff00ff);
+  describe('clearColorData', () => {
+    it('turns every building white again and forgets the color data', () => {
+      applyColorData(
+        ['src/a.ts', 'src/b.ts'].map((path) => ({ path, color: RED, intensity: 1 })),
+        instanceMap,
+      );
 
-  const interactionColor = getMeshColor(instanceMap.get(path)!);
-  expect(interactionColor.r).toBeCloseTo(1);
-  expect(interactionColor.g).toBeCloseTo(0);
-  expect(interactionColor.b).toBeCloseTo(1);
+      clearColorData(instanceMap);
 
-  restoreOriginalColor(instanceMap.get(path)!);
+      expect([colorOf('src/a.ts'), colorOf('src/b.ts')]).toEqual([WHITE_RGB, WHITE_RGB]);
+      expect(getColorDataForPath('src/a.ts')).toBeUndefined();
+    });
+  });
 
-  const restoredColor = getMeshColor(instanceMap.get(path)!);
-  expect(restoredColor.r).toBeCloseTo(0);
-  expect(restoredColor.g).toBeCloseTo(1);
-  expect(restoredColor.b).toBeCloseTo(0);
-});
+  describe('hover and selection colors', () => {
+    it('shows an interaction color, then restores the color of the data', () => {
+      applyColorData([{ path: 'src/a.ts', color: RED, intensity: 1 }], instanceMap);
 
-it('skips building updates when a path has no matching color data', () => {
-  const path = '/src/app/missing-color.ts';
-  const otherPath = '/src/app/other.ts';
-  const instanceMap = new Map<string, InstanceData>([
-    [path, createBuildingData(path)],
-    [otherPath, createBuildingData(otherPath, 1)],
-  ]);
+      applyInteractionColor(instance('src/a.ts'), MAGENTA);
+      expect(colorOf('src/a.ts')).toEqual([1, 0, 1]);
 
-  applyColorData([{ path: otherPath, color: 0x0000ff, intensity: 0.5 }], instanceMap);
+      restoreOriginalColor(instance('src/a.ts'));
+      expect(colorOf('src/a.ts')).toEqual(RED_RGB);
+    });
 
-  expect(getColorDataForPath(path)).toBeUndefined();
+    it('restores white for a building without data', () => {
+      applyInteractionColor(instance('src/b.ts'), MAGENTA);
 
-  const missingColor = getMeshColor(instanceMap.get(path)!);
-  expect(missingColor.r).toBe(1);
-  expect(missingColor.g).toBe(1);
-  expect(missingColor.b).toBe(1);
+      restoreOriginalColor(instance('src/b.ts'));
+
+      expect(colorOf('src/b.ts')).toEqual(WHITE_RGB);
+    });
+  });
 });

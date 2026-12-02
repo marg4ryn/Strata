@@ -147,6 +147,22 @@ describe('processNode', () => {
       assertValidLayout(result);
     });
 
+    it('fills a row exactly with buildings that together are as wide as the one above', () => {
+      // With its margin, each small building takes half of the big one's place:
+      // (0.1 + 0.8875) * 12 + 1.5 = ((0.1 + 2) * 12 + 1.5) / 2
+      const result = processNode(dir(file(2), file(0.8875), file(0.8875)), {
+        rotateFolders: false,
+      });
+
+      const [big, left, right] = rectsOf(result);
+      expect(result.width).toBeCloseTo(big.maxX - big.minX + 2 * MARGIN);
+      expect(left.minZ).toBeCloseTo(right.minZ);
+      expect(left.minZ).toBeGreaterThan(big.maxZ);
+      expect(left.minX).toBeCloseTo(big.minX);
+      expect(right.maxX).toBeCloseTo(big.maxX);
+      assertValidLayout(result);
+    });
+
     it('handles a varied set of child sizes', () => {
       const sizes = [
         [1, 12],
@@ -183,6 +199,16 @@ describe('processNode', () => {
 
       expect(used / (result.width * result.depth)).toBeGreaterThan(0.7);
       expect(Math.max(result.width / result.depth, result.depth / result.width)).toBeLessThan(1.5);
+    });
+
+    it('tries wider platforms when a narrow one would line the buildings up in a column', () => {
+      const result = processNode(dir(...Array.from({ length: 5 }, () => file(1))), {
+        rotateFolders: false,
+      });
+
+      const columns = new Set(result.positions.map((position) => position.centerX.toFixed(3)));
+      expect(columns.size).toBe(2);
+      expect(result.depth / result.width).toBeLessThan(1.5);
     });
 
     it('falls back to a layout when child dimensions are not finite', () => {
