@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { TranslocoService } from '@jsverse/transloco';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { MetaBarComponent } from './meta-bar.component';
@@ -8,42 +8,32 @@ import { MetaBarComponent } from './meta-bar.component';
 describe('MetaBarComponent', () => {
   let fixture: ComponentFixture<MetaBarComponent>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [MetaBarComponent, getTranslocoModule()],
-    }).compileComponents();
-
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
     fixture = TestBed.createComponent(MetaBarComponent);
-    await fixture.whenStable();
+    fixture.componentRef.setInput('repoName', 'owner/repo');
   });
 
-  it('always displays repo name span', () => {
-    const repoNameSpan = fixture.debugElement.query(By.css('.analysis-meta-bar__repo-name'));
-    expect(repoNameSpan).toBeTruthy();
-  });
-
-  it('displays repo name when provided', () => {
-    fixture.componentRef.setInput('repoName', 'project');
+  function shown(): string {
     fixture.detectChanges();
-    const repoNameSpan = fixture.debugElement.query(By.css('.analysis-meta-bar__repo-name'));
-    expect(repoNameSpan.nativeElement.textContent).toContain('project');
+    return (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ').trim();
+  }
+
+  it('shows the repository name', () => {
+    expect(shown()).toBe('owner/repo');
   });
 
-  it('does not render date range when not provided', () => {
-    const dateRangeSpan = fixture.debugElement.query(By.css('.analysis-meta-bar__date-range'));
-    expect(dateRangeSpan).toBeFalsy();
+  it('shows the analysed date range after the repository name', () => {
+    fixture.componentRef.setInput('dateRange', { startDate: '2026-01-01', endDate: '2026-01-31' });
+
+    expect(shown()).toBe('owner/repo, 1/1/26 – 1/31/26');
   });
 
-  it('renders date range when provided', () => {
-    const dateRange = { startDate: '2026-01-01', endDate: '2026-01-31' };
-    fixture.componentRef.setInput('dateRange', dateRange);
-    fixture.detectChanges();
+  it('shows the dates in the active language', () => {
+    fixture.componentRef.setInput('dateRange', { startDate: '2026-01-01', endDate: '2026-01-31' });
 
-    const dateRangeSpan = fixture.debugElement.query(By.css('.analysis-meta-bar__date-range'));
-    const expectedStart = new Date(2026, 0, 1).toLocaleString('en', { dateStyle: 'short' });
-    const expectedEnd = new Date(2026, 0, 31).toLocaleString('en', { dateStyle: 'short' });
+    TestBed.inject(TranslocoService).setActiveLang('pl');
 
-    expect(dateRangeSpan.nativeElement.textContent).toContain(expectedStart);
-    expect(dateRangeSpan.nativeElement.textContent).toContain(expectedEnd);
+    expect(shown()).toBe('owner/repo, 1.01.2026 – 31.01.2026');
   });
 });
