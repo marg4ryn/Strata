@@ -29,9 +29,12 @@ export function aggregatePoints(
 
   for (const point of points) {
     const key = getBucketKey(point.date, period, biweekAnchor);
-    const prev = buckets.get(key) ?? 0;
-    const value = mode === 'max' ? Math.max(prev, point.value) : prev + point.value;
-    buckets.set(key, value);
+    const prev = buckets.get(key);
+    if (prev === undefined) {
+      buckets.set(key, point.value);
+    } else {
+      buckets.set(key, mode === 'max' ? Math.max(prev, point.value) : prev + point.value);
+    }
   }
 
   return buckets;
@@ -74,10 +77,6 @@ function getBucketKey(
 
     case 'month':
       return date.slice(0, 7);
-
-    default:
-      period satisfies never;
-      return '';
   }
 }
 
