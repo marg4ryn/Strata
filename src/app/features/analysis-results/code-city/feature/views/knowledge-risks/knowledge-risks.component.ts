@@ -7,6 +7,7 @@ import { LocalizedNumberPipe } from '@app/shared/ui';
 import type { KnowledgeRisk } from '@app/features/analysis-results/models/file-details.model';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
+import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
@@ -37,7 +38,12 @@ const KNOWLEDGE_RISK_COLORS: Record<KnowledgeRisk, number> = {
 
 @Component({
   selector: 'app-knowledge-risks',
-  imports: [CodeCityTemplateDirective, LocalizedNumberPipe, TranslocoPipe],
+  imports: [
+    SidebarResourceComponent,
+    CodeCityTemplateDirective,
+    LocalizedNumberPipe,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './knowledge-risks.component.scss',
   templateUrl: './knowledge-risks.component.html',

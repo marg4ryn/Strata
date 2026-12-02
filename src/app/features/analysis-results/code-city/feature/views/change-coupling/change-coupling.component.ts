@@ -6,6 +6,7 @@ import { LocalizedNumberPipe } from '@app/shared/ui';
 import type { CoupledFile } from '../../../../models/change-coupling.model';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
+import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
@@ -51,7 +52,12 @@ function getIntensityColorForCommits(percentage: number): number {
 
 @Component({
   selector: 'app-change-coupling',
-  imports: [CodeCityTemplateDirective, LocalizedNumberPipe, TranslocoPipe],
+  imports: [
+    SidebarResourceComponent,
+    CodeCityTemplateDirective,
+    LocalizedNumberPipe,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './change-coupling.component.scss',
   templateUrl: './change-coupling.component.html',

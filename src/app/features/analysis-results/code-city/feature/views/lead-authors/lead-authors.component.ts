@@ -5,6 +5,7 @@ import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { LocalizedNumberPipe } from '@app/shared/ui';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
+import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
@@ -33,7 +34,12 @@ const toHex = (color: number): string => `#${color.toString(16).padStart(6, '0')
 
 @Component({
   selector: 'app-lead-authors',
-  imports: [CodeCityTemplateDirective, LocalizedNumberPipe, TranslocoPipe],
+  imports: [
+    SidebarResourceComponent,
+    CodeCityTemplateDirective,
+    LocalizedNumberPipe,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './lead-authors.component.scss',
   templateUrl: './lead-authors.component.html',

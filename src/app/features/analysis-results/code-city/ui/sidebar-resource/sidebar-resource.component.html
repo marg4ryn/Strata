@@ -1,0 +1,18 @@
+<div class="sidebar-resource" [attr.aria-busy]="data().isLoading()">
+  <!-- The loader stays for its minimum display time even when the data is already there. -->
+  @if (showLoading()) {
+    <div class="sidebar-resource__state" role="status">
+      <app-loading-spinner />
+      <span>{{ 'common.loading' | transloco }}...</span>
+    </div>
+  } @else if (data().error()) {
+    <div class="sidebar-resource__state sidebar-resource__state--error" role="alert">
+      <span>{{ 'analysisResults.resource.loadError' | transloco }}</span>
+      <button type="button" btn="secondary" (click)="data().reload()">
+        {{ 'analysisResults.resource.retry' | transloco }}
+      </button>
+    </div>
+  } @else if (data().hasValue()) {
+    <ng-content />
+  }
+</div>

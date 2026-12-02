@@ -5,6 +5,7 @@ import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { InfoTooltipComponent, LocalizedNumberPipe } from '@app/shared/ui';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
+import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
@@ -34,7 +35,13 @@ function toHex(color: number): string {
 
 @Component({
   selector: 'app-code-age',
-  imports: [CodeCityTemplateDirective, LocalizedNumberPipe, TranslocoPipe, InfoTooltipComponent],
+  imports: [
+    SidebarResourceComponent,
+    CodeCityTemplateDirective,
+    LocalizedNumberPipe,
+    TranslocoPipe,
+    InfoTooltipComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './code-age.component.scss',
   templateUrl: './code-age.component.html',

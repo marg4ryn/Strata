@@ -10,20 +10,22 @@
         [width]="300"
       />
     </div>
-    <ul class="code-age__list">
-      @for (item of codeAgeItems(); track item.name) {
-        <li class="code-age__item">
-          <span
-            class="code-age__color"
-            [style.background-color]="item.color"
-            aria-hidden="true"
-          ></span>
-          <span class="code-age__name">{{
-            'analysisResults.codeAge.' + item.name | transloco
-          }}</span>
-          <span class="code-age__value">{{ item.count | localizedNumber: '1.0-0' }}</span>
-        </li>
-      }
-    </ul>
+    <app-sidebar-resource [data]="resource">
+      <ul class="code-age__list">
+        @for (item of codeAgeItems(); track item.name) {
+          <li class="code-age__item">
+            <span
+              class="code-age__color"
+              [style.background-color]="item.color"
+              aria-hidden="true"
+            ></span>
+            <span class="code-age__name">{{
+              'analysisResults.codeAge.' + item.name | transloco
+            }}</span>
+            <span class="code-age__value">{{ item.count | localizedNumber: '1.0-0' }}</span>
+          </li>
+        }
+      </ul>
+    </app-sidebar-resource>
   </aside>
 </ng-template>

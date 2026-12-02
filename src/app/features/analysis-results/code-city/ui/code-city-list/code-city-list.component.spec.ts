@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import type { ResourceRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
@@ -12,6 +13,14 @@ const ITEMS: CodeCityListItem[] = [
   { path: 'src/app.ts', name: 'app.ts', value: 0.075, color: '#00ff00', colorIntensity: 0.1 },
 ];
 
+/** Data that has loaded; the loading and error states are tested with the sidebar resource. */
+const LOADED = {
+  isLoading: () => false,
+  error: () => undefined,
+  hasValue: () => true,
+  reload: () => false,
+} as unknown as ResourceRef<unknown>;
+
 /** Like a Code City page: the list shares the selection and the hover of the shell. */
 @Component({
   imports: [CodeCityListComponent],
@@ -21,6 +30,7 @@ const ITEMS: CodeCityListItem[] = [
     [infoKey]="infoKey()"
     [valueIsPercent]="valueIsPercent()"
     [items]="items()"
+    [data]="data"
   />`,
 })
 class PageComponent {
@@ -28,6 +38,7 @@ class PageComponent {
   readonly infoKey = signal<string | undefined>('analysisResults.hotspots.info');
   readonly valueIsPercent = signal(true);
   readonly items = signal<readonly CodeCityListItem[]>(ITEMS);
+  readonly data = LOADED;
 }
 
 describe('CodeCityListComponent', () => {

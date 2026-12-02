@@ -5,6 +5,7 @@ import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { LocalizedNumberPipe } from '@app/shared/ui';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
+import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
@@ -17,7 +18,12 @@ interface FileTypeItem {
 
 @Component({
   selector: 'app-file-types',
-  imports: [CodeCityTemplateDirective, LocalizedNumberPipe, TranslocoPipe],
+  imports: [
+    SidebarResourceComponent,
+    CodeCityTemplateDirective,
+    LocalizedNumberPipe,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './file-types.component.scss',
   templateUrl: './file-types.component.html',
