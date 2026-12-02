@@ -1,8 +1,8 @@
-import { TestBed } from '@angular/core/testing';
-import type { ComponentFixture } from '@angular/core/testing';
-import { Component, ViewChild } from '@angular/core';
+import { Component, computed, viewChild } from '@angular/core';
 import type { TemplateRef } from '@angular/core';
-import { provideRouter, Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { Router, RouterOutlet, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { of } from 'rxjs';
@@ -11,336 +11,228 @@ import { getTranslocoModule } from '@app/core/transloco';
 import { NavbarComponent } from './navbar.component';
 import type { NavLinkGroup } from './navbar.component';
 
+/** Like the analysis results shell: groups of links relative to the analysis route. */
 @Component({
-  standalone: true,
-  template: `<ng-template #tpl></ng-template>`,
+  imports: [NavbarComponent, RouterOutlet],
+  template: `
+    <app-navbar [groups]="groups()" />
+    <ng-template #icon><svg class="icon"></svg></ng-template>
+    <router-outlet />
+  `,
 })
-class TemplateRefHostComponent {
-  @ViewChild('tpl', { static: true }) templateRef!: TemplateRef<void>;
+class ShellComponent {
+  private readonly icon = viewChild.required<TemplateRef<void>>('icon');
+
+  readonly groups = computed<NavLinkGroup[]>(() => [
+    {
+      icon: this.icon(),
+      labelKey: 'analysisResults.navbar.repository',
+      links: [
+        { labelKey: 'analysisResults.navbar.summary', path: 'summary' },
+        { labelKey: 'analysisResults.navbar.fileTypes', path: 'code-city/file-types' },
+      ],
+    },
+    {
+      icon: this.icon(),
+      labelKey: 'analysisResults.navbar.codeHealth',
+      links: [{ labelKey: 'analysisResults.navbar.hotspots', path: 'code-city/hotspots' }],
+    },
+  ]);
 }
 
+@Component({ template: '' })
+class PageComponent {}
+
 describe('NavbarComponent', () => {
-  let component: NavbarComponent;
-  let fixture: ComponentFixture<NavbarComponent>;
-  let overlayContainer: OverlayContainer;
-  let mockGroups: NavLinkGroup[];
+  let harness: RouterTestingHarness;
 
-  async function setup(options: { url?: string; isMobile?: boolean } = {}) {
-    const { url = '/settings/profile', isMobile = false } = options;
-
-    await TestBed.configureTestingModule({
-      imports: [NavbarComponent, TemplateRefHostComponent, getTranslocoModule()],
+  async function open(url: string, { narrowScreen = false } = {}): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [NavbarComponent, getTranslocoModule()],
       providers: [
         provideRouter([
-          { path: 'settings/profile', component: TemplateRefHostComponent },
-          { path: 'settings/billing', component: TemplateRefHostComponent },
-          { path: 'dashboard', component: TemplateRefHostComponent },
+          {
+            path: 'analysis/:id',
+            component: ShellComponent,
+            children: ['summary', 'code-city/file-types', 'code-city/hotspots'].map((path) => ({
+              path,
+              component: PageComponent,
+            })),
+          },
         ]),
         {
           provide: BreakpointObserver,
-          useValue: { observe: () => of({ matches: isMobile, breakpoints: {} }) },
+          useValue: { observe: () => of({ matches: narrowScreen, breakpoints: {} }) },
         },
       ],
-    }).compileComponents();
-
-    overlayContainer = TestBed.inject(OverlayContainer);
-
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl(url);
-
-    const hostFixture = TestBed.createComponent(TemplateRefHostComponent);
-    hostFixture.detectChanges();
-
-    mockGroups = [
-      {
-        icon: hostFixture.componentInstance.templateRef,
-        labelKey: 'nav.group.settings',
-        links: [
-          { labelKey: 'nav.link.profile', path: '/settings/profile' },
-          { labelKey: 'nav.link.billing', path: '/settings/billing' },
-        ],
-      },
-    ];
-  }
-
-  function createComponent(groups: NavLinkGroup[] = mockGroups) {
-    fixture = TestBed.createComponent(NavbarComponent);
-    component = fixture.componentInstance;
-    fixture.componentRef.setInput('groups', groups);
-    fixture.detectChanges();
-  }
-
-  function getToggleButton(): HTMLButtonElement {
-    return fixture.nativeElement.querySelector('.navbar__group-toggle');
-  }
-
-  function getOverlayPanel(): HTMLElement | null {
-    return overlayContainer.getContainerElement().querySelector('.dropdown__panel-wrapper');
-  }
-
-  function dispatchPointer(
-    el: Element,
-    type: 'pointerenter' | 'pointerleave',
-    pointerType: 'mouse' | 'touch',
-  ) {
-    el.dispatchEvent(new PointerEvent(type, { pointerType, bubbles: true }));
-    fixture.detectChanges();
+    });
+    harness = await RouterTestingHarness.create(url);
   }
 
   afterEach(() => {
     vi.useRealTimers();
-    overlayContainer.ngOnDestroy();
   });
 
-  it('creates', async () => {
-    await setup();
-    createComponent();
-    expect(component).toBeTruthy();
+  function buttons(): HTMLButtonElement[] {
+    return Array.from(harness.routeNativeElement!.querySelectorAll('.navbar__group-toggle'));
+  }
+
+  function menu(): HTMLElement | null {
+    return TestBed.inject(OverlayContainer)
+      .getContainerElement()
+      .querySelector('.dropdown__panel-wrapper');
+  }
+
+  function menuLinks(): HTMLAnchorElement[] {
+    return Array.from(menu()!.querySelectorAll('a'));
+  }
+
+  function text(element: Element): string {
+    return element.textContent!.trim();
+  }
+
+  function pointer(
+    element: Element,
+    type: 'pointerenter' | 'pointerleave',
+    pointerType: 'mouse' | 'touch' = 'mouse',
+  ): void {
+    element.dispatchEvent(new PointerEvent(type, { pointerType, bubbles: true }));
+    harness.detectChanges();
+  }
+
+  function after(ms: number): void {
+    vi.advanceTimersByTime(ms);
+    harness.detectChanges();
+  }
+
+  it('shows a menu button with the icon and the name of each group', async () => {
+    await open('/analysis/a/summary');
+
+    expect(buttons().map(text)).toEqual(['Repository', 'Code health']);
+    expect(buttons().every((button) => button.querySelector('svg.icon'))).toBe(true);
+    expect(buttons()[0].getAttribute('aria-haspopup')).toBe('menu');
+    expect(buttons()[0].getAttribute('aria-expanded')).toBe('false');
+    expect(buttons()[0].hasAttribute('aria-label')).toBe(false);
   });
 
-  describe('isGroupActive / activeLinkKey', () => {
-    it('marks group and link as active when current url matches', async () => {
-      await setup({ url: '/settings/billing' });
-      createComponent();
+  it('marks the group of the current page as active', async () => {
+    await open('/analysis/a/code-city/hotspots');
 
-      expect(component.isGroupActive(mockGroups[0])).toBe(true);
-      expect(component.activeLinkKey(mockGroups[0])).toEqual(['nav.link.billing']);
-    });
-
-    it('marks group as inactive when url does not match any link', async () => {
-      await setup({ url: '/dashboard' });
-      createComponent();
-
-      expect(component.isGroupActive(mockGroups[0])).toBe(false);
-      expect(component.activeLinkKey(mockGroups[0])).toEqual([]);
-    });
-
-    it('updates the active link after navigation', async () => {
-      await setup();
-      createComponent();
-
-      await TestBed.inject(Router).navigateByUrl('/settings/billing');
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(component.isGroupActive(mockGroups[0])).toBe(true);
-      expect(component.activeLinkKey(mockGroups[0])).toEqual(['nav.link.billing']);
-    });
+    expect(buttons().map((button) => button.classList.contains('nav-link--active'))).toEqual([
+      false,
+      true,
+    ]);
   });
 
-  describe('isMobile', () => {
-    it('reflects BreakpointObserver match', async () => {
-      await setup({ isMobile: true });
-      createComponent();
-      expect(component.isMobile()).toBe(true);
-    });
+  it('opens the menu of a hovered group with links to its pages', async () => {
+    await open('/analysis/a/code-city/hotspots');
 
-    it('defaults to desktop layout', async () => {
-      await setup({ isMobile: false });
-      createComponent();
-      expect(component.isMobile()).toBe(false);
-    });
+    pointer(buttons()[0], 'pointerenter');
+
+    expect(buttons()[0].getAttribute('aria-expanded')).toBe('true');
+    expect(buttons()[0].classList).toContain('nav-link--active');
+    expect(menuLinks().map((link) => [text(link), link.getAttribute('href')])).toEqual([
+      ['Summary', '/analysis/a/summary'],
+      ['File types', '/analysis/a/code-city/file-types'],
+    ]);
   });
 
-  describe('pointer hover handling (unit)', () => {
-    it('opens trigger on mouse pointer enter when closed', async () => {
-      await setup();
-      createComponent();
+  it('marks the current page in the menu', async () => {
+    await open('/analysis/a/code-city/file-types');
 
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(false),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerHover({ pointerType: 'mouse' } as PointerEvent, trigger);
-      expect(trigger.open).toHaveBeenCalledTimes(1);
-    });
+    pointer(buttons()[0], 'pointerenter');
+    // RouterLinkActive marks the link in a change detection after the menu opens.
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
-    it('ignores touch pointer on hover', async () => {
-      await setup();
-      createComponent();
-
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(false),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerHover({ pointerType: 'touch' } as PointerEvent, trigger);
-      expect(trigger.open).not.toHaveBeenCalled();
-    });
-
-    it('does not reopen an already open trigger', async () => {
-      await setup();
-      createComponent();
-
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(true),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerHover({ pointerType: 'mouse' } as PointerEvent, trigger);
-
-      expect(trigger.open).not.toHaveBeenCalled();
-    });
-
-    it('closes trigger after delay on mouse pointer leave', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
-
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(true),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerLeave({ pointerType: 'mouse' } as PointerEvent, trigger);
-      expect(trigger.close).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(200);
-      expect(trigger.close).toHaveBeenCalledTimes(1);
-    });
-
-    it('ignores touch pointer on leave', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
-
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(true),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerLeave({ pointerType: 'touch' } as PointerEvent, trigger);
-      vi.advanceTimersByTime(500);
-      expect(trigger.close).not.toHaveBeenCalled();
-    });
-
-    it('cancels pending close via clearHoverTimeout', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
-
-      const trigger = {
-        isOpen: vi.fn().mockReturnValue(true),
-        open: vi.fn(),
-        close: vi.fn(),
-      } as any;
-      component.onTriggerLeave({ pointerType: 'mouse' } as PointerEvent, trigger);
-      component.clearHoverTimeout();
-
-      vi.advanceTimersByTime(300);
-      expect(trigger.close).not.toHaveBeenCalled();
-    });
+    expect(menuLinks().map((link) => link.classList.contains('nav-link--active'))).toEqual([
+      false,
+      true,
+    ]);
   });
 
-  describe('pointer events via DOM (button)', () => {
-    it('opens the menu panel on real pointerenter with mouse', async () => {
-      await setup();
-      createComponent();
+  it('goes to the page of a clicked link and marks its group', async () => {
+    await open('/analysis/a/code-city/hotspots');
+    pointer(buttons()[0], 'pointerenter');
 
-      const button = getToggleButton();
-      dispatchPointer(button, 'pointerenter', 'mouse');
+    menuLinks()[1].click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
-      expect(getOverlayPanel()).toBeTruthy();
+    expect(TestBed.inject(Router).url).toBe('/analysis/a/code-city/file-types');
+    expect(buttons().map((button) => button.classList.contains('nav-link--active'))).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it('opens the menu on a tap, but not when a touch passes over the button', async () => {
+    await open('/analysis/a/summary');
+
+    pointer(buttons()[0], 'pointerenter', 'touch');
+    expect(menu()).toBeNull();
+
+    buttons()[0].click();
+    harness.detectChanges();
+    expect(menu()).not.toBeNull();
+  });
+
+  describe('after the pointer leaves', () => {
+    beforeEach(async () => {
+      await open('/analysis/a/summary');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      pointer(buttons()[0], 'pointerenter');
     });
 
-    it('does not open the menu panel on pointerenter with touch', async () => {
-      await setup();
-      createComponent();
+    it('closes the menu 200ms after the pointer leaves its button', () => {
+      pointer(buttons()[0], 'pointerleave');
 
-      const button = getToggleButton();
-      dispatchPointer(button, 'pointerenter', 'touch');
+      after(199);
+      expect(menu()).not.toBeNull();
 
-      expect(getOverlayPanel()).toBeFalsy();
+      after(1);
+      expect(menu()).toBeNull();
     });
 
-    it('closes the menu panel after pointerleave with mouse', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
+    it('keeps the menu open when the pointer comes back to its button in time', () => {
+      pointer(buttons()[0], 'pointerleave');
+      after(100);
+      pointer(buttons()[0], 'pointerenter');
 
-      const button = getToggleButton();
-      dispatchPointer(button, 'pointerenter', 'mouse');
-      expect(getOverlayPanel()).toBeTruthy();
+      after(500);
+      expect(menu()).not.toBeNull();
+    });
 
-      dispatchPointer(button, 'pointerleave', 'mouse');
-      vi.advanceTimersByTime(200);
-      fixture.detectChanges();
+    it('keeps the menu open while the pointer is in it, and closes it after it leaves', () => {
+      pointer(buttons()[0], 'pointerleave');
+      pointer(menu()!, 'pointerenter');
 
-      expect(getOverlayPanel()).toBeFalsy();
+      after(500);
+      expect(menu()).not.toBeNull();
+
+      pointer(menu()!, 'pointerleave');
+      after(200);
+      expect(menu()).toBeNull();
+    });
+
+    it('keeps the menu open when a touch leaves the button or the menu', () => {
+      pointer(buttons()[0], 'pointerleave', 'touch');
+      pointer(menu()!, 'pointerenter', 'touch');
+      pointer(menu()!, 'pointerleave', 'touch');
+
+      after(500);
+      expect(menu()).not.toBeNull();
     });
   });
 
-  describe('pointer events via DOM (menu panel)', () => {
-    it('clears the close timeout on mouse enter and closes after mouse leave', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
+  it('shows only the icons on a narrow screen, with the group names for screen readers', async () => {
+    await open('/analysis/a/summary', { narrowScreen: true });
 
-      dispatchPointer(getToggleButton(), 'pointerenter', 'mouse');
-      const panel = getOverlayPanel()!;
-      expect(panel).toBeTruthy();
-      const clearHoverTimeout = vi.spyOn(component, 'clearHoverTimeout');
-      const onTriggerLeave = vi.spyOn(component, 'onTriggerLeave');
-
-      dispatchPointer(panel, 'pointerenter', 'mouse');
-      expect(clearHoverTimeout).toHaveBeenCalledOnce();
-
-      dispatchPointer(panel, 'pointerleave', 'mouse');
-      expect(onTriggerLeave).toHaveBeenCalledOnce();
-      vi.advanceTimersByTime(200);
-      fixture.detectChanges();
-      expect(getOverlayPanel()).toBeFalsy();
-    });
-
-    it('ignores touch pointer events on the panel', async () => {
-      vi.useFakeTimers();
-      await setup();
-      createComponent();
-
-      dispatchPointer(getToggleButton(), 'pointerenter', 'mouse');
-      const panel = getOverlayPanel()!;
-      const clearHoverTimeout = vi.spyOn(component, 'clearHoverTimeout');
-      const onTriggerLeave = vi.spyOn(component, 'onTriggerLeave');
-
-      dispatchPointer(panel, 'pointerenter', 'touch');
-      dispatchPointer(panel, 'pointerleave', 'touch');
-      vi.advanceTimersByTime(200);
-      fixture.detectChanges();
-      expect(clearHoverTimeout).not.toHaveBeenCalled();
-      expect(onTriggerLeave).not.toHaveBeenCalled();
-      expect(onTriggerLeave).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('menu panel content (ng-template)', () => {
-    it('renders links inside the menu panel', async () => {
-      await setup();
-      createComponent();
-
-      dispatchPointer(getToggleButton(), 'pointerenter', 'mouse');
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      const panel = getOverlayPanel();
-      expect(panel).toBeTruthy();
-
-      const links = panel!.querySelectorAll('a.navbar__dropdown-link');
-      expect(links.length).toBe(mockGroups[0].links.length);
-    });
-
-    it('marks active link inside panel based on current url', async () => {
-      await setup({ url: '/settings/billing' });
-      createComponent();
-
-      dispatchPointer(getToggleButton(), 'pointerenter', 'mouse');
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      const panel = getOverlayPanel();
-      const activeLink = panel!.querySelector('.navbar__dropdown-link--active');
-
-      expect(activeLink?.textContent?.trim()).toContain('nav.link.billing');
-    });
+    expect(buttons().map(text)).toEqual(['', '']);
+    expect(buttons().map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Repository',
+      'Code health',
+    ]);
+    expect(buttons()[0].style.width).toBe('30px');
   });
 });

@@ -7,12 +7,10 @@
         navLink
         [active]="isGroupActive(group) || trigger.isOpen()"
         #trigger="cdkMenuTriggerFor"
-        aria-haspopup="listbox"
         [cdkMenuTriggerFor]="menu"
         [cdkMenuPosition]="menuPositions"
         [style.width.px]="isMobile() ? 30 : 150"
-        [attr.aria-expanded]="trigger.isOpen()"
-        [attr.aria-label]="'common.ariaLabel.selectOption' | transloco"
+        [attr.aria-label]="isMobile() ? (group.labelKey | transloco) : null"
         (pointerenter)="onTriggerHover($event, trigger)"
         (pointerleave)="onTriggerLeave($event, trigger)"
       >

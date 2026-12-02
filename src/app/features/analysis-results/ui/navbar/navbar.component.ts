@@ -69,11 +69,6 @@ export class NavbarComponent {
     { initialValue: false },
   );
 
-  activeLinkKey(group: NavLinkGroup): string[] {
-    const active = group.links.find((link) => this.currentUrl().includes(link.path));
-    return active ? [active.labelKey] : [];
-  }
-
   isGroupActive(group: NavLinkGroup): boolean {
     const url = this.currentUrl();
     return group.links.some((link) => url.includes(link.path));
