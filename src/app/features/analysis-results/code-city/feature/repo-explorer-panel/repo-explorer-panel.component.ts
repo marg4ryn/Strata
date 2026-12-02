@@ -26,6 +26,7 @@ import type {
   KnowledgeRisk,
 } from '@app/features/analysis-results/models/file-details.model';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
+import { NodeIconComponent } from '../../ui/node-icon/node-icon.component';
 
 type NodePathMap = Map<string, CityNode>;
 
@@ -47,6 +48,7 @@ const KNOWLEDGE_RISK_KEYS: Record<KnowledgeRisk, string> = {
     LocalizedNumberPipe,
     LocalizedDatePipe,
     InfoTooltipComponent,
+    NodeIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './repo-explorer-panel.component.scss',

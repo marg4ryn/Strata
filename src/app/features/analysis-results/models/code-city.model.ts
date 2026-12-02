@@ -12,7 +12,7 @@ export type CityNodeType = 'dir' | 'file';
 export interface CityItem {
   path: string;
   name: string;
-  type: string;
+  type: CityNodeType;
 }
 
 export interface CodeCityData {
