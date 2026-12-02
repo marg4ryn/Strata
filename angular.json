@@ -122,9 +122,7 @@
               "app/features/analysis-results/code-city/feature/views/file-types/file-types.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/hotspots/hotspots.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/knowledge-risks/knowledge-risks.component.spec.ts",
-              "app/features/analysis-results/code-city/feature/views/lead-authors/lead-authors.component.spec.ts",
-              "app/features/analysis-results/code-city/ui/pause-play-button/pause-play-button.component.spec.ts",
-              "app/features/analysis-results/code-city/ui/search-bar/search-bar.component.spec.ts"
+              "app/features/analysis-results/code-city/feature/views/lead-authors/lead-authors.component.spec.ts"
             ]
           }
         }
