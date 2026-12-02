@@ -51,18 +51,11 @@ export function createCameraControls(initialZoom: number): CameraControls {
   };
 }
 
-export function setRotationCenter(rotationCenter: THREE.Vector3, position: THREE.Vector3): void {
-  rotationCenter.copy(position);
-}
-
 export function calculateInitialZoom(
   rootData: ProcessedNode,
   camera: THREE.PerspectiveCamera,
 ): number {
-  const maxDimension = Math.max(rootData.width, rootData.depth);
-  const fov = camera.fov * (Math.PI / 180);
-  const distance = maxDimension / 2 / Math.tan(fov / 2);
-  return Math.max(distance * PLATFORM_ZOOM_MULT, BUILDING_ZOOM);
+  return zoomToFit(rootData.width, rootData.depth, camera);
 }
 
 export function calculateOptimalZoom(
@@ -70,19 +63,18 @@ export function calculateOptimalZoom(
   camera: THREE.PerspectiveCamera,
 ): number {
   if (instanceData.type !== 'platform') return BUILDING_ZOOM;
+  return zoomToFit(instanceData.width, instanceData.depth, camera);
+}
 
-  const maxDimension = Math.max(instanceData.width, instanceData.depth);
-  const fov = camera.fov * (Math.PI / 180);
-  const distance = maxDimension / 2 / Math.tan(fov / 2);
+/** The distance at which a platform fits the view, with room around it. */
+function zoomToFit(width: number, depth: number, camera: THREE.PerspectiveCamera): number {
+  const halfFov = (camera.fov * Math.PI) / 360;
+  const distance = Math.max(width, depth) / 2 / Math.tan(halfFov);
   return Math.max(distance * PLATFORM_ZOOM_MULT, BUILDING_ZOOM);
 }
 
-export function updateMousePosition(
-  mouse: THREE.Vector2 | null,
-  event: MouseEvent,
-  rect: DOMRect,
-): void {
-  if (!mouse || rect.width === 0 || rect.height === 0) return;
+export function updateMousePosition(mouse: THREE.Vector2, event: MouseEvent, rect: DOMRect): void {
+  if (rect.width === 0 || rect.height === 0) return;
   mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 }

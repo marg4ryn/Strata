@@ -157,7 +157,8 @@ export class InteractionController {
     );
     if (distance >= CLICK_DISTANCE_THRESHOLD || timeDiff >= CLICK_TIME_THRESHOLD) return;
 
-    const clickedInstanceData = findInstanceAtPointer(
+    // A click on empty space selects nothing, which clears the selection.
+    const clicked = findInstanceAtPointer(
       this.options.camera,
       this.options.raycaster,
       this.options.mouse,
@@ -165,11 +166,6 @@ export class InteractionController {
       this.options.instanceMap,
       true,
     );
-
-    if (!clickedInstanceData) {
-      this.options.onSelect(null);
-    } else {
-      this.options.onSelect(clickedInstanceData);
-    }
+    this.options.onSelect(clicked);
   }
 }

@@ -23,7 +23,6 @@ import {
   calculateInitialZoom,
   calculateOptimalZoom,
   createCameraControls,
-  setRotationCenter,
 } from '../scene/camera/camera.utils';
 import type { CameraControls } from '../scene/camera/camera.utils';
 import {
@@ -86,7 +85,6 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
   private selectedInstance: InstanceData | null = null;
   private instancePathMap: InstancePathMap = new Map();
   private readonly instanceMap: InstanceMap = new Map();
-  private readonly rotationCenter = new THREE.Vector3(0, 0, 0);
   private readonly controls: CameraControls = createCameraControls(this.sceneInitialZoom);
   private readonly keydownHandler = (event: KeyboardEvent): void => this.handleKeyPress(event);
   private readonly pointerLeaveHandler = (): void => this.handlePointerLeave();
@@ -154,7 +152,6 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
   private clearSelection(): void {
     this.hoveredInstance = null;
     this.selectedInstance = null;
-    this.rotationCenter.copy(this.controls.targetCenter);
     this.instanceMap.clear();
     this.instancePathMap.clear();
   }
@@ -249,7 +246,6 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
     mesh.getMatrixAt(instanceData.instanceIndex, matrix);
     const position = new THREE.Vector3().setFromMatrixPosition(matrix);
     this.controls.targetCenter.copy(position);
-    setRotationCenter(this.rotationCenter, position);
 
     const camera = this.cityRenderer.sceneResources?.camera;
     if (camera) {
@@ -270,7 +266,6 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
     }
 
     this.controls.targetCenter.set(0, 0.5, 0);
-    setRotationCenter(this.rotationCenter, this.controls.targetCenter);
     this.controls.targetZoom = this.sceneInitialZoom;
 
     if (notify) {
