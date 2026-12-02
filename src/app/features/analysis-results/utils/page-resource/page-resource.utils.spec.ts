@@ -1,25 +1,42 @@
-import { EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { pageResource } from './page-resource.utils';
 
 describe('pageResource', () => {
-  it('reloads when the parameter changes', async () => {
-    const injector = TestBed.inject(EnvironmentInjector);
-    const calls: string[] = [];
-    const param = signal<string>('0');
+  const key = signal('a');
+  const load = vi.fn(async () => `data of ${key()}`);
 
-    runInInjectionContext(injector, () =>
-      pageResource(async () => {
-        calls.push(param());
-        return param();
-      }, param),
-    );
+  beforeEach(() => {
+    key.set('a');
+    load.mockClear();
+  });
 
-    await vi.waitFor(() => expect(calls).toEqual(['0']));
+  function create() {
+    return TestBed.runInInjectionContext(() => pageResource(load, key));
+  }
 
-    param.set('1');
+  it('exposes the loaded value', async () => {
+    const page = create();
 
-    await vi.waitFor(() => expect(calls).toEqual(['0', '1']));
+    await vi.waitFor(() => expect(page.value()).toBe('data of a'));
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it('loads again when the key changes', async () => {
+    const page = create();
+    await vi.waitFor(() => expect(page.value()).toBe('data of a'));
+
+    key.set('b');
+
+    await vi.waitFor(() => expect(page.value()).toBe('data of b'));
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('exposes a failed load as an error', async () => {
+    load.mockRejectedValueOnce(new Error('offline'));
+    const page = create();
+
+    await vi.waitFor(() => expect(page.error()).toEqual(new Error('offline')));
   });
 });
