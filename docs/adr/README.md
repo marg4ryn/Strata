@@ -22,6 +22,7 @@ This directory contains the Architecture Decision Records (ADRs) for the applica
 | 0014 | [Simplified Directory Structure Convention](0014-simplified-directory-structure.md)                        | Architecture            | Accepted |
 | 0015 | [Time Zone Handling](0015-time-zone-handling.md)                                                           | Architecture            | Proposed |
 | 0016 | [Button Roles](0016-button-roles.md)                                                                       | Architecture            | Proposed |
+| 0017 | [Header Panels Owned by Features](0017-header-panels-owned-by-features.md)                                 | Architecture            | Accepted |
 
 ## Adding a New ADR
 
