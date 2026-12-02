@@ -61,5 +61,13 @@ describe('AppComponent', () => {
 
       expect(app.querySelector('main app-analysis-results-shell')).not.toBeNull();
     });
+
+    it('lazily loads the code city inside the analysis results at /analysis/:id/code-city', async () => {
+      const app = await renderApp('/analysis/42/code-city');
+
+      expect(
+        app.querySelector('main app-analysis-results-shell app-code-city-shell'),
+      ).not.toBeNull();
+    });
   });
 });
