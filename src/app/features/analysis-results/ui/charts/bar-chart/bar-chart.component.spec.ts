@@ -1,209 +1,173 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { TranslocoService } from '@jsverse/transloco';
+import { Chart } from 'chart.js';
+import type { ChartConfiguration, Scale, Tick, TooltipItem } from 'chart.js';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { BarChartComponent } from './bar-chart.component';
 import { provideAnalysisCharts } from '../charts.providers';
-import type { ChartSeries } from '../../../utils/aggregation/aggregation.utils';
+import { BarChartComponent } from './bar-chart.component';
+import type {
+  ChartAggregationPeriod,
+  ChartSeries,
+} from '../../../utils/aggregation/aggregation.utils';
 
+/** Deleted lines come as negative values, so their bars go below the axis. */
+const ADDED: ChartSeries = {
+  legendLabelKey: 'analysisResults.charts.codeChurn.added.legend',
+  tooltipLabelKey: 'analysisResults.charts.codeChurn.added.tooltip',
+  color: '#ff0000',
+  points: [
+    { date: '2024-01-01', value: 10 },
+    { date: '2024-01-02', value: 20 },
+  ],
+};
+
+const DELETED: ChartSeries = {
+  legendLabelKey: 'analysisResults.charts.codeChurn.deleted.legend',
+  tooltipLabelKey: 'analysisResults.charts.codeChurn.deleted.tooltip',
+  color: '#00ff00',
+  points: [{ date: '2024-01-02', value: -5 }],
+};
+
+/**
+ * Drawing a Chart.js chart takes most of the time of a test, so most tests read the chart
+ * configuration without rendering. The tests under 'rendering' draw the chart.
+ */
 describe('BarChartComponent', () => {
-  let component: BarChartComponent;
   let fixture: ComponentFixture<BarChartComponent>;
-  let transloco: TranslocoService;
 
-  const seriesA: ChartSeries = {
-    legendLabelKey: 'legend.series.a',
-    tooltipLabelKey: 'tooltip.series.a',
-    color: '#ff0000',
-    points: [
-      { date: '2024-01-01', value: 10 },
-      { date: '2024-01-02', value: 20 },
-    ],
-  };
-
-  const seriesB: ChartSeries = {
-    legendLabelKey: 'legend.series.b',
-    tooltipLabelKey: 'tooltip.series.b',
-    color: '#00ff00',
-    points: [{ date: '2024-01-02', value: 5 }],
-  };
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [BarChartComponent, getTranslocoModule()],
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [provideAnalysisCharts()],
-    }).compileComponents();
+    });
+  });
 
+  function create(
+    series: ChartSeries[],
+    period: ChartAggregationPeriod = 'day',
+  ): BarChartComponent {
     fixture = TestBed.createComponent(BarChartComponent);
-    component = fixture.componentInstance;
-    transloco = TestBed.inject(TranslocoService);
+    fixture.componentRef.setInput('series', series);
+    fixture.componentRef.setInput('period', period);
+    return fixture.componentInstance;
+  }
 
-    fixture.componentRef.setInput('series', []);
-    fixture.componentRef.setInput('period', 'day');
-    fixture.detectChanges();
-    await fixture.whenStable();
+  function data(chart: BarChartComponent) {
+    return chart.chartData()!.datasets.map((dataset) => dataset.data);
+  }
+
+  function tooltipLabel(chart: BarChartComponent, y: number | null): string {
+    const label = chart.chartOptions()!.plugins!.tooltip!.callbacks!.label!;
+    return label.call(
+      {} as never,
+      { dataset: { label: 'Deleted lines' }, parsed: { y } } as TooltipItem<'bar'>,
+    ) as string;
+  }
+
+  function axisLabel(chart: BarChartComponent, value: number): string {
+    const callback = chart.chartOptions()!.scales!['y']!.ticks!.callback!;
+    return callback.call({} as Scale, value, 0, [] as Tick[]) as string;
+  }
+
+  it('puts the buckets of all series on one sorted axis, with 0 where a series has none', () => {
+    const chart = create([DELETED, ADDED]);
+
+    expect(chart.chartData()!.labels).toEqual(['January 01', 'January 02']);
+    expect(data(chart)).toEqual([
+      [0, -5],
+      [10, 20],
+    ]);
   });
 
-  it('creates the component', () => {
-    expect(component).toBeTruthy();
+  it('names and colors each bar after its series', () => {
+    const chart = create([DELETED]);
+
+    expect(chart.chartData()!.datasets[0]).toMatchObject({
+      label: 'Deleted lines',
+      borderColor: '#00ff00',
+      backgroundColor: '#00ff00',
+    });
   });
 
-  it('uses minimum chart width when there are no buckets', () => {
-    expect(component.chartWidth()).toBe(350);
+  it('sums the points by the period', () => {
+    const chart = create([ADDED, DELETED], 'month');
+
+    expect(chart.chartData()!.labels).toEqual(['January 2024']);
+    expect(data(chart)).toEqual([[30], [-5]]);
   });
 
-  it('has a fixed chart height', () => {
-    expect(component.chartHeight()).toBe(250);
-  });
-
-  it('produces one dataset per series', () => {
-    fixture.componentRef.setInput('series', [seriesA, seriesB]);
-    fixture.detectChanges();
-
-    expect(component.chartData()!.datasets).toHaveLength(2);
-  });
-
-  it('merges bucket keys from all series without duplicates', () => {
-    fixture.componentRef.setInput('series', [seriesA, seriesB]);
-    fixture.detectChanges();
-
-    // seriesA: 2024-01-01, 2024-01-02 | seriesB: 2024-01-02 -> 2 unique keys
-    expect(component.chartData()!.labels).toHaveLength(2);
-  });
-
-  it('scales chart width based on number of unique bucket keys', () => {
-    const manyPointsSeries: ChartSeries = {
-      legendLabelKey: 'legend.series.c',
-      tooltipLabelKey: 'tooltip.series.c',
-      color: '#0000ff',
-      points: Array.from({ length: 30 }, (_, i) => ({
+  it('widens the chart by 15px per bucket, to at least 350px', () => {
+    const daily = (days: number): ChartSeries => ({
+      ...ADDED,
+      points: Array.from({ length: days }, (_, i) => ({
         date: `2024-01-${String(i + 1).padStart(2, '0')}`,
-        value: i,
+        value: 1,
       })),
-    };
-
-    fixture.componentRef.setInput('series', [manyPointsSeries]);
-    fixture.detectChanges();
-
-    expect(component.chartWidth()).toBe(30 * 15);
-  });
-
-  it('fills missing bucket values with zero in dataset data', () => {
-    fixture.componentRef.setInput('series', [seriesA, seriesB]);
-    fixture.detectChanges();
-
-    const data = component.chartData()!;
-    // seriesB has no value for the first bucket (2024-01-01)
-    expect(data.datasets[1].data[0]).toBe(0);
-  });
-
-  it('applies series color to dataset border and background', () => {
-    fixture.componentRef.setInput('series', [seriesA]);
-    fixture.detectChanges();
-
-    const data = component.chartData()!;
-    expect(data.datasets[0].borderColor).toBe(seriesA.color);
-    expect(data.datasets[0].backgroundColor).toBe(seriesA.color);
-  });
-
-  it('translates tooltip label key for each dataset', () => {
-    const translateSpy = vi.spyOn(transloco, 'translate').mockReturnValue('Translated Label');
-    fixture.componentRef.setInput('series', [seriesA]);
-    fixture.detectChanges();
-
-    expect(translateSpy).toHaveBeenCalledWith('tooltip.series.a');
-    expect(component.chartData()!.datasets[0].label).toBe('Translated Label');
-  });
-
-  it('recomputes buckets when aggregation period input changes', () => {
-    fixture.componentRef.setInput('series', [seriesA]);
-    fixture.detectChanges();
-    const dayLabelsCount = component.chartData()!.labels!.length;
-
-    fixture.componentRef.setInput('period', 'month');
-    fixture.detectChanges();
-    const monthLabelsCount = component.chartData()!.labels!.length;
-
-    // two points in the same month collapse into a single bucket
-    expect(dayLabelsCount).toBe(2);
-    expect(monthLabelsCount).toBe(1);
-  });
-
-  it('sets chart type to bar', () => {
-    expect(component.chartType).toBe('bar');
-  });
-
-  it('disables the built-in chart.js legend', () => {
-    expect(component.chartOptions()!.plugins!.legend!.display).toBe(false);
-  });
-
-  it('formats tooltip label using localized number', () => {
-    const tooltipCallback = component.chartOptions()!.plugins!.tooltip!.callbacks!.label as (
-      context: unknown,
-    ) => string;
-
-    const result = tooltipCallback({
-      dataset: { label: 'Series A' },
-      parsed: { y: 1234 },
     });
 
-    expect(result).toContain('Series A');
-    expect(result).toContain((1234).toLocaleString('en'));
+    expect(create([]).chartWidth()).toBe(350);
+    expect(create([daily(23)]).chartWidth()).toBe(350);
+    expect(create([daily(30)]).chartWidth()).toBe(450);
   });
 
-  it('renders a legend item for each series', () => {
-    fixture.componentRef.setInput('series', [seriesA, seriesB]);
-    fixture.detectChanges();
+  it('shows values below the axis without a minus sign', () => {
+    const chart = create([ADDED, DELETED]);
 
-    const items = fixture.debugElement.queryAll(By.css('.bar-chart__legend-item'));
-    expect(items).toHaveLength(2);
+    expect(tooltipLabel(chart, -1234)).toBe(' Deleted lines: 1,234');
+    expect(tooltipLabel(chart, null)).toBe(' Deleted lines: 0');
+    expect(axisLabel(chart, -1000)).toBe('1,000');
   });
 
-  it('applies series color to legend rectangle', () => {
-    fixture.componentRef.setInput('series', [seriesA]);
-    fixture.detectChanges();
+  it('follows the active language', () => {
+    const chart = create([DELETED], 'month');
 
-    const rectangle = fixture.debugElement.query(By.css('.bar-chart__legend-rectangle'))
-      .nativeElement as HTMLElement;
-    expect(rectangle.style.background).toBe('rgb(255, 0, 0)');
+    TestBed.inject(TranslocoService).setActiveLang('pl');
+
+    expect(chart.chartData()!.labels).toEqual(['styczeń 2024']);
+    expect(chart.chartData()!.datasets[0].label).toBe('Linie usunięte');
+    expect(chart.chartOptions()!.locale).toBe('pl');
+    // Polish groups thousands with a no-break space.
+    expect(axisLabel(chart, -12345)).toBe('12 345');
   });
 
-  it('recomputes chart data when active language changes', () => {
-    fixture.componentRef.setInput('series', [seriesA]);
-    fixture.componentRef.setInput('period', 'month');
-    fixture.detectChanges();
+  describe('rendering', () => {
+    async function render(series: ChartSeries[]): Promise<HTMLElement> {
+      create(series);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return fixture.nativeElement;
+    }
 
-    const enLabel = component.chartData()!.labels![0];
+    it('draws stacked bars from the chart data, without the Chart.js legend', async () => {
+      const element = await render([ADDED, DELETED]);
 
-    transloco.setActiveLang('pl');
-    fixture.detectChanges();
+      const chart = Chart.getChart(element.querySelector('canvas')!)!;
+      expect((chart.config as ChartConfiguration).type).toBe('bar');
+      expect(chart.data.labels).toEqual(['January 01', 'January 02']);
+      expect(chart.data.datasets.map((dataset) => dataset.label)).toEqual([
+        'Added lines',
+        'Deleted lines',
+      ]);
+      expect(chart.options.scales).toMatchObject({ x: { stacked: true }, y: { stacked: true } });
+      expect(chart.options.plugins?.legend?.display).toBe(false);
+      expect(element.querySelector<HTMLElement>('.bar-chart__canvas-container')!.style.width).toBe(
+        '350px',
+      );
+    });
 
-    const plLabel = component.chartData()!.labels![0];
-    expect(plLabel).not.toBe(enLabel);
-  });
+    it('shows its own legend with the name and color of each series', async () => {
+      const element = await render([ADDED, DELETED]);
 
-  it('formats tooltip value using parsed y value or zero', () => {
-    const options = component.chartOptions();
-
-    const label = options!.plugins!.tooltip!.callbacks!.label as (context: {
-      dataset: { label: string };
-      parsed: { y: number | null };
-    }) => string;
-
-    expect(
-      label({
-        dataset: { label: 'Added' },
-        parsed: { y: -1234 },
-      }),
-    ).toBe(' Added: 1,234');
-
-    expect(
-      label({
-        dataset: { label: 'Added' },
-        parsed: { y: null },
-      }),
-    ).toBe(' Added: 0');
+      const items = Array.from(element.querySelectorAll('.bar-chart__legend-item'));
+      expect(items.map((item) => item.textContent!.trim())).toEqual(['Added', 'Deleted']);
+      expect(
+        items.map(
+          (item) =>
+            item.querySelector<HTMLElement>('.bar-chart__legend-rectangle')!.style.background,
+        ),
+      ).toEqual(['rgb(255, 0, 0)', 'rgb(0, 255, 0)']);
+    });
   });
 });
