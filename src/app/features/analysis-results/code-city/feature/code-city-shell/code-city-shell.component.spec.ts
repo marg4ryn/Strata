@@ -15,6 +15,7 @@ import type { FileDetails } from '../../../models/file-details.model';
 import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
 import { CodeCityTemplateDirective } from '../../ui/code-city-template/code-city-template.directive';
 import { CITY_RENDERER_FACTORY, CodeCityComponent } from '../../ui/code-city/code-city.component';
+import { SearchBarComponent } from '../../ui/search-bar/search-bar.component';
 import type { PathColorData } from '../../ui/scene/scene.model';
 import { createFakeRenderer, file, folder } from '../../ui/scene/scene-testing/scene-testing.utils';
 import { CodeCityShellComponent } from './code-city-shell.component';
@@ -141,16 +142,42 @@ describe('CodeCityShellComponent', () => {
     );
   }
 
-  /**
-   * Selects the first result of a search. The explorer then loads the file's details, which
-   * never arrive, so the app does not become stable again.
-   */
-  function search(query: string): void {
+  function explorerItem(name: string): HTMLButtonElement {
+    return element().querySelector(`.repo-explorer-panel__item[aria-label="${name}"]`)!;
+  }
+
+  function hoveredInExplorer(): string[] {
+    return explorerItems().filter((name) =>
+      explorerItem(name).classList.contains('repo-explorer-panel__item--hovered'),
+    );
+  }
+
+  function searchBar(): SearchBarComponent {
+    return harness.fixture.debugElement.query(By.directive(SearchBarComponent)).componentInstance;
+  }
+
+  /** Types into the search bar, leaving its results open. */
+  function type(query: string): HTMLInputElement {
     const input = element().querySelector<HTMLInputElement>('.search-bar__input')!;
     input.focus();
     input.value = query;
     input.dispatchEvent(new Event('input'));
     harness.detectChanges();
+    return input;
+  }
+
+  /** What the city reports, as its pointer and keyboard handling would. */
+  function inCity(change: (city: CodeCityComponent) => void): void {
+    change(city()!);
+    harness.detectChanges();
+  }
+
+  /**
+   * Selects the first result of a search. The explorer then loads the file's details, which
+   * never arrive, so the app does not become stable again.
+   */
+  function search(query: string): void {
+    type(query);
     element().querySelector<HTMLButtonElement>('.search-bar__result')!.click();
     harness.detectChanges();
   }
@@ -222,6 +249,65 @@ describe('CodeCityShellComponent', () => {
 
       expect(text('.repo-explorer-panel__title')).toBe('/');
       expect(explorerItems()).toEqual(['src', 'README.md']);
+    });
+  });
+
+  describe('shared selection, hover and keyboard navigation', () => {
+    beforeEach(async () => {
+      await open();
+    });
+
+    it('opens in the explorer the folder selected in the city, and marks the hovered file', () => {
+      inCity((city) => city.selectedNodePath.set('/'));
+      inCity((city) => city.hoveredNodePath.set('README.md'));
+
+      expect(text('.repo-explorer-panel__title')).toBe('/');
+      expect(hoveredInExplorer()).toEqual(['README.md']);
+    });
+
+    it('selects and hovers in the city what is clicked and pointed at in the explorer', () => {
+      inCity((city) => city.selectedNodePath.set('/'));
+
+      explorerItem('src').dispatchEvent(new MouseEvent('mouseenter'));
+      harness.detectChanges();
+      expect(city()!.hoveredNodePath()).toBe('src');
+
+      explorerItem('src').click();
+      harness.detectChanges();
+      expect(city()!.selectedNodePath()).toBe('src');
+      expect(explorerItems()).toEqual(['app.ts', 'main.ts']);
+    });
+
+    it('hovers in the city the search result under the pointer', () => {
+      type('main');
+
+      element().querySelector('.search-bar__result')!.dispatchEvent(new MouseEvent('mouseenter'));
+      harness.detectChanges();
+
+      expect(city()!.hoveredNodePath()).toBe('src/main.ts');
+    });
+
+    it('marks the search result of the building hovered in the city', () => {
+      type('main');
+
+      inCity((city) => city.hoveredNodePath.set('src/main.ts'));
+
+      expect(
+        element()
+          .querySelector('.search-bar__result')!
+          .classList.contains('search-bar__result--active'),
+      ).toBe(true);
+    });
+
+    it('shares keyboard navigation between the search bar and the city', () => {
+      const input = type('main');
+
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      harness.detectChanges();
+      expect(city()!.keyboardNavigationActive()).toBe(true);
+
+      inCity((city) => city.keyboardNavigationActive.set(false));
+      expect(searchBar().keyboardNavigationActive()).toBe(false);
     });
   });
 
