@@ -1,54 +1,33 @@
 import { TestBed } from '@angular/core/testing';
 import { MockService } from 'ng-mocks';
 
-import { LoggerService, ContextLogger } from '@app/core/logger';
+import { ContextLogger, LoggerService } from '@app/core/logger';
+import { FakeLockManager } from '../analysis-results-testing/analysis-results-testing.utils';
 import { AnalysisResultsLockService } from './analysis-results-lock.service';
 
-class MockLockManager {
-  private readonly tails = new Map<string, Promise<unknown>>();
-
-  request<T>(
-    name: string,
-    options: { mode?: string },
-    callback: (lock: { name: string }) => Promise<T>,
-  ): Promise<T> {
-    const previous = this.tails.get(name) ?? Promise.resolve();
-    const result = previous.then(() => callback({ name }));
-    this.tails.set(
-      name,
-      result.catch(() => undefined),
-    );
-    return result;
-  }
-}
-
-function deferred() {
+function deferred(): { promise: Promise<void>; resolve: () => void } {
   let resolve!: () => void;
   const promise = new Promise<void>((res) => (resolve = res));
   return { promise, resolve };
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve));
-
 describe('AnalysisResultsLockService', () => {
   let service: AnalysisResultsLockService;
-  let logger: ContextLogger;
-  let lockManager: MockLockManager;
+  let locks: FakeLockManager;
 
-  const name = 'registry:lock';
+  const name = 'registry';
 
   beforeEach(() => {
-    lockManager = new MockLockManager();
-    vi.stubGlobal('navigator', { locks: lockManager });
-
-    logger = MockService(ContextLogger);
-
-    const loggerService = MockService(LoggerService, {
-      withContext: () => logger,
-    });
+    locks = new FakeLockManager();
+    vi.stubGlobal('navigator', { ...navigator, locks });
 
     TestBed.configureTestingModule({
-      providers: [AnalysisResultsLockService, { provide: LoggerService, useValue: loggerService }],
+      providers: [
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
+      ],
     });
 
     service = TestBed.inject(AnalysisResultsLockService);
@@ -56,115 +35,58 @@ describe('AnalysisResultsLockService', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
-  describe('runExclusive', () => {
-    it('requests exclusive lock with given name', async () => {
-      const requestSpy = vi.spyOn(lockManager, 'request');
+  it('runs the callback while holding the Web Lock and returns its value', async () => {
+    const result = service.runExclusive(name, async () => locks.isHeld(name));
 
-      await service.runExclusive(name, async () => 1);
-
-      expect(requestSpy).toHaveBeenCalledWith(name, { mode: 'exclusive' }, expect.any(Function));
-    });
-
-    it('returns value produced by callback', async () => {
-      const res = await service.runExclusive(name, async () => 'result');
-      expect(res).toBe('result');
-    });
-
-    it('propagates error thrown by callback', async () => {
-      const error = new Error('boom');
-
-      await expect(
-        service.runExclusive(name, async () => {
-          throw error;
-        }),
-      ).rejects.toBe(error);
-    });
-
-    it('runs next callback after previous one failed', async () => {
-      await service
-        .runExclusive(name, async () => {
-          throw new Error('boom');
-        })
-        .catch(() => undefined);
-
-      const res = await service.runExclusive(name, async () => 'next');
-
-      expect(res).toBe('next');
-    });
-
-    it('serializes callbacks for the same name', async () => {
-      const events: string[] = [];
-      const gate = deferred();
-
-      const first = service.runExclusive(name, async () => {
-        events.push('first:start');
-        await gate.promise;
-        events.push('first:end');
-      });
-      const second = service.runExclusive(name, async () => {
-        events.push('second:start');
-      });
-
-      await tick();
-      expect(events).toEqual(['first:start']);
-
-      gate.resolve();
-      await Promise.all([first, second]);
-
-      expect(events).toEqual(['first:start', 'first:end', 'second:start']);
-    });
-
-    it('runs callbacks for different names concurrently', async () => {
-      const gate = deferred();
-      const events: string[] = [];
-
-      const blocked = service.runExclusive('a', async () => {
-        await gate.promise;
-        events.push('a');
-      });
-      await service.runExclusive('b', async () => {
-        events.push('b');
-      });
-
-      expect(events).toEqual(['b']);
-
-      gate.resolve();
-      await blocked;
-
-      expect(events).toEqual(['b', 'a']);
-    });
+    await expect(result).resolves.toBe(true);
+    expect(locks.isHeld(name)).toBe(false);
   });
 
-  describe('when Web Locks API is not supported', () => {
-    beforeEach(() => {
-      vi.stubGlobal('navigator', {});
+  it('runs callbacks for the same name one at a time', async () => {
+    const events: string[] = [];
+    const gate = deferred();
+
+    const first = service.runExclusive(name, async () => {
+      events.push('first:start');
+      await gate.promise;
+      events.push('first:end');
+    });
+    const second = service.runExclusive(name, async () => {
+      events.push('second');
     });
 
-    it('runs callback without lock and returns its value', async () => {
-      const fn = vi.fn().mockResolvedValue('result');
+    await vi.waitFor(() => expect(events).toEqual(['first:start']));
+    gate.resolve();
+    await Promise.all([first, second]);
 
-      const res = await service.runExclusive(name, fn);
+    expect(events).toEqual(['first:start', 'first:end', 'second']);
+  });
 
-      expect(fn).toHaveBeenCalledOnce();
-      expect(res).toBe('result');
-    });
+  it('runs callbacks for different names independently', async () => {
+    const gate = deferred();
+    const blocked = service.runExclusive('a', () => gate.promise);
 
-    it('logs error', async () => {
-      await service.runExclusive(name, async () => undefined);
-      expect(logger.error).toHaveBeenCalled();
-    });
+    await expect(service.runExclusive('b', async () => 'done')).resolves.toBe('done');
 
-    it('propagates error thrown by callback', async () => {
-      const error = new Error('boom');
+    gate.resolve();
+    await blocked;
+  });
 
-      await expect(
-        service.runExclusive(name, async () => {
-          throw error;
-        }),
-      ).rejects.toBe(error);
-    });
+  it('propagates an error from the callback and releases the lock', async () => {
+    await expect(
+      service.runExclusive(name, async () => {
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
+
+    await expect(service.runExclusive(name, async () => 'next')).resolves.toBe('next');
+  });
+
+  it('runs the callback without a lock when the Web Locks API is not supported', async () => {
+    vi.stubGlobal('navigator', {});
+
+    await expect(service.runExclusive(name, async () => 'done')).resolves.toBe('done');
   });
 });

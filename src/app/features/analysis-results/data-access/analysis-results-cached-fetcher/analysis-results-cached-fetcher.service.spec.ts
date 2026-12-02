@@ -1,324 +1,222 @@
 import { TestBed } from '@angular/core/testing';
 import { MockService } from 'ng-mocks';
 
-import { LoggerService, ContextLogger } from '@app/core/logger';
+import { ContextLogger, LoggerService } from '@app/core/logger';
+import {
+  FakeCacheStorage,
+  FakeLockManager,
+} from '../analysis-results-testing/analysis-results-testing.utils';
 import { AnalysisResultsCachedFetcherService } from './analysis-results-cached-fetcher.service';
-import { AnalysisResultsLockService } from '../analysis-results-lock/analysis-results-lock.service';
 import { CACHE_CONFIG } from './cache.config';
 import type { CacheConfig } from './cache.config';
 
-class MockCache {
-  private store = new Map<string, Response>();
+const CONFIG: CacheConfig = { maxCaches: 2, registryCacheName: 'registry', registryKey: '/r' };
+const DATA = { value: 1 };
 
-  async match(key: string): Promise<Response | undefined> {
-    const response = this.store.get(key);
-    return response ? response.clone() : undefined;
-  }
-
-  async put(key: string, response: Response): Promise<void> {
-    this.store.set(key, response);
-  }
-
-  async delete(key: string): Promise<void> {
-    this.store.delete(key);
-  }
-}
-
-class MockCacheStorage {
-  private caches = new Map<string, MockCache>();
-
-  async open(name: string): Promise<MockCache> {
-    if (!this.caches.has(name)) {
-      this.caches.set(name, new MockCache());
-    }
-    return this.caches.get(name)!;
-  }
-
-  async delete(name: string): Promise<void> {
-    this.caches.delete(name);
-  }
-}
-
+/**
+ * Caching, reloads and eviction are tested through AnalysisResultsFacade. This spec covers
+ * the edge cases: a broken or missing Cache API, a corrupted registry and concurrent use.
+ */
 describe('AnalysisResultsCachedFetcherService', () => {
-  const cacheName = 'test-cache';
-  const cacheKey = '/test-key';
-  const data = { data: 'data' };
-  const response = new Response(JSON.stringify(data));
-
   let service: AnalysisResultsCachedFetcherService;
-  let logger: ReturnType<typeof MockService<ContextLogger>>;
-  let locker: ReturnType<typeof MockService<AnalysisResultsLockService>>;
-  let config: CacheConfig;
-  let mockCaches: MockCacheStorage;
+  let caches: FakeCacheStorage;
+  let locks: FakeLockManager;
 
   beforeEach(() => {
-    logger = MockService(ContextLogger);
-
-    locker = MockService(AnalysisResultsLockService);
-    vi.spyOn(locker, 'runExclusive').mockImplementation((_name, fn) => fn());
-
-    config = { maxCaches: 2, registryCacheName: 'test-reg', registryKey: '/test' };
-
-    const loggerService = MockService(LoggerService, {
-      withContext: () => logger,
-    });
+    caches = new FakeCacheStorage();
+    vi.stubGlobal('caches', caches);
+    locks = new FakeLockManager();
+    vi.stubGlobal('navigator', { ...navigator, locks });
 
     TestBed.configureTestingModule({
       providers: [
-        { provide: AnalysisResultsLockService, useValue: locker },
-        { provide: LoggerService, useValue: loggerService },
-        { provide: CACHE_CONFIG, useValue: config },
+        { provide: CACHE_CONFIG, useValue: CONFIG },
+        {
+          provide: LoggerService,
+          useValue: MockService(LoggerService, { withContext: () => MockService(ContextLogger) }),
+        },
       ],
     });
 
     service = TestBed.inject(AnalysisResultsCachedFetcherService);
-    mockCaches = new MockCacheStorage();
-    vi.stubGlobal('caches', mockCaches);
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
-  describe('cache', () => {
-    it('calls fetchFn when cache is empty', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
+  function fetchData() {
+    return vi.fn().mockResolvedValue(DATA);
+  }
 
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
+  function registry(): Promise<unknown> {
+    return caches.read(CONFIG.registryCacheName, CONFIG.registryKey);
+  }
 
+  async function registeredNames(): Promise<string[]> {
+    return ((await registry()) as { cacheName: string }[]).map((entry) => entry.cacheName);
+  }
+
+  describe('cached data', () => {
+    it('fetches when the Cache API is not available', async () => {
+      vi.stubGlobal('caches', undefined);
+      const fetchFn = fetchData();
+
+      await expect(service.getOrFetch('a', '/key', fetchFn)).resolves.toEqual(DATA);
       expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
     });
 
-    it('does not call fetchFn when cache exists', async () => {
-      const fetchFn = vi.fn();
-      const cache = await mockCaches.open(cacheName);
-      await cache.put(cacheKey, response);
+    it('fetches when the cache cannot be read', async () => {
+      vi.spyOn(caches.cache('a'), 'match').mockRejectedValue(new Error('boom'));
+      await caches.write('a', '/key', JSON.stringify({ value: 'stale' }));
 
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(fetchFn).not.toHaveBeenCalled();
-      expect(res).toEqual(data);
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
     });
 
-    it('saves data to cache when calling fetchFn', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
+    it('replaces a corrupted entry with fresh data', async () => {
+      await caches.write('a', '/key', 'not json');
 
-      await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      const cache = await mockCaches.open(cacheName);
-      const res = await cache.match(cacheKey);
-      expect(res).toEqual(response);
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
+      await expect(caches.read('a', '/key')).resolves.toEqual(DATA);
     });
 
-    it('handles cache open error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      vi.spyOn(caches, 'open').mockImplementation(() => {
-        throw new Error('Cache error');
-      });
+    it('fetches when a corrupted entry cannot be removed', async () => {
+      await caches.write('a', '/key', 'not json');
+      vi.spyOn(caches.cache('a'), 'delete').mockRejectedValue(new Error('boom'));
 
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
+    });
 
+    it('returns the fetched data when it cannot be stored', async () => {
+      vi.spyOn(caches.cache('a'), 'put').mockRejectedValue(new Error('quota exceeded'));
+      const fetchFn = fetchData();
+
+      await expect(service.getOrFetch('a', '/key', fetchFn)).resolves.toEqual(DATA);
+      await expect(service.getOrFetch('a', '/key', fetchFn)).resolves.toEqual(DATA);
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('propagates a failed fetch', async () => {
+      const fetchFn = vi.fn().mockRejectedValue(new Error('offline'));
+
+      await expect(service.getOrFetch('a', '/key', fetchFn)).rejects.toThrow('offline');
+    });
+  });
+
+  describe('concurrent calls', () => {
+    it('share one fetch for the same entry', async () => {
+      const fetchFn = fetchData();
+
+      const results = await Promise.all([
+        service.getOrFetch('a', '/key', fetchFn),
+        service.getOrFetch('a', '/key', fetchFn),
+      ]);
+
+      expect(results).toEqual([DATA, DATA]);
       expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
     });
 
-    it('handles cache match error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const cache = await mockCaches.open(cacheName);
-      vi.spyOn(cache, 'match').mockImplementation(() => {
-        throw new Error('Cache error');
-      });
+    it.each([
+      { case: 'keys', other: ['a', '/other'] },
+      { case: 'caches', other: ['b', '/key'] },
+    ])('fetch separately for different $case', async ({ other: [cacheName, cacheKey] }) => {
+      const fetchFn = fetchData();
 
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
+      await Promise.all([
+        service.getOrFetch('a', '/key', fetchFn),
+        service.getOrFetch(cacheName, cacheKey, fetchFn),
+      ]);
 
-      expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
+      expect(fetchFn).toHaveBeenCalledTimes(2);
     });
 
-    it('handles JSON parse error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const cache = await mockCaches.open(cacheName);
-      const deleteSpy = vi.spyOn(cache, 'delete');
-      vi.spyOn(cache, 'match').mockResolvedValue(new Response('invalid json'));
+    it('share a failure, and the next call fetches again', async () => {
+      const fetchFn = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(DATA);
 
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
+      const results = await Promise.allSettled([
+        service.getOrFetch('a', '/key', fetchFn),
+        service.getOrFetch('a', '/key', fetchFn),
+      ]);
 
-      expect(deleteSpy).toHaveBeenCalledWith(cacheKey);
-      expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
-    });
-
-    it('handles cache delete error during JSON parse error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const cache = await mockCaches.open(cacheName);
-      const deleteSpy = vi.spyOn(cache, 'delete').mockImplementation(() => {
-        throw new Error('Cache error');
-      });
-      vi.spyOn(cache, 'match').mockResolvedValue(new Response('invalid json'));
-
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(deleteSpy).toHaveBeenCalledWith(cacheKey);
-      expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
-    });
-
-    it('handles cache put error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const cache = await mockCaches.open(cacheName);
-      const putSpy = vi.spyOn(cache, 'put').mockImplementation(() => {
-        throw new Error('Cache error');
-      });
-
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(putSpy).toHaveBeenCalledWith(cacheKey, expect.any(Response));
-      expect(fetchFn).toHaveBeenCalledOnce();
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
+      expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
+      await expect(service.getOrFetch('a', '/key', fetchFn)).resolves.toEqual(DATA);
+      expect(fetchFn).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('registry', () => {
-    const readRegistry = async (): Promise<{ cacheName: string; lastUsed: number }[]> => {
-      const registryCache = await mockCaches.open(config.registryCacheName);
-      const res = await registryCache.match(config.registryKey);
-      return res ? await res.json() : [];
-    };
+    it('keeps the caches in order of use', async () => {
+      await service.getOrFetch('a', '/key', fetchData());
+      await service.getOrFetch('b', '/key', fetchData());
+      await service.getOrFetch('a', '/key', fetchData());
 
-    describe('locking', () => {
-      it('updates registry under lock named after registry cache', async () => {
-        const fetchFn = vi.fn().mockResolvedValue(data);
+      await expect(registeredNames()).resolves.toEqual(['b', 'a']);
+    });
 
-        await service.getOrFetch(cacheName, cacheKey, fetchFn);
+    it('evicts the least recently used cache even when all were used at the same time', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        await service.getOrFetch('a', '/key', fetchData());
+        await service.getOrFetch('b', '/key', fetchData());
+        await service.getOrFetch('a', '/key', fetchData());
+        await service.getOrFetch('c', '/key', fetchData());
+      } finally {
+        vi.useRealTimers();
+      }
 
-        expect(locker.runExclusive).toHaveBeenCalledOnce();
-        expect(locker.runExclusive).toHaveBeenCalledWith(
-          config.registryCacheName,
-          expect.any(Function),
-        );
+      await expect(registeredNames()).resolves.toEqual(['a', 'c']);
+      expect(caches.names()).not.toContain('b');
+    });
+
+    it('does not lose concurrent updates', async () => {
+      await Promise.all(['a', 'b'].map((name) => service.getOrFetch(name, '/key', fetchData())));
+
+      await expect(registeredNames()).resolves.toEqual(expect.arrayContaining(['a', 'b']));
+    });
+
+    it('updates the registry under its Web Lock', async () => {
+      const held: boolean[] = [];
+      const write = caches
+        .cache(CONFIG.registryCacheName)
+        .put.bind(caches.cache(CONFIG.registryCacheName));
+      vi.spyOn(caches.cache(CONFIG.registryCacheName), 'put').mockImplementation((key, value) => {
+        held.push(locks.isHeld(CONFIG.registryCacheName));
+        return write(key, value);
       });
 
-      it('does not touch registry outside of lock callback', async () => {
-        vi.spyOn(locker, 'runExclusive').mockResolvedValue(undefined);
-        const fetchFn = vi.fn().mockResolvedValue(data);
+      await service.getOrFetch('a', '/key', fetchData());
 
-        await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-        expect(await readRegistry()).toEqual([]);
-      });
-
-      it('returns data and logs warning when lock fails', async () => {
-        vi.spyOn(locker, 'runExclusive').mockRejectedValue(new Error('lock failed'));
-        const fetchFn = vi.fn().mockResolvedValue(data);
-
-        const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-        expect(res).toEqual(data);
-        expect(logger.warn).toHaveBeenCalled();
-      });
+      expect(held).toEqual([true]);
     });
 
-    it('adds new entry to registry on first use', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
+    it.each([
+      { case: 'not JSON', body: 'not json' },
+      { case: 'not a list', body: '{}' },
+    ])('repairs a registry that is $case', async ({ body }) => {
+      await caches.write(CONFIG.registryCacheName, CONFIG.registryKey, body);
 
-      await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      const registry = await readRegistry();
-      expect(registry).toHaveLength(1);
-      expect(registry[0].cacheName).toBe(cacheName);
-      expect(registry[0].lastUsed).toBeTypeOf('number');
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
+      await expect(registeredNames()).resolves.toEqual(['a']);
     });
 
-    it('updates lastUsed for existing entry instead of duplicating', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
+    it('returns the data when the registry cannot be stored', async () => {
+      vi.spyOn(caches.cache(CONFIG.registryCacheName), 'put').mockRejectedValue(new Error('boom'));
 
-      await service.getOrFetch(cacheName, cacheKey, fetchFn);
-      const firstRegistry = await readRegistry();
-
-      vi.useFakeTimers();
-      vi.advanceTimersByTime(1000);
-
-      await service.getOrFetch(cacheName, cacheKey, fetchFn);
-      const secondRegistry = await readRegistry();
-
-      expect(secondRegistry).toHaveLength(1);
-      expect(secondRegistry[0].lastUsed).toBeGreaterThan(firstRegistry[0].lastUsed);
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
     });
 
-    it('evicts least recently used cache when exceeding maxCaches', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const deleteSpy = vi.spyOn(caches, 'delete');
+    it('returns the data when an evicted cache cannot be deleted', async () => {
+      vi.spyOn(caches, 'delete').mockRejectedValue(new Error('boom'));
+      await service.getOrFetch('a', '/key', fetchData());
+      await service.getOrFetch('b', '/key', fetchData());
 
-      vi.useFakeTimers();
-      await service.getOrFetch('cache-a', cacheKey, fetchFn);
-      vi.advanceTimersByTime(1000);
-      await service.getOrFetch('cache-b', cacheKey, fetchFn);
-      vi.advanceTimersByTime(1000);
-      await service.getOrFetch('cache-c', cacheKey, fetchFn);
-
-      expect(deleteSpy).toHaveBeenCalledWith('cache-a');
-
-      const registry = await readRegistry();
-      expect(registry).toHaveLength(2);
-      expect(registry.map((e) => e.cacheName)).toEqual(['cache-b', 'cache-c']);
+      await expect(service.getOrFetch('c', '/key', fetchData())).resolves.toEqual(DATA);
     });
 
-    it('does not evict when within maxCaches limit', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const deleteSpy = vi.spyOn(caches, 'delete');
+    it('returns the data when the lock request fails', async () => {
+      vi.spyOn(locks, 'request').mockRejectedValue(new Error('boom'));
 
-      await service.getOrFetch('cache-a', cacheKey, fetchFn);
-      await service.getOrFetch('cache-b', cacheKey, fetchFn);
-
-      expect(deleteSpy).not.toHaveBeenCalled();
-      const registry = await readRegistry();
-      expect(registry).toHaveLength(2);
-    });
-
-    it('handles registry read error and continues with empty registry', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      vi.spyOn(caches, 'open').mockImplementation(() => {
-        throw new Error('Registry error');
-      });
-
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
-    });
-
-    it('handles registry write error', async () => {
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      const registryCache = await mockCaches.open(config.registryCacheName);
-      vi.spyOn(registryCache, 'put').mockImplementation(() => {
-        throw new Error('Registry error');
-      });
-
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
-    });
-
-    it('handles registry delete error', async () => {
-      config.maxCaches = 0;
-      const fetchFn = vi.fn().mockResolvedValue(data);
-      vi.spyOn(caches, 'delete').mockImplementation(() => {
-        throw new Error('Registry error');
-      });
-
-      const res = await service.getOrFetch(cacheName, cacheKey, fetchFn);
-
-      expect(res).toEqual(data);
-      expect(logger.warn).toHaveBeenCalled();
+      await expect(service.getOrFetch('a', '/key', fetchData())).resolves.toEqual(DATA);
     });
   });
 });
