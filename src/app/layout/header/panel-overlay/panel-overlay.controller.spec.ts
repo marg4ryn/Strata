@@ -10,7 +10,8 @@ import { PanelOverlayController } from './panel-overlay.controller';
 /**
  * Overlay behavior (Escape, outside clicks, focus return) is tested through
  * PanelTriggerComponent. This spec covers the controller's own contract: attach() and
- * detach() are idempotent, and attach() focuses the panel's first control.
+ * detach() are idempotent, attach() focuses the panel's first control, and detach() returns
+ * focus to the trigger only when it was inside the panel.
  */
 @Component({
   imports: [CdkPortal],
@@ -89,6 +90,25 @@ describe('PanelOverlayController', () => {
     controller.attach();
 
     expect(document.activeElement).toBe(overlay.querySelector('.first'));
+  });
+
+  it('returns focus to the trigger when focus was inside the panel', () => {
+    controller.attach();
+    controller.detach();
+
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('leaves focus where it is when it was outside the panel', () => {
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    controller.attach();
+    outside.focus();
+
+    controller.detach();
+
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
   });
 
   it('leaves focus untouched when detached without being attached', () => {

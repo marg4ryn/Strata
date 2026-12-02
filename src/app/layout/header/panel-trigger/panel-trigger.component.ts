@@ -8,6 +8,7 @@ import {
   input,
   inject,
   effect,
+  untracked,
 } from '@angular/core';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay } from '@angular/cdk/overlay';
@@ -51,7 +52,17 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
     });
 
     effect(
-      () => (this.facade().showPanel() ? this.controller.attach() : this.controller.detach()),
+      () => {
+        const open = this.facade().showPanel();
+        untracked(() => {
+          if (open) {
+            this.coordinator.notifyOpened(this.facade());
+            this.controller.attach();
+          } else {
+            this.controller.detach();
+          }
+        });
+      },
       { injector: this.injector },
     );
   }
@@ -63,7 +74,6 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
     }
 
     window.scrollTo({ top: 0, behavior: 'auto' });
-    this.coordinator.notifyOpened(this.facade());
     this.facade().openPanel();
   }
 

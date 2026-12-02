@@ -44,9 +44,12 @@ export class PanelOverlayController {
   detach(): void {
     if (!this.overlayRef) return;
 
+    const focusWasInside = this.overlayRef.overlayElement.contains(document.activeElement);
+
     this.overlayRef.dispose();
     this.overlayRef = null;
-    this.config.trigger.nativeElement.focus();
+
+    if (focusWasInside) this.config.trigger.nativeElement.focus();
   }
 
   // The panel content is projected, so it is created once with the header and a focus trap

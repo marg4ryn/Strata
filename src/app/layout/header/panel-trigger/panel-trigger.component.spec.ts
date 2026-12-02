@@ -33,7 +33,11 @@ function createFacade() {
       </app-panel-trigger>
     }
     <app-panel-trigger [facade]="second" label="Second panel">
-      <div panel-content class="second-content">Second content</div>
+      <!-- No cdkTrapFocus: focus falls back to the first control in the whole panel. -->
+      <div panel-content class="second-content">
+        Second content
+        <button class="inside">Inside</button>
+      </div>
     </app-panel-trigger>
     <button class="outside">Outside</button>
   `,
@@ -86,6 +90,8 @@ describe('PanelTriggerComponent', () => {
   async function click(target: HTMLElement): Promise<void> {
     // CDK detects outside clicks from a pointerdown followed by a click.
     target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    // Browsers focus a clicked button; jsdom does not.
+    target.focus();
     target.click();
     await render();
   }
@@ -153,6 +159,31 @@ describe('PanelTriggerComponent', () => {
       expect(panel('first')).toBeNull();
       expect(panel('second')).not.toBeNull();
     });
+
+    it('closes other panels when one is opened by its facade', async () => {
+      await click(trigger('First panel'));
+
+      host.second.openPanel();
+      await render();
+
+      expect(panel('first')).toBeNull();
+      expect(panel('second')).not.toBeNull();
+    });
+
+    // Both directions, because the closing panel's effect may run before or after the opening one's.
+    it('keeps focus in the new panel when switching to a later panel', async () => {
+      await click(trigger('First panel'));
+      await click(trigger('Second panel'));
+
+      expect(document.activeElement).toBe(panel('second')!.querySelector('.inside'));
+    });
+
+    it('keeps focus in the new panel when switching to an earlier panel', async () => {
+      await click(trigger('Second panel'));
+      await click(trigger('First panel'));
+
+      expect(document.activeElement).toBe(panel('first')!.querySelector('.inside'));
+    });
   });
 
   describe('closing', () => {
@@ -167,10 +198,19 @@ describe('PanelTriggerComponent', () => {
       expect(trigger('First panel').getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('returns focus to the trigger', async () => {
-      await click(trigger('First panel'));
+    it('returns focus to the trigger when closed from inside the panel', async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await render();
 
       expect(document.activeElement).toBe(trigger('First panel'));
+    });
+
+    it('leaves focus where the user clicked outside the panel', async () => {
+      const outside = fixture.nativeElement.querySelector('.outside');
+
+      await click(outside);
+
+      expect(document.activeElement).toBe(outside);
     });
 
     it('closes the panel when the facade closes it', async () => {
