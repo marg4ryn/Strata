@@ -91,14 +91,20 @@ describe('BarChartSectionComponent', () => {
     expect(chart().data.datasets[0].data).toEqual([7]);
   });
 
-  it('shows that there is no data instead of the chart and the dropdown', async () => {
-    fixture.componentInstance.series.set([]);
-    const element = await render();
+  it.each([
+    { case: 'no series', series: [] },
+    { case: 'series without points', series: [{ ...ADDED, points: [] }] },
+  ])(
+    'shows that there is no data instead of the chart and the dropdown for $case',
+    async ({ series }) => {
+      fixture.componentInstance.series.set(series);
+      const element = await render();
 
-    expect(element.querySelector('.bar-chart-section__no-data')!.textContent!.trim()).toBe(
-      'No data to display',
-    );
-    expect(element.querySelector('canvas')).toBeNull();
-    expect(dropdown()).toBeNull();
-  });
+      expect(element.querySelector('.bar-chart-section__no-data')!.textContent!.trim()).toBe(
+        'No data to display',
+      );
+      expect(element.querySelector('canvas')).toBeNull();
+      expect(dropdown()).toBeNull();
+    },
+  );
 });

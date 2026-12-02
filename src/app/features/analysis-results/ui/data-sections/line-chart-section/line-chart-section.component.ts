@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
@@ -22,6 +22,9 @@ import type {
 export class LineChartSectionComponent {
   series = input.required<ChartSeries[]>();
   modes = input<ChartAggregationMode[]>(['sum']);
+
+  /** Pages pass their series even without points, and an empty chart would show nothing. */
+  readonly hasData = computed(() => this.series().some((s) => s.points.length > 0));
 
   readonly ariaLabelKey = marker('analysisResults.aggregation.ariaLabel');
   readonly selectedPeriod = signal<ChartAggregationPeriod>('week');

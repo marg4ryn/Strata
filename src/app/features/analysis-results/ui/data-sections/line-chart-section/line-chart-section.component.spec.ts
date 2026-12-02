@@ -104,14 +104,20 @@ describe('LineChartSectionComponent', () => {
     expect(chart().data.datasets[0].data).toEqual([2, 4]);
   });
 
-  it('shows that there is no data instead of the chart and the dropdown', async () => {
-    fixture.componentInstance.series.set([]);
-    const element = await render();
+  it.each([
+    { case: 'no series', series: [] },
+    { case: 'series without points', series: [{ ...COMMITS, points: [] }] },
+  ])(
+    'shows that there is no data instead of the chart and the dropdown for $case',
+    async ({ series }) => {
+      fixture.componentInstance.series.set(series);
+      const element = await render();
 
-    expect(element.querySelector('.line-chart-section__no-data')!.textContent!.trim()).toBe(
-      'No data to display',
-    );
-    expect(element.querySelector('canvas')).toBeNull();
-    expect(dropdown()).toBeNull();
-  });
+      expect(element.querySelector('.line-chart-section__no-data')!.textContent!.trim()).toBe(
+        'No data to display',
+      );
+      expect(element.querySelector('canvas')).toBeNull();
+      expect(dropdown()).toBeNull();
+    },
+  );
 });

@@ -4,7 +4,7 @@
       <span class="bar-chart-section__title">
         <ng-content />
       </span>
-      @if (series().length > 0) {
+      @if (hasData()) {
         <app-dropdown
           class="bar-chart-section__dropdown"
           [options]="options"
@@ -16,7 +16,7 @@
     </div>
   </ng-container>
   <ng-container slot="content">
-    @if (series().length > 0) {
+    @if (hasData()) {
       <app-bar-chart [series]="series()" [period]="selectedPeriod()" />
     } @else {
       <span class="bar-chart-section__no-data">
