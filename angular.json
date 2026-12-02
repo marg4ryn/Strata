@@ -114,7 +114,6 @@
             "runnerConfig": "vitest.config.ts",
             "coverageExclude": ["**/*-testing/**"],
             "exclude": [
-              "app/features/analysis-results/code-city/feature/code-city-shell/code-city-shell.component.spec.ts",
               "app/features/analysis-results/code-city/feature/repo-explorer-panel/repo-explorer-panel.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/abandoned-code/abandoned-code.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/change-coupling/change-coupling.component.spec.ts",

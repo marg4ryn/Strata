@@ -1,22 +1,264 @@
+import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import type { BreakpointState } from '@angular/cdk/layout';
+import { BehaviorSubject, map } from 'rxjs';
+
+import { getTranslocoModule } from '@app/core/transloco';
+import { AnalysisResultsFacade } from '../../../analysis-results.facade';
+import type { CodeCityData } from '../../../models/code-city.model';
+import type { FileDetails } from '../../../models/file-details.model';
+import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
+import { CodeCityTemplateDirective } from '../../ui/code-city-template/code-city-template.directive';
+import { CITY_RENDERER_FACTORY, CodeCityComponent } from '../../ui/code-city/code-city.component';
+import type { PathColorData } from '../../ui/scene/scene.model';
+import { createFakeRenderer, file, folder } from '../../ui/scene/scene-testing/scene-testing.utils';
 import { CodeCityShellComponent } from './code-city-shell.component';
 
-describe.skip('CodeCityShellComponent', () => {
-  let component: CodeCityShellComponent;
-  let fixture: ComponentFixture<CodeCityShellComponent>;
+const CITY: CodeCityData = {
+  cityNode: folder('/', folder('src', file('src/main.ts'), file('src/app.ts')), file('README.md')),
+  cityItems: [
+    { path: 'src', name: 'src', type: 'dir' },
+    { path: 'src/main.ts', name: 'main.ts', type: 'file' },
+    { path: 'src/app.ts', name: 'app.ts', type: 'file' },
+    { path: 'README.md', name: 'README.md', type: 'file' },
+  ],
+};
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CodeCityShellComponent],
-    }).compileComponents();
+const HOTSPOTS: PathColorData[] = [{ path: 'src/main.ts', color: 0xff0000, intensity: 1 }];
+const CODE_AGE: PathColorData[] = [{ path: 'src/app.ts', color: 0x00ff00, intensity: 1 }];
 
-    fixture = TestBed.createComponent(CodeCityShellComponent);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+/** Like the Code City pages: a sidebar template and the colors of the city, from route data. */
+@Component({
+  imports: [CodeCityTemplateDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ng-template shellTemplate
+    ><p class="page-list">{{ name() }}</p></ng-template
+  >`,
+})
+class PageComponent {
+  private readonly state = inject(CodeCityStateService);
+
+  readonly name = input.required<string>();
+  readonly colors = input.required<PathColorData[]>();
+
+  constructor() {
+    effect((onCleanup) => {
+      this.state.colorData.set(this.colors());
+      onCleanup(() => this.state.colorData.set([]));
+    });
+  }
+}
+
+/**
+ * The shell is rendered with its real city, search bar and explorer. The facade, the screen
+ * width and WebGL are faked.
+ */
+describe('CodeCityShellComponent', () => {
+  let harness: RouterTestingHarness;
+  let narrowScreen: BehaviorSubject<boolean>;
+  let getCodeCityData: ReturnType<typeof vi.fn<(id: string) => Promise<CodeCityData>>>;
+  let getFileDetails: ReturnType<typeof vi.fn<(id: string, path: string) => Promise<FileDetails>>>;
+
+  beforeEach(() => {
+    narrowScreen = new BehaviorSubject(false);
+    getCodeCityData = vi.fn(async () => CITY);
+    // The explorer's file details are not what the shell shows.
+    getFileDetails = vi.fn(() => new Promise<FileDetails>(() => {}));
+
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        provideRouter(
+          [
+            {
+              path: 'analysis/:id/code-city',
+              component: CodeCityShellComponent,
+              children: [
+                {
+                  path: 'hotspots',
+                  component: PageComponent,
+                  data: { name: 'Hotspots', colors: HOTSPOTS },
+                },
+                {
+                  path: 'code-age',
+                  component: PageComponent,
+                  data: { name: 'Code age', colors: CODE_AGE },
+                },
+              ],
+            },
+          ],
+          withComponentInputBinding(),
+        ),
+        { provide: AnalysisResultsFacade, useValue: { getCodeCityData, getFileDetails } },
+        { provide: CITY_RENDERER_FACTORY, useValue: createFakeRenderer },
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: () =>
+              narrowScreen.pipe(map((matches): BreakpointState => ({ matches, breakpoints: {} }))),
+          },
+        },
+      ],
+    });
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    harness?.fixture.destroy();
+  });
+
+  /** Opens a page and waits until the city data is shown. */
+  async function open(url = '/analysis/analysis-1/code-city/hotspots'): Promise<void> {
+    harness = await RouterTestingHarness.create(url);
+    await settle();
+  }
+
+  async function settle(): Promise<void> {
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  function element(): HTMLElement {
+    return harness.fixture.nativeElement;
+  }
+
+  function text(selector: string): string | null {
+    return element().querySelector(selector)?.textContent?.trim() ?? null;
+  }
+
+  function city(): CodeCityComponent | null {
+    return harness.fixture.debugElement.query(By.directive(CodeCityComponent))?.componentInstance;
+  }
+
+  /** The names in the explorer's list of a folder. */
+  function explorerItems(): string[] {
+    return Array.from(element().querySelectorAll('.repo-explorer-panel__item'), (item) =>
+      item.getAttribute('aria-label')!,
+    );
+  }
+
+  /**
+   * Selects the first result of a search. The explorer then loads the file's details, which
+   * never arrive, so the app does not become stable again.
+   */
+  function search(query: string): void {
+    const input = element().querySelector<HTMLInputElement>('.search-bar__input')!;
+    input.focus();
+    input.value = query;
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    element().querySelector<HTMLButtonElement>('.search-bar__result')!.click();
+    harness.detectChanges();
+  }
+
+  describe('on wide screens', () => {
+    it('loads the city of the analysis and shows it with the search bar and the explorer', async () => {
+      await open();
+
+      expect(getCodeCityData).toHaveBeenCalledExactlyOnceWith('analysis-1');
+      expect(city()!.cityNode()).toBe(CITY.cityNode);
+      expect(element().querySelector('app-search-bar')).not.toBeNull();
+      expect(text('.repo-explorer-panel__empty')).toBe(
+        'Select a file or directory to view details',
+      );
+    });
+
+    it('shows the sidebar of the open page and colors the city with its colors', async () => {
+      await open();
+
+      expect(text('.code-city-shell__sidebar .page-list')).toBe('Hotspots');
+      expect(city()!.colorData()).toEqual(HOTSPOTS);
+    });
+
+    it('shows a file selected in the search bar in the explorer and the city', async () => {
+      await open();
+
+      search('main');
+
+      expect(text('.repo-explorer-panel__title')).toBe('main.ts');
+      expect(getFileDetails).toHaveBeenCalledWith('analysis-1', 'src/main.ts');
+      expect(city()!.selectedNodePath()).toBe('src/main.ts');
+    });
+
+    it('keeps the city, the data and the selection when another page is opened', async () => {
+      await open();
+      const shownCity = city();
+      search('main');
+
+      await harness.navigateByUrl('/analysis/analysis-1/code-city/code-age');
+      harness.detectChanges();
+
+      expect(text('.code-city-shell__sidebar .page-list')).toBe('Code age');
+      expect(city()).toBe(shownCity);
+      expect(city()!.colorData()).toEqual(CODE_AGE);
+      expect(city()!.selectedNodePath()).toBe('src/main.ts');
+      expect(text('.repo-explorer-panel__title')).toBe('main.ts');
+      expect(getCodeCityData).toHaveBeenCalledOnce();
+    });
+
+    it('starts and stops rotating the city with the play button', async () => {
+      await open();
+      const button = element().querySelector<HTMLButtonElement>('app-pause-play-button button')!;
+
+      button.click();
+      harness.detectChanges();
+      expect(city()!.autoRotate()).toBe(true);
+
+      button.click();
+      harness.detectChanges();
+      expect(city()!.autoRotate()).toBe(false);
+    });
+
+    it('opens the explorer at the root when the screen becomes narrow', async () => {
+      await open();
+      search('main');
+
+      narrowScreen.next(true);
+      harness.detectChanges();
+
+      expect(text('.repo-explorer-panel__title')).toBe('/');
+      expect(explorerItems()).toEqual(['src', 'README.md']);
+    });
+  });
+
+  describe('on narrow screens', () => {
+    beforeEach(() => {
+      narrowScreen.next(true);
+    });
+
+    it('does not load the city', async () => {
+      await open();
+
+      expect(element().querySelector('app-code-city')).toBeNull();
+      expect(text('.code-city-shell__mobile-notice')).toBe(
+        'The code city visualization is not available on mobile devices.',
+      );
+    });
+
+    it('opens the explorer at the root of the repository', async () => {
+      await open();
+
+      expect(text('.repo-explorer-panel__title')).toBe('/');
+      expect(explorerItems()).toEqual(['src', 'README.md']);
+    });
+
+    it('still shows the sidebar of the open page', async () => {
+      await open();
+
+      expect(text('.code-city-shell__sidebar .page-list')).toBe('Hotspots');
+    });
+  });
+
+  it('shows that the analysis was not found instead of the city', async () => {
+    getCodeCityData.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+
+    await open();
+
+    expect(element().querySelector('app-analysis-not-found')).not.toBeNull();
+    expect(element().querySelector('.code-city-shell')).toBeNull();
   });
 });
