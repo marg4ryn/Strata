@@ -10,30 +10,37 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { map } from 'rxjs';
 
-import { AnalysisResultsFacade } from '@app/features/analysis-results/analysis-results.facade';
-import { ResourcePageComponent } from '@app/features/analysis-results/ui/resource/resource-page/resource-page.component';
-import { pageResource } from '@app/features/analysis-results/utils/page-resource/page-resource.utils';
+import { AnalysisResultsFacade } from '../../../analysis-results.facade';
+import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
+import { pageResource } from '../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
-import { CodeCityComponent } from '@app/features/analysis-results/code-city/ui/code-city/code-city.component';
-import { PausePlayButtonComponent } from '@app/features/analysis-results/code-city/ui/pause-play-button/pause-play-button.component';
-import { SearchBarComponent } from '@app/features/analysis-results/code-city/ui/search-bar/search-bar.component';
+import { CodeCityComponent } from '../../ui/code-city/code-city.component';
+import { PausePlayButtonComponent } from '../../ui/pause-play-button/pause-play-button.component';
+import { SearchBarComponent } from '../../ui/search-bar/search-bar.component';
 import { RepoExplorerPanelComponent } from '../repo-explorer-panel/repo-explorer-panel.component';
 
+/** Must match the narrow-screen media query in the stylesheet. */
+const NARROW_SCREEN = '(max-width: 600px)';
+
+/**
+ * Hosts the Code City pages (ADR 0018): the city, the search bar, the repository explorer and
+ * the pause/play button stay mounted while the routed page changes.
+ */
 @Component({
   selector: 'app-code-city-shell',
   imports: [
     NgTemplateOutlet,
     RouterOutlet,
+    TranslocoPipe,
     ResourcePageComponent,
     CodeCityComponent,
     SearchBarComponent,
     PausePlayButtonComponent,
     RepoExplorerPanelComponent,
-    TranslocoPipe,
   ],
   providers: [CodeCityStateService],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,28 +52,27 @@ export class CodeCityShellComponent {
   private readonly facade = inject(AnalysisResultsFacade);
   protected readonly state = inject(CodeCityStateService);
 
-  id = input.required<string>();
+  readonly id = input.required<string>();
 
-  readonly isMobile = toSignal(
-    this.breakpointObserver.observe('(max-width: 600px)').pipe(map(({ matches }) => matches)),
-    { initialValue: true },
+  protected readonly autoRotate = signal(false);
+
+  protected readonly isNarrowScreen = toSignal(
+    this.breakpointObserver.observe(NARROW_SCREEN).pipe(map(({ matches }) => matches)),
+    { requireSync: true },
   );
 
-  constructor() {
-    effect(() => {
-      const isMobile = this.isMobile();
-      untracked(() => {
-        if (isMobile && this.state.selectedNodePath() !== '/') {
-          this.state.selectedNodePath.set('/');
-        }
-      });
-    });
-  }
-
-  autoRotate = signal<boolean>(false);
-
-  resource = pageResource(
+  protected readonly resource = pageResource(
     () => this.facade.getCodeCityData(this.id()),
     () => this.id(),
   );
+
+  constructor() {
+    // Without the city, the explorer is the only way to browse the repository, so it starts
+    // at the root instead of asking to select a file in the city.
+    effect(() => {
+      if (this.isNarrowScreen()) {
+        untracked(() => this.state.selectedNodePath.set('/'));
+      }
+    });
+  }
 }

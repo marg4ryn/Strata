@@ -6,28 +6,29 @@
       </p>
 
       <div class="code-city-shell__sidebar">
-        <div class="code-city-shell__panel code-city-shell__panel--template">
+        <div class="code-city-shell__panel">
           <ng-container [ngTemplateOutlet]="state.template()" />
         </div>
 
-        <div class="code-city-shell__panel code-city-shell__panel--explorer">
+        <div class="code-city-shell__panel">
           <app-repo-explorer-panel
             [id]="id()"
-            [cityNode]="data?.cityNode"
-            [(selectedNodePath)]="this.state.selectedNodePath"
-            [(hoveredNodePath)]="this.state.hoveredNodePath"
+            [cityNode]="data.cityNode"
+            [(selectedNodePath)]="state.selectedNodePath"
+            [(hoveredNodePath)]="state.hoveredNodePath"
           />
         </div>
       </div>
 
+      <!-- On narrow screens the city is hidden, so it is not even loaded there. -->
       <div class="code-city-shell__code-city">
-        @defer (when !isMobile()) {
+        @defer (when !isNarrowScreen()) {
           <app-code-city
-            [cityNode]="data?.cityNode"
+            [cityNode]="data.cityNode"
             [autoRotate]="autoRotate()"
-            [colorData]="this.state.colorData()"
-            [(selectedNodePath)]="this.state.selectedNodePath"
-            [(hoveredNodePath)]="this.state.hoveredNodePath"
+            [colorData]="state.colorData()"
+            [(selectedNodePath)]="state.selectedNodePath"
+            [(hoveredNodePath)]="state.hoveredNodePath"
             [(keyboardNavigationActive)]="state.keyboardNavigationActive"
           />
         }
@@ -35,9 +36,9 @@
 
       <div class="code-city-shell__searchbar">
         <app-search-bar
-          [items]="data?.cityItems"
-          [(selectedNodePath)]="this.state.selectedNodePath"
-          [(hoveredNodePath)]="this.state.hoveredNodePath"
+          [items]="data.cityItems"
+          [(selectedNodePath)]="state.selectedNodePath"
+          [(hoveredNodePath)]="state.hoveredNodePath"
           [(keyboardNavigationActive)]="state.keyboardNavigationActive"
         />
       </div>

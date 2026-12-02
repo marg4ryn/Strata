@@ -33,10 +33,6 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-
-    &--placeholder {
-      background: var(--color-surface-alt, #eee);
-    }
   }
 
   &__searchbar {
@@ -51,6 +47,7 @@
     right: calc(1.5rem + 280px);
   }
 
+  // The pages' lists and the explorer size themselves with these variables.
   &__panel {
     display: flex;
     flex-direction: column;
@@ -81,13 +78,6 @@
 
     &__code-city {
       inset-inline-start: 300px;
-    }
-
-    &__panel {
-      height: 100%;
-      --code-city-panel-height: 100%;
-      --code-city-panel-min-height: 0;
-      --code-city-panel-max-height: none;
     }
 
     &__searchbar {
