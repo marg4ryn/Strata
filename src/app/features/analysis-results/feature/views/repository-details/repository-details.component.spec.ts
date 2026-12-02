@@ -1,179 +1,254 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import type { Mock } from 'vitest';
+import { Chart } from 'chart.js';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { provideAnalysisCharts } from '../../../ui/charts/charts.providers';
-import { RepositoryDetailsComponent } from './repository-details.component';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import type { RepositorySummary } from '../../../models/repository-summary.model';
+import { RepositoryDetailsComponent } from './repository-details.component';
 
-describe('RepositoryDetailsComponent', () => {
-  let component: RepositoryDetailsComponent;
-  let fixture: ComponentFixture<RepositoryDetailsComponent>;
-  let facade: { getRepositorySummary: Mock };
-
-  const summary: RepositorySummary = {
-    details: {
-      info: {
-        id: 'analysis-1',
-        repositoryUrl: 'https://github.com/example/repository',
-        repositoryName: 'repository',
-        repositoryOwner: 'example',
-        repositoryPlatform: 'GitHub',
-        analysisRangeStartDate: '2026-01-01',
-        analysisRangeEndDate: '2026-01-31',
-        analysisStartedAt: '2026-02-01T10:00:00.000',
-        analysisFinishedAt: '2026-02-01T10:01:00.000',
-        analysisTimeInSeconds: 60,
-      },
-      statistics: {
-        authors: 3,
-        activeAuthors: 2,
-        commits: 10,
-        files: 8,
-        codeLines: 100,
-        commentLines: 20,
-        blankLines: 10,
-        fileTypeStatistics: [
-          { fileType: 'TypeScript', files: 5, codeLines: 70, commentLines: 15, blankLines: 5 },
-          { fileType: 'HTML', files: 3, codeLines: 30, commentLines: 5, blankLines: 5 },
-        ],
-      },
-      staticAnalysis: {
-        bugs: 1,
-        vulnerabilities: 2,
-        codeSmells: 3,
-        complexity: 4,
-        duplicatedLinesDensity: 0.1,
-      },
+/** Both trend days fall in the week starting on Monday, December 29th, 2025. */
+const SUMMARY: RepositorySummary = {
+  details: {
+    info: {
+      id: 'analysis-1',
+      repositoryUrl: 'https://github.com/example/repository',
+      repositoryName: 'repository',
+      repositoryOwner: 'example',
+      repositoryPlatform: 'GitHub',
+      analysisRangeStartDate: '2026-01-01',
+      analysisRangeEndDate: '2026-01-31',
+      analysisStartedAt: '2026-02-01T10:00:00.000',
+      analysisFinishedAt: '2026-02-01T10:01:00.000',
+      analysisTimeInSeconds: 60,
     },
-    trends: [
-      {
-        date: '2026-01-03',
-        commits: 2,
-        uniqueAuthors: 1,
-        activeAuthors: 1,
-        linesAdded: 10,
-        linesDeleted: 3,
-      },
-      {
-        date: '2026-01-01',
-        commits: 4,
-        uniqueAuthors: 2,
-        activeAuthors: 2,
-        linesAdded: 20,
-        linesDeleted: 5,
-      },
-    ],
-    authors: [
-      {
-        name: 'Ada Lovelace',
-        emails: ['ada@example.com'],
-        firstCommitDate: '2026-01-01',
-        lastCommitDate: '2026-01-03',
-        isActive: true,
-        daysSinceLastCommit: 0,
-        commits: 6,
-        linesAdded: 20,
-        linesDeleted: 4,
-        existingFilesModified: 2,
-        filesAsLeadAuthor: 3,
-      },
-    ],
-  };
+    statistics: {
+      authors: 3,
+      activeAuthors: 2,
+      commits: 10,
+      files: 8,
+      codeLines: 100,
+      commentLines: 20,
+      blankLines: 10,
+      fileTypeStatistics: [
+        { fileType: 'TypeScript', files: 5, codeLines: 70, commentLines: 15, blankLines: 5 },
+        { fileType: 'HTML', files: 3, codeLines: 30, commentLines: 5, blankLines: 5 },
+      ],
+    },
+    staticAnalysis: {
+      bugs: 0,
+      vulnerabilities: 2,
+      codeSmells: 3,
+      complexity: 4,
+      duplicatedLinesDensity: 12.5,
+    },
+  },
+  trends: [
+    {
+      date: '2026-01-03',
+      commits: 2,
+      uniqueAuthors: 1,
+      activeAuthors: 1,
+      linesAdded: 10,
+      linesDeleted: 3,
+    },
+    {
+      date: '2026-01-01',
+      commits: 4,
+      uniqueAuthors: 2,
+      activeAuthors: 2,
+      linesAdded: 20,
+      linesDeleted: 5,
+    },
+  ],
+  authors: [
+    {
+      name: 'Ada Lovelace',
+      emails: ['ada@example.com'],
+      firstCommitDate: '2026-01-01',
+      lastCommitDate: '2026-01-03',
+      isActive: true,
+      daysSinceLastCommit: 0,
+      commits: 6,
+      linesAdded: 20,
+      linesDeleted: 4,
+      existingFilesModified: 2,
+      filesAsLeadAuthor: 3,
+    },
+  ],
+};
 
-  beforeEach(async () => {
-    facade = { getRepositorySummary: vi.fn().mockResolvedValue(summary) };
+/**
+ * The page is rendered with its real sections and charts. Only the facade is faked. Drawing
+ * the charts is slow, so each test renders the page once.
+ */
+describe('RepositoryDetailsComponent', () => {
+  let fixture: ComponentFixture<RepositoryDetailsComponent>;
+  let getRepositorySummary: ReturnType<typeof vi.fn<(id: string) => Promise<RepositorySummary>>>;
 
-    await TestBed.configureTestingModule({
-      imports: [RepositoryDetailsComponent, getTranslocoModule()],
-      providers: [{ provide: AnalysisResultsFacade, useValue: facade }, provideAnalysisCharts()],
-    }).compileComponents();
+  beforeEach(() => {
+    getRepositorySummary = vi.fn(async () => SUMMARY);
 
-    fixture = TestBed.createComponent(RepositoryDetailsComponent);
-    fixture.componentRef.setInput('id', 'analysis-1');
-    component = fixture.componentInstance;
-  });
-
-  it('starts with empty derived data before the resource resolves', () => {
-    expect(component.commitSeries()).toEqual([]);
-    expect(component.uniqueAuthorsSeries()).toEqual([]);
-    expect(component.activeAuthorsSeries()).toEqual([]);
-    expect(component.linesChangedSeries()).toEqual([]);
-    expect(component.totalLinesSeries()).toEqual([]);
-    expect(component.linesAddedSeries()).toEqual([]);
-    expect(component.linesDeletedSeries()).toEqual([]);
-    expect(component.fileTypesRows()).toEqual([]);
-    expect(component.authorsRows()).toEqual([]);
-  });
-
-  it('loads the repository summary for the supplied id', async () => {
-    fixture.componentRef.setInput('id', 'analysis-42');
-    fixture.detectChanges();
-
-    await vi.waitFor(() => {
-      expect(facade.getRepositorySummary).toHaveBeenCalledWith('analysis-42');
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [
+        { provide: AnalysisResultsFacade, useValue: { getRepositorySummary } },
+        provideAnalysisCharts(),
+      ],
     });
   });
 
-  it('maps trends to chart series and table data', async () => {
+  /** Opens the page and waits until the summary is shown. */
+  async function open(summary = SUMMARY): Promise<HTMLElement> {
+    getRepositorySummary.mockResolvedValue(summary);
+    fixture = TestBed.createComponent(RepositoryDetailsComponent);
     fixture.componentRef.setInput('id', 'analysis-1');
-    fixture.detectChanges();
-    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
 
-    expect(component.commitSeries()).toEqual([
-      { date: '2026-01-03', value: 2 },
-      { date: '2026-01-01', value: 4 },
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.repository-details')).not.toBeNull();
+    });
+    return element;
+  }
+
+  function text(element: Element): string {
+    return element.textContent!.replace(/\s+/g, ' ').trim();
+  }
+
+  /** Each list section as its title and rows of label and value. */
+  function lists(element: HTMLElement) {
+    return Array.from(element.querySelectorAll('app-list-section'), (section) => ({
+      title: text(section.querySelector('h2')!),
+      rows: Array.from(section.querySelectorAll('dl > div'), (row) => [
+        text(row.querySelector('dt')!),
+        text(row.querySelector('dd')!),
+      ]),
+    }));
+  }
+
+  /** Each chart section as its title and the labels and data Chart.js received. */
+  function charts(element: HTMLElement) {
+    const sections = 'app-doughnut-chart-section, app-line-chart-section, app-bar-chart-section';
+    return Array.from(element.querySelectorAll(sections), (section) => {
+      const canvas = section.querySelector('canvas');
+      const chart = canvas && Chart.getChart(canvas)!;
+      return {
+        // The heading also holds the period dropdown, so read the title on its own.
+        title: text(section.querySelector('.section-title__label')!),
+        labels: chart?.data.labels,
+        data: chart?.data.datasets.map((dataset) => dataset.data),
+        noData: section.querySelector('[class$="__no-data"]') !== null,
+      };
+    });
+  }
+
+  /** Each table section as its title, column headers and rows. */
+  function tables(element: HTMLElement) {
+    return Array.from(element.querySelectorAll('app-table-section'), (section) => ({
+      title: text(section.querySelector('h2')!),
+      headers: Array.from(section.querySelectorAll('th'), text),
+      rows: Array.from(section.querySelectorAll('tbody tr'), (row) =>
+        Array.from(row.querySelectorAll('td'), text),
+      ),
+    }));
+  }
+
+  it('loads the summary of the analysis', async () => {
+    await open();
+
+    expect(getRepositorySummary).toHaveBeenCalledWith('analysis-1');
+  });
+
+  it('shows the analysis, the statistics and the code quality of the repository', async () => {
+    const element = await open();
+
+    expect(lists(element)).toEqual([
+      {
+        title: 'example/repository GitHub',
+        rows: [
+          ['Analysis ID', 'analysis-1'],
+          ['Analysis date range', 'Jan 1, 2026 – Jan 31, 2026'],
+          ['Analysis started', 'Feb 1, 2026, 10:00:00 AM'],
+          ['Analysis completed', 'Feb 1, 2026, 10:01:00 AM'],
+          ['Analysis duration', '1m 0s'],
+        ],
+      },
+      {
+        title: 'Repository statistics',
+        rows: [
+          ['Unique authors', '3'],
+          ['Active authors', '2'],
+          ['Commits', '10'],
+          ['Files', '8'],
+          ['File types', '2'],
+        ],
+      },
+      {
+        title: 'Code quality',
+        rows: [
+          ['Bugs', '0'],
+          ['Vulnerabilities', '2'],
+          ['Code Smells', '3'],
+          ['Complexity', '4'],
+          ['Duplicated lines density', '12.5%'],
+        ],
+      },
     ]);
-    expect(component.uniqueAuthorsSeries()).toEqual([
-      { date: '2026-01-03', value: 1 },
-      { date: '2026-01-01', value: 2 },
+
+    const link = element.querySelector<HTMLAnchorElement>('.section-title__link')!;
+    expect(link.href).toBe('https://github.com/example/repository');
+    expect(link.title).toBe('Open repository example/repository');
+  });
+
+  it('shows the code breakdown and the trends by week in charts', async () => {
+    const element = await open();
+
+    expect(charts(element)).toEqual([
+      {
+        title: 'Number of lines',
+        labels: ['Code', 'Comments', 'Blank'],
+        data: [[100, 20, 10]],
+        noData: false,
+      },
+      { title: 'Authors', labels: ['December 29'], data: [[2], [2]], noData: false },
+      { title: 'Commits', labels: ['December 29'], data: [[6]], noData: false },
+      // The total grows by the lines added minus the lines deleted, day by day: 15, then 22.
+      { title: 'Change dynamics', labels: ['December 29'], data: [[22], [38]], noData: false },
+      { title: 'Code churn', labels: ['December 29'], data: [[30], [-8]], noData: false },
     ]);
-    expect(component.activeAuthorsSeries()).toEqual([
-      { date: '2026-01-03', value: 1 },
-      { date: '2026-01-01', value: 2 },
+  });
+
+  it('lists the file types and the authors in tables', async () => {
+    const element = await open();
+
+    expect(tables(element)).toEqual([
+      {
+        title: 'File Types',
+        headers: ['File Type', 'Files', 'Code', 'Blank', 'Comments'],
+        rows: [
+          ['TypeScript', '5', '70', '5', '15'],
+          ['HTML', '3', '30', '5', '5'],
+        ],
+      },
+      {
+        title: 'Authors',
+        headers: ['Author', 'Commits', 'Primary Files', 'Added', 'Deleted'],
+        rows: [['Ada Lovelace', '6', '3', '20', '4']],
+      },
     ]);
-    expect(component.linesChangedSeries()).toEqual([
-      { date: '2026-01-03', value: 13 },
-      { date: '2026-01-01', value: 25 },
-    ]);
-    expect(component.linesAddedSeries()).toEqual([
-      { date: '2026-01-03', value: 10 },
-      { date: '2026-01-01', value: 20 },
-    ]);
-    expect(component.linesDeletedSeries()).toEqual([
-      { date: '2026-01-03', value: -3 },
-      { date: '2026-01-01', value: -5 },
-    ]);
-    expect(component.totalLinesSeries()).toEqual([
-      { date: '2026-01-01', value: 15 },
-      { date: '2026-01-03', value: 22 },
-    ]);
-    expect(component.fileTypesRows()).toEqual([
-      [
-        { value: 'TypeScript', valueType: 'text' },
-        { value: 5, valueType: 'number' },
-        { value: 70, valueType: 'number' },
-        { value: 5, valueType: 'number' },
-        { value: 15, valueType: 'number' },
-      ],
-      [
-        { value: 'HTML', valueType: 'text' },
-        { value: 3, valueType: 'number' },
-        { value: 30, valueType: 'number' },
-        { value: 5, valueType: 'number' },
-        { value: 5, valueType: 'number' },
-      ],
-    ]);
-    expect(component.authorsRows()).toEqual([
-      [
-        { value: 'Ada Lovelace', valueType: 'text' },
-        { value: 6, valueType: 'number' },
-        { value: 3, valueType: 'number' },
-        { value: 20, valueType: 'number' },
-        { value: 4, valueType: 'number' },
-      ],
+  });
+
+  it('shows that there is no data in the trend charts of an analysis without trends', async () => {
+    const element = await open({ ...SUMMARY, trends: [] });
+
+    expect(charts(element).map((chart) => [chart.title, chart.noData])).toEqual([
+      ['Number of lines', false],
+      ['Authors', true],
+      ['Commits', true],
+      ['Change dynamics', true],
+      ['Code churn', true],
     ]);
   });
 });
