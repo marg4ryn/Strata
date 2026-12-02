@@ -11,13 +11,18 @@ export class FakeWebGLRenderer {
   size = { width: 0, height: 0 };
   renderCount = 0;
   disposed = false;
+  /** What the last frame drew, to inspect the city as it is on screen. */
+  lastScene: THREE.Scene | null = null;
+  lastCamera: THREE.Camera | null = null;
 
   setSize(width: number, height: number): void {
     this.size = { width, height };
   }
 
-  render(): void {
+  render(scene: THREE.Scene, camera: THREE.Camera): void {
     this.renderCount++;
+    this.lastScene = scene;
+    this.lastCamera = camera;
   }
 
   dispose(): void {

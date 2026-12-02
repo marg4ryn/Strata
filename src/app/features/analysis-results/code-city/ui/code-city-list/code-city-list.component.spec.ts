@@ -1,23 +1,148 @@
+import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
+import { getTranslocoModule } from '@app/core/transloco';
+import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
 import { CodeCityListComponent } from './code-city-list.component';
+import type { CodeCityListItem } from './code-city-list.component';
 
-describe.skip('CodeCityListComponent', () => {
-  let component: CodeCityListComponent;
-  let fixture: ComponentFixture<CodeCityListComponent>;
+const ITEMS: CodeCityListItem[] = [
+  { path: 'src/main.ts', name: 'main.ts', value: 0.42, color: '#ff0000', colorIntensity: 0.3 },
+  { path: 'src/app.ts', name: 'app.ts', value: 0.075, color: '#00ff00', colorIntensity: 0.1 },
+];
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CodeCityListComponent],
-    }).compileComponents();
+/** Like a Code City page: the list shares the selection and the hover of the shell. */
+@Component({
+  imports: [CodeCityListComponent],
+  providers: [CodeCityStateService],
+  template: `<app-code-city-list
+    titleKey="analysisResults.hotspots.title"
+    [infoKey]="infoKey()"
+    [valueIsPercent]="valueIsPercent()"
+    [items]="items()"
+  />`,
+})
+class PageComponent {
+  readonly state = inject(CodeCityStateService);
+  readonly infoKey = signal<string | undefined>('analysisResults.hotspots.info');
+  readonly valueIsPercent = signal(true);
+  readonly items = signal<readonly CodeCityListItem[]>(ITEMS);
+}
 
-    fixture = TestBed.createComponent(CodeCityListComponent);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+describe('CodeCityListComponent', () => {
+  let fixture: ComponentFixture<PageComponent>;
+  let state: CodeCityStateService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
+    fixture = TestBed.createComponent(PageComponent);
+    state = fixture.componentInstance.state;
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  function render(): HTMLElement {
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  function buttons(): HTMLButtonElement[] {
+    return Array.from(render().querySelectorAll('.feature-list__item'));
+  }
+
+  function text(element: Element, selector: string): string {
+    return element.querySelector(selector)!.textContent!.trim();
+  }
+
+  function shown() {
+    return buttons().map((button) => ({
+      name: text(button, '.feature-list__name'),
+      value: text(button, '.feature-list__value'),
+      active: button.classList.contains('feature-list__item--active'),
+      pressed: button.getAttribute('aria-pressed'),
+    }));
+  }
+
+  it('shows the title with its explanation, when there is one', () => {
+    expect(text(render(), 'h3')).toBe('Hotspots');
+    expect(render().querySelector('app-info-tooltip')).not.toBeNull();
+
+    fixture.componentInstance.infoKey.set(undefined);
+
+    expect(render().querySelector('app-info-tooltip')).toBeNull();
+  });
+
+  it('lists the files with their values as whole percentages', () => {
+    expect(shown().map(({ name, value }) => [name, value])).toEqual([
+      ['main.ts', '42%'],
+      ['app.ts', '8%'],
+    ]);
+  });
+
+  it('lists plain values with up to two decimals', () => {
+    fixture.componentInstance.valueIsPercent.set(false);
+    fixture.componentInstance.items.set([{ ...ITEMS[0], value: 1234.567 }]);
+
+    expect(shown()[0].value).toBe('1,234.57');
+  });
+
+  it('shows the color each file has in the city', () => {
+    const swatch = buttons()[0].querySelector<HTMLElement>('.feature-list__color')!;
+
+    expect(swatch.style.getPropertyValue('--color')).toBe('#ff0000');
+    expect(swatch.style.getPropertyValue('--intensity')).toBe('0.6');
+  });
+
+  it('shows that there is no data for no files', () => {
+    fixture.componentInstance.items.set([]);
+
+    expect(text(render(), '.feature-list__empty')).toBe('No data to display');
+  });
+
+  it('selects a clicked file, which ends keyboard navigation', () => {
+    state.keyboardNavigationActive.set(true);
+
+    buttons()[1].click();
+
+    expect(state.selectedNodePath()).toBe('src/app.ts');
+    expect(state.keyboardNavigationActive()).toBe(false);
+    expect(shown().map(({ active, pressed }) => [active, pressed])).toEqual([
+      [false, 'false'],
+      [true, 'true'],
+    ]);
+  });
+
+  it('hovers the file under the pointer until the pointer leaves it', () => {
+    state.keyboardNavigationActive.set(true);
+
+    buttons()[0].dispatchEvent(new MouseEvent('mouseenter'));
+
+    expect(state.hoveredNodePath()).toBe('src/main.ts');
+    expect(state.keyboardNavigationActive()).toBe(false);
+    expect(shown()[0].active).toBe(true);
+
+    buttons()[0].dispatchEvent(new MouseEvent('mouseleave'));
+
+    expect(state.hoveredNodePath()).toBeNull();
+  });
+
+  it('hovers the file focused with the keyboard until it loses focus', () => {
+    buttons()[0].dispatchEvent(new FocusEvent('focus'));
+
+    expect(state.hoveredNodePath()).toBe('src/main.ts');
+    expect(state.keyboardNavigationActive()).toBe(true);
+
+    buttons()[0].dispatchEvent(new FocusEvent('blur'));
+
+    expect(state.hoveredNodePath()).toBeNull();
+  });
+
+  it('marks the files selected or hovered elsewhere, such as in the city', () => {
+    state.selectedNodePath.set('src/main.ts');
+    state.hoveredNodePath.set('src/app.ts');
+
+    expect(shown().map(({ active, pressed }) => [active, pressed])).toEqual([
+      [true, 'true'],
+      [true, 'false'],
+    ]);
   });
 });
