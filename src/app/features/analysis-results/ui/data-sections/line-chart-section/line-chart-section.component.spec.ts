@@ -1,120 +1,117 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { Chart } from 'chart.js';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { DropdownComponent } from '@app/shared/ui';
 import { provideAnalysisCharts } from '../../charts/charts.providers';
 import { LineChartSectionComponent } from './line-chart-section.component';
-import { LineChartComponent } from '../../charts/line-chart/line-chart.component';
 import type {
-  ChartAggregationPeriod,
+  ChartAggregationMode,
   ChartSeries,
 } from '../../../utils/aggregation/aggregation.utils';
 
+/** Two points in the week of January 1st and one in the week of January 8th. */
+const COMMITS: ChartSeries = {
+  legendLabelKey: 'analysisResults.charts.commits.commits.legend',
+  tooltipLabelKey: 'analysisResults.charts.commits.commits.tooltip',
+  color: '#ff0000',
+  points: [
+    { date: '2024-01-01', value: 1 },
+    { date: '2024-01-03', value: 2 },
+    { date: '2024-01-10', value: 4 },
+  ],
+};
+
+@Component({
+  imports: [LineChartSectionComponent],
+  template: `<app-line-chart-section [series]="series()" [modes]="modes()">
+    Commits
+  </app-line-chart-section>`,
+})
+class HostComponent {
+  readonly series = signal<ChartSeries[]>([COMMITS]);
+  readonly modes = signal<ChartAggregationMode[]>(['sum']);
+}
+
+/** Each test that shows a chart draws it with Chart.js, which is slow, so there are few. */
 describe('LineChartSectionComponent', () => {
-  let component: LineChartSectionComponent;
-  let fixture: ComponentFixture<LineChartSectionComponent>;
-  let dropdown: DropdownComponent<string>;
+  let fixture: ComponentFixture<HostComponent>;
 
-  const mockSeries: ChartSeries[] = [
-    { legendLabelKey: 'test', tooltipLabelKey: 'test', color: 'test', points: [] },
-  ];
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [LineChartSectionComponent, getTranslocoModule()],
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
       providers: [provideAnalysisCharts()],
-    }).compileComponents();
+    });
+    fixture = TestBed.createComponent(HostComponent);
+  });
 
-    fixture = TestBed.createComponent(LineChartSectionComponent);
-    component = fixture.componentInstance;
-    fixture.componentRef.setInput('series', mockSeries);
+  async function render(): Promise<HTMLElement> {
+    fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
 
-    dropdown = fixture.debugElement.query(By.directive(DropdownComponent)).componentInstance;
+  function chart(): Chart {
+    return Chart.getChart(fixture.nativeElement.querySelector('canvas'))!;
+  }
+
+  function dropdown(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector('.dropdown__trigger');
+  }
+
+  async function choosePeriod(label: string): Promise<void> {
+    dropdown().click();
+    await render();
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const options = Array.from(overlay.querySelectorAll<HTMLElement>('.dropdown__option'));
+    expect(options.map((option) => option.textContent!.trim())).toEqual([
+      'Day',
+      'Week',
+      'Two weeks',
+      'Month',
+    ]);
+    options.find((option) => option.textContent!.trim() === label)!.click();
+    await render();
+  }
+
+  it('shows the title and a chart of the series by week', async () => {
+    const element = await render();
+
+    expect(element.querySelector('.line-chart-section__title')!.textContent!.trim()).toBe(
+      'Commits',
+    );
+    expect(dropdown().textContent!.trim()).toBe('Week');
+    expect(chart().data.labels).toEqual(['January 01', 'January 08']);
+    expect(chart().data.datasets[0].data).toEqual([3, 4]);
   });
 
-  it('defaults current aggregation to week', () => {
-    expect(component.selectedPeriod()).toBe('week');
+  it('shows the chart by the period chosen in the dropdown', async () => {
+    await render();
+
+    await choosePeriod('Month');
+
+    expect(dropdown().textContent!.trim()).toBe('Month');
+    expect(chart().data.labels).toEqual(['January 2024']);
+    expect(chart().data.datasets[0].data).toEqual([7]);
   });
 
-  it('starts closed', () => {
-    expect(component.isOpen()).toBe(false);
+  it('aggregates the series with their modes', async () => {
+    fixture.componentInstance.modes.set(['max']);
+    await render();
+
+    expect(chart().data.datasets[0].data).toEqual([2, 4]);
   });
 
-  it('returns matching option for current aggregation', () => {
-    expect(component.currentOption).toEqual(component.options[1]);
-  });
+  it('shows that there is no data instead of the chart and the dropdown', async () => {
+    fixture.componentInstance.series.set([]);
+    const element = await render();
 
-  it('returns first option when no other matches', () => {
-    component.selectedPeriod.set('invalid' as ChartAggregationPeriod);
-    fixture.detectChanges();
-    expect(component.currentOption).toEqual(component.options[0]);
-  });
-
-  it('passes options to the dropdown', () => {
-    expect(dropdown.options()).toEqual(component.options);
-  });
-
-  it('passes current value to the dropdown', () => {
-    expect(dropdown.value()).toBe('week');
-  });
-
-  it('passes aria-label to the dropdown', () => {
-    expect(dropdown.ariaLabelKey()).toBe('analysisResults.aggregation.ariaLabel');
-  });
-
-  it('delegates close to the dropdown', () => {
-    const spy = vi.spyOn(dropdown, 'close');
-    component.close();
-    expect(spy).toHaveBeenCalled();
-  });
-
-  it('updates current aggregation on select with new value', () => {
-    component.select('day');
-    expect(component.selectedPeriod()).toBe('day');
-  });
-
-  it('closes dropdown after selecting new value', () => {
-    const spy = vi.spyOn(dropdown, 'close');
-    component.select('day');
-    expect(spy).toHaveBeenCalled();
-  });
-
-  it('keeps current aggregation when selecting the same value', () => {
-    component.select('week');
-    expect(component.selectedPeriod()).toBe('week');
-  });
-
-  it('closes dropdown when selecting the same value', () => {
-    const spy = vi.spyOn(dropdown, 'close');
-    component.select('week');
-    expect(spy).toHaveBeenCalled();
-  });
-
-  it('reacts to dropdown selectionChange event', () => {
-    dropdown.selectionChange.emit('month');
-    expect(component.selectedPeriod()).toBe('month');
-  });
-
-  it('passes updated aggregation period to the line chart', () => {
-    component.select('biweek');
-    fixture.detectChanges();
-    const chart = fixture.debugElement.query(By.directive(LineChartComponent))
-      .componentInstance as LineChartComponent;
-    expect(chart.period()).toBe('biweek');
-  });
-
-  it('does not render the line chart or the dropdown when the series array is empty', () => {
-    fixture.componentRef.setInput('series', []);
-    fixture.detectChanges();
-    const chart = fixture.debugElement.query(By.directive(LineChartComponent));
-    const dropdown = fixture.debugElement.query(By.directive(DropdownComponent));
-    const message = fixture.debugElement.query(By.css('.line-chart-section__no-data'));
-    expect(chart).toBeFalsy();
-    expect(dropdown).toBeFalsy();
-    expect(message).toBeTruthy();
+    expect(element.querySelector('.line-chart-section__no-data')!.textContent!.trim()).toBe(
+      'No data to display',
+    );
+    expect(element.querySelector('canvas')).toBeNull();
+    expect(dropdown()).toBeNull();
   });
 });

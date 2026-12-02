@@ -6,12 +6,11 @@
       </span>
       @if (series().length > 0) {
         <app-dropdown
-          #dropdown
           class="line-chart-section__dropdown"
           [options]="options"
           [value]="selectedPeriod()"
           [ariaLabelKey]="ariaLabelKey"
-          (selectionChange)="select($event)"
+          (selectionChange)="selectedPeriod.set($event)"
         />
       }
     </div>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
@@ -21,10 +21,8 @@ import type {
 export class BarChartSectionComponent {
   series = input.required<ChartSeries[]>();
 
-  private readonly dropdown = viewChild.required<DropdownComponent<string>>('dropdown');
   readonly ariaLabelKey = marker('analysisResults.aggregation.ariaLabel');
   readonly selectedPeriod = signal<ChartAggregationPeriod>('week');
-  readonly isOpen = signal(false);
 
   readonly options: DropdownOption<ChartAggregationPeriod>[] = [
     { value: 'day', labelKey: marker('analysisResults.aggregation.day') },
@@ -32,22 +30,4 @@ export class BarChartSectionComponent {
     { value: 'biweek', labelKey: marker('analysisResults.aggregation.biweek') },
     { value: 'month', labelKey: marker('analysisResults.aggregation.month') },
   ];
-
-  get currentOption(): DropdownOption<ChartAggregationPeriod> {
-    return this.options.find((o) => o.value === this.selectedPeriod()) ?? this.options[0];
-  }
-
-  close(): void {
-    this.dropdown().close();
-  }
-
-  select(value: ChartAggregationPeriod): void {
-    if (value === this.selectedPeriod()) {
-      this.close();
-      return;
-    }
-
-    this.selectedPeriod.set(value);
-    this.close();
-  }
 }
