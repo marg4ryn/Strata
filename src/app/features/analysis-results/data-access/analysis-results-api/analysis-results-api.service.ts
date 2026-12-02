@@ -46,8 +46,10 @@ export class AnalysisResultsApiService {
   }
 
   fetchFileDetails(analysisId: string, filePath: string): Promise<FileDetails> {
-    const queryString = this.buildQueryString({ path: filePath });
-    return this.http.get<FileDetails>(`/analysis/${analysisId}/files?${queryString}`);
+    // Not HttpService's params: Angular leaves '+' unencoded and the server would read it as a
+    // space, so a path like 'src/c++/main.cpp' would not be found.
+    const query = new URLSearchParams({ path: filePath });
+    return this.http.get<FileDetails>(`/analysis/${analysisId}/files?${query}`);
   }
 
   fetchHotspots(analysisId: string): Promise<Hotspot[]> {
@@ -70,13 +72,5 @@ export class AnalysisResultsApiService {
 
   fetchChangeCoupling(analysisId: string): Promise<ChangeCoupling[]> {
     return this.http.get<ChangeCoupling[]>(`/analysis/${analysisId}/files/coupling`);
-  }
-
-  private buildQueryString(params: Record<string, string | number | boolean>): string {
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      searchParams.append(key, String(value));
-    });
-    return searchParams.toString();
   }
 }

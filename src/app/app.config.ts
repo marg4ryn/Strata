@@ -14,17 +14,9 @@ import { LanguageFacade } from './core/language/language.facade';
 import { NotificationsFacade } from './features/notifications/notifications.facade';
 import { AnalysisHistoryFacade } from './features/analysis-history/analysis-history.facade';
 import { AnalysisRunFacade } from './features/analysis-run/analysis-run.facade';
-import { CACHE_CONFIG } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
-import type { CacheConfig } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
 
 registerLocaleData(localePl);
 registerLocaleData(localeEn);
-
-const cacheConfig = {
-  maxCaches: 5,
-  registryCacheName: '__cache-registry__',
-  registryKey: '/registry',
-} satisfies CacheConfig;
 
 function initializeLanguage(): void {
   return inject(LanguageFacade).loadLangPreference();
@@ -60,8 +52,5 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(initializeAnalysisHistory),
     provideAppInitializer(initializeNotifications),
     provideAppInitializer(initializeLanguage),
-
-    // Cache configuration
-    { provide: CACHE_CONFIG, useValue: cacheConfig },
   ],
 };

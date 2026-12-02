@@ -5,14 +5,6 @@ import { Router, provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { AppComponent } from './app.component';
-import { CACHE_CONFIG } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
-import type { CacheConfig } from './features/analysis-results/data-access/analysis-results-cached-fetcher/cache.config';
-
-const cacheConfig: CacheConfig = {
-  maxCaches: 2,
-  registryCacheName: 'test-registry',
-  registryKey: '/test',
-};
 
 describe('AppComponent', () => {
   beforeEach(() => {
@@ -27,7 +19,6 @@ describe('AppComponent', () => {
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: CACHE_CONFIG, useValue: cacheConfig },
       ],
     });
   });
