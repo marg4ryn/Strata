@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 
 import { createAllInstancedMeshes, instanceMapKey } from './mesh-instances.utils';
-import type { InstanceBuffer, InstanceInfo } from './mesh-instances.utils';
-import { UNIT_CUBE } from '../scene.config';
+import type { InstanceBuffer } from './mesh-instances.utils';
 import type { CityNode } from '../scene.model';
 
 function makeCityNode(overrides: Partial<CityNode>): CityNode {
@@ -28,10 +27,6 @@ describe('instanceMapKey', () => {
 });
 
 describe('createAllInstancedMeshes', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('creates a building mesh with the expected transform and instance data', () => {
     const node = makeCityNode({ width: 10, height: 20 });
     const instanceBuffer: InstanceBuffer = {
@@ -92,54 +87,5 @@ describe('createAllInstancedMeshes', () => {
     expect(createAllInstancedMeshes(populatedBuffer).meshes[0].count).toBe(1);
     expect(createAllInstancedMeshes(emptyBuffer).meshes).toEqual([]);
     expect(populatedBuffer.building).toHaveLength(1);
-  });
-
-  it('disposes an allocated mesh but preserves its shared geometry when population fails', () => {
-    const node = makeCityNode({ width: 1, height: 1 });
-    const instanceBuffer: InstanceBuffer = {
-      building: [{ node, width: 1, depth: 1, matrix: new THREE.Matrix4() }],
-      platform: [],
-    };
-    const geometryDispose = vi.spyOn(UNIT_CUBE, 'dispose');
-    const materialDispose = vi.spyOn(THREE.MeshPhongMaterial.prototype, 'dispose');
-    vi.spyOn(THREE.InstancedMesh.prototype, 'setColorAt').mockImplementation(() => {
-      throw new Error('Unable to populate instance mesh.');
-    });
-
-    expect(() => createAllInstancedMeshes(instanceBuffer)).toThrow(
-      'Unable to populate instance mesh.',
-    );
-    expect(geometryDispose).not.toHaveBeenCalled();
-    expect(materialDispose).toHaveBeenCalledOnce();
-  });
-
-  it('disposes the material when mesh construction fails before assignment', () => {
-    const node = makeCityNode({ width: 1, height: 1 });
-    let lengthReads = 0;
-    const buildingBuffer = new Proxy(
-      [
-        {
-          node,
-          width: 1,
-          depth: 1,
-          matrix: new THREE.Matrix4(),
-        },
-      ],
-      {
-        get(target, property, receiver) {
-          if (property === 'length') {
-            lengthReads++;
-            return lengthReads === 1 ? 1 : -1;
-          }
-          return Reflect.get(target, property, receiver);
-        },
-      },
-    ) as unknown as InstanceInfo[];
-    const instanceBuffer: InstanceBuffer = { building: buildingBuffer, platform: [] };
-    const materialDispose = vi.spyOn(THREE.MeshPhongMaterial.prototype, 'dispose');
-
-    expect(() => createAllInstancedMeshes(instanceBuffer)).toThrow();
-
-    expect(materialDispose).toHaveBeenCalledOnce();
   });
 });

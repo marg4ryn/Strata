@@ -11,7 +11,3 @@ export function disposeMesh(mesh: Mesh): void {
     mesh.material.dispose();
   }
 }
-
-export function disposeMeshes(meshes: readonly Mesh[]): void {
-  meshes.forEach(disposeMesh);
-}

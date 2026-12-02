@@ -4,14 +4,7 @@ import { addBoxEdgesToMerge, createEdgesMesh } from '../edges/edges.utils';
 import type { EdgeInfo } from '../edges/edges.utils';
 import { createAllInstancedMeshes } from '../mesh-instances/mesh-instances.utils';
 import type { InstanceBuffer } from '../mesh-instances/mesh-instances.utils';
-import { disposeMesh, disposeMeshes } from '../disposal/disposal.utils';
-import type {
-  CityNode,
-  InstanceData,
-  InstanceMap,
-  InstanceType,
-  ProcessedNode,
-} from '../scene.model';
+import type { CityNode, InstanceMap, InstanceType, ProcessedNode } from '../scene.model';
 
 export interface CodeCityGeometry {
   group: THREE.Group;
@@ -23,36 +16,13 @@ export class GeometryBuilder {
   build(node: CityNode, nodeData: ProcessedNode, instanceMap: InstanceMap): CodeCityGeometry {
     const instanceBuffer: InstanceBuffer = { building: [], platform: [] };
     const edgeBuffer: EdgeInfo[] = [];
-    const mapChanges: { key: string; previous: InstanceData | undefined }[] = [];
-    let meshes: THREE.InstancedMesh[] = [];
-    let edges: THREE.InstancedMesh | null = null;
+    this.collectGeometry(node, nodeData, { x: 0, y: 0, z: 0 }, instanceBuffer, edgeBuffer);
 
-    try {
-      this.collectGeometry(node, nodeData, { x: 0, y: 0, z: 0 }, instanceBuffer, edgeBuffer);
+    const edges = createEdgesMesh(edgeBuffer);
+    const { group, meshes, instanceEntries } = createAllInstancedMeshes(instanceBuffer);
+    for (const [key, value] of instanceEntries) instanceMap.set(key, value);
 
-      edges = createEdgesMesh(edgeBuffer);
-      const generated = createAllInstancedMeshes(instanceBuffer);
-      meshes = generated.meshes;
-
-      for (const [key, value] of generated.instanceEntries) {
-        mapChanges.push({ key, previous: instanceMap.get(key) });
-        instanceMap.set(key, value);
-      }
-      return { group: generated.group, meshes, edges };
-    } catch (error) {
-      for (const { key, previous } of mapChanges.reverse()) {
-        if (previous) {
-          instanceMap.set(key, previous);
-        } else {
-          instanceMap.delete(key);
-        }
-      }
-
-      disposeMeshes(meshes);
-      if (edges) disposeMesh(edges);
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error(`Failed to build city geometry: ${message}`, { cause: error });
-    }
+    return { group, meshes, edges };
   }
 
   private collectGeometry(

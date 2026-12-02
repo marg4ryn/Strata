@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-import { disposeMesh } from '../disposal/disposal.utils';
 import { COLORS, UNIT_CUBE } from '../scene.config';
 
 export interface EdgeInfo {
@@ -63,51 +62,39 @@ export function createEdgesMesh(entries: readonly EdgeInfo[]): THREE.InstancedMe
     EDGE_RADIAL_SEGMENTS,
     EDGE_HEIGHT_SEGMENTS,
   );
-  let material: THREE.MeshBasicMaterial | null = null;
-  let mesh: THREE.InstancedMesh | null = null;
-  try {
-    geometry.rotateX(Y_TO_Z_ROTATION);
-    material = new THREE.MeshBasicMaterial({ color: COLORS.edge });
-    mesh = new THREE.InstancedMesh(geometry, material, countEdges(entries));
+  geometry.rotateX(Y_TO_Z_ROTATION);
+  const material = new THREE.MeshBasicMaterial({ color: COLORS.edge });
+  const mesh = new THREE.InstancedMesh(geometry, material, countEdges(entries));
 
-    const start = new THREE.Vector3();
-    const end = new THREE.Vector3();
-    const edgeMatrix = new THREE.Matrix4();
-    const segmentDirection = new THREE.Vector3();
-    const segmentMidpoint = new THREE.Vector3();
-    const segmentScale = new THREE.Vector3();
-    const segmentRotation = new THREE.Quaternion();
+  const start = new THREE.Vector3();
+  const end = new THREE.Vector3();
+  const edgeMatrix = new THREE.Matrix4();
+  const segmentDirection = new THREE.Vector3();
+  const segmentMidpoint = new THREE.Vector3();
+  const segmentScale = new THREE.Vector3();
+  const segmentRotation = new THREE.Quaternion();
 
-    let index = 0;
-    for (const { positions, matrix } of entries) {
-      for (let i = 0; i < positions.length; i += EDGE_STRIDE) {
-        start.fromArray(positions, i).applyMatrix4(matrix);
-        end.fromArray(positions, i + VERTEX_STRIDE).applyMatrix4(matrix);
+  let index = 0;
+  for (const { positions, matrix } of entries) {
+    for (let i = 0; i < positions.length; i += EDGE_STRIDE) {
+      start.fromArray(positions, i).applyMatrix4(matrix);
+      end.fromArray(positions, i + VERTEX_STRIDE).applyMatrix4(matrix);
 
-        composeSegmentMatrix(
-          edgeMatrix,
-          start,
-          end,
-          segmentDirection,
-          segmentMidpoint,
-          segmentScale,
-          segmentRotation,
-        );
-        mesh.setMatrixAt(index++, edgeMatrix);
-      }
+      composeSegmentMatrix(
+        edgeMatrix,
+        start,
+        end,
+        segmentDirection,
+        segmentMidpoint,
+        segmentScale,
+        segmentRotation,
+      );
+      mesh.setMatrixAt(index++, edgeMatrix);
     }
-
-    mesh.instanceMatrix.needsUpdate = true;
-    return mesh;
-  } catch (error) {
-    if (mesh) {
-      disposeMesh(mesh);
-    } else {
-      geometry.dispose();
-      material?.dispose();
-    }
-    throw error;
   }
+
+  mesh.instanceMatrix.needsUpdate = true;
+  return mesh;
 }
 
 function countEdges(entries: readonly EdgeInfo[]): number {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { UNIT_CUBE } from '../scene.config';
-import { disposeMesh, disposeMeshes } from './disposal.utils';
+import { disposeMesh } from './disposal.utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -25,7 +25,7 @@ describe('disposeMesh', () => {
     const geometryDispose = vi.spyOn(geometry, 'dispose');
     const materialDisposals = materials.map((material) => vi.spyOn(material, 'dispose'));
 
-    disposeMeshes([new THREE.Mesh(geometry, materials)]);
+    disposeMesh(new THREE.Mesh(geometry, materials));
 
     expect(geometryDispose).toHaveBeenCalledOnce();
     for (const dispose of materialDisposals) expect(dispose).toHaveBeenCalledOnce();

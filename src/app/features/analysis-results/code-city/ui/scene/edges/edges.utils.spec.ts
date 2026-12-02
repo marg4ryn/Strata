@@ -90,46 +90,6 @@ describe('createEdgesMesh', () => {
 
     expect(createAndTrackEdgesMesh([]).count).toBe(0);
   });
-
-  it('disposes allocated geometry and material when mesh population fails', () => {
-    const geometryDispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
-    const materialDispose = vi.spyOn(THREE.Material.prototype, 'dispose');
-    vi.spyOn(THREE.InstancedMesh.prototype, 'setMatrixAt').mockImplementation(() => {
-      throw new Error('Unable to populate edge mesh.');
-    });
-
-    expect(() =>
-      createEdgesMesh([{ positions: UNIT_CUBE_EDGES, matrix: new THREE.Matrix4() }]),
-    ).toThrow('Unable to populate edge mesh.');
-    expect(geometryDispose).toHaveBeenCalledOnce();
-    expect(materialDispose).toHaveBeenCalledOnce();
-  });
-
-  it('disposes geometry and material when mesh construction fails before assignment', () => {
-    const geometryDispose = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
-    const materialDispose = vi.spyOn(THREE.MeshBasicMaterial.prototype, 'dispose');
-    const malformedEntries: EdgeInfo[] = [
-      { positions: null as unknown as Float32Array, matrix: new THREE.Matrix4() },
-    ];
-
-    expect(() => createEdgesMesh(malformedEntries)).toThrow();
-
-    expect(geometryDispose).toHaveBeenCalledOnce();
-    expect(materialDispose).toHaveBeenCalledOnce();
-  });
-
-  it('disposes the assigned edge mesh when transforming an entry fails', () => {
-    const geometryDispose = vi.spyOn(THREE.CylinderGeometry.prototype, 'dispose');
-    const materialDispose = vi.spyOn(THREE.MeshBasicMaterial.prototype, 'dispose');
-    const entries: EdgeInfo[] = [
-      { positions: UNIT_CUBE_EDGES, matrix: null as unknown as THREE.Matrix4 },
-    ];
-
-    expect(() => createEdgesMesh(entries)).toThrow();
-
-    expect(geometryDispose).toHaveBeenCalledOnce();
-    expect(materialDispose).toHaveBeenCalledOnce();
-  });
 });
 
 describe('addBoxEdgesToMerge', () => {
