@@ -1,6 +1,6 @@
 <div class="loading">
   <app-loading-spinner />
-  <p class="loading__label">{{ labelKey() | transloco }}...</p>
+  <p class="loading__label">{{ shownLabelKey() | transloco }}...</p>
   <button #firstButton btn="secondary" [disabled]="isAborting()" (click)="abortAnalysis()">
     {{
       (isAborting() ? 'analysisRun.progress.aborting' : 'analysisRun.progress.abort') | transloco

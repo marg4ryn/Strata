@@ -165,7 +165,7 @@ describe('AnalysisRunPageComponent', () => {
       expect(progressLabel()).toBe('Connecting...');
     });
 
-    it('updates the progress label with a short delay', async () => {
+    it('keeps each progress message for at least 800ms, so it can be read', async () => {
       await advance(300);
       server().receive({ type: 'progress', data: 'CLONING' });
 
@@ -174,6 +174,35 @@ describe('AnalysisRunPageComponent', () => {
 
       await advance(1);
       expect(progressLabel()).toBe('Cloning...');
+    });
+
+    it('shows a progress message at once when the last one was shown long enough', async () => {
+      await advance(300);
+      server().receive({ type: 'progress', data: 'CLONING' });
+      await advance(5000);
+
+      server().receive({ type: 'progress', data: 'ANALYZING' });
+      await advance(0);
+
+      expect(progressLabel()).toBe('Analyzing...');
+    });
+
+    it('shows the latest message when several come quickly, without waiting for them to stop', async () => {
+      await advance(300);
+      server().receive({ type: 'progress', data: 'CLONING' });
+      await advance(800);
+
+      server().receive({ type: 'progress', data: 'UPDATING' });
+      await advance(0);
+      server().receive({ type: 'progress', data: 'PROCESSING_DATA' });
+      await advance(600);
+      server().receive({ type: 'progress', data: 'ANALYZING' });
+      await advance(199);
+      expect(progressLabel()).toBe('Cloning...');
+
+      // Cloning was shown for 800ms; the messages in between are skipped.
+      await advance(1);
+      expect(progressLabel()).toBe('Analyzing...');
     });
 
     it('opens the results when the analysis succeeds', async () => {

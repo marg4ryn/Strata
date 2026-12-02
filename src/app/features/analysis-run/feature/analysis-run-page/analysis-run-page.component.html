@@ -1,6 +1,6 @@
 @if (showLoading()) {
   <app-analysis-progress-spinner
-    [labelKey]="debouncedLabelKey.value()"
+    [labelKey]="labelKey()"
     [isAborting]="facade.isAborting()"
     [pendingAnalysis]="facade.pendingAnalysis()"
     (abortEvent)="facade.abortAnalysis()"
