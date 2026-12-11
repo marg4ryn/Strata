@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.metric-scale {
+  &__track {
+    position: relative;
+    height: 6px;
+    // Room for the marker, which overhangs the track's ends.
+    margin: 4px 5px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--border-subtle), var(--text-disabled));
+
+    &--risk {
+      background: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--success-primary) 55%, transparent),
+        color-mix(in srgb, var(--warning-primary) 55%, transparent),
+        color-mix(in srgb, var(--danger-primary) 75%, transparent)
+      );
+    }
+  }
+
+  &__marker {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg-primary);
+    border-radius: 50%;
+    background: var(--text-primary);
+    transform: translate(-50%, -50%);
+  }
+
+  &__reference {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--text-secondary);
+    transform: translateX(-50%);
+  }
+
+  &__labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+    color: var(--text-disabled);
+    font-size: 0.65rem;
+  }
+}

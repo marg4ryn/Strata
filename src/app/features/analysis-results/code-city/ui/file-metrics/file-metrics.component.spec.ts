@@ -1,0 +1,334 @@
+import { TestBed } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+
+import { getTranslocoModule } from '@app/core/transloco';
+import type { FileMetrics } from '../../utils/file-metrics/file-metrics.utils';
+import { FileMetricsComponent } from './file-metrics.component';
+
+function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
+  return {
+    directory: 'src/app/',
+    type: 'TypeScript',
+    size: '2 KB',
+    highlights: [
+      {
+        labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
+        valueKey: null,
+        color: '#bf1b1b',
+      },
+      {
+        labelKey: 'analysisResults.codeCity.explorer.highlights.codeAge',
+        valueKey: 'analysisResults.codeAge.young',
+        color: '#1e90ff',
+      },
+    ],
+    lines: {
+      total: 1200,
+      parts: [
+        { kind: 'code', lines: 900, share: 0.75 },
+        { kind: 'comment', lines: 300, share: 0.25 },
+      ],
+    },
+    activity: {
+      firstCommit: '2024-04-01',
+      lastCommit: '2024-10-01',
+      timeline: { start: Date.UTC(2024, 0, 1), end: Date.UTC(2025, 0, 1), from: 0.25, to: 0.75 },
+      totalCommits: 12,
+      commitsLastYear: 5,
+      commitsLastMonth: 1,
+      codeAge: { days: 30, category: 'young', color: '#1e90ff', olderThan: 42 },
+      hotspot: { above: 90, scale: { position: 0.9, reference: 0.85 } },
+    },
+    ownership: {
+      owners: [
+        {
+          name: 'Anna',
+          othersCount: 0,
+          percentage: 100,
+          color: '#00a8ff',
+          inactive: false,
+          commits: 12,
+          linesAdded: 1500,
+        },
+      ],
+      anyInactive: false,
+      authors: 3,
+      activeAuthors: 2,
+      knowledgeLoss: 25,
+    },
+    quality: {
+      issues: [
+        { kind: 'bugs', count: 0, severity: 'none' },
+        { kind: 'vulnerabilities', count: 1, severity: 'danger' },
+        { kind: 'codeSmells', count: 4, severity: 'warning' },
+      ],
+      complexity: 18,
+      complexityPer100Lines: { value: 2, repository: 4, scale: { position: 0.25, reference: 0.5 } },
+      duplicatedLinesDensity: { value: 6, repository: 3, scale: { position: 1, reference: 0.5 } },
+    },
+    ...overrides,
+  };
+}
+
+describe('FileMetricsComponent', () => {
+  let fixture: ComponentFixture<FileMetricsComponent>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
+  });
+
+  function render(metrics = fileMetrics()): HTMLElement {
+    fixture = TestBed.createComponent(FileMetricsComponent);
+    fixture.componentRef.setInput('metrics', metrics);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  /** The text of an element, its parts apart, as they are laid out apart. */
+  function text(element: Element | null): string | null {
+    if (element === null) return null;
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const parts: string[] = [];
+    while (walker.nextNode()) parts.push(walker.currentNode.textContent!);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function texts(selector: string): string[] {
+    return Array.from(fixture.nativeElement.querySelectorAll(selector), (e: Element) => text(e)!);
+  }
+
+  /** A metric by its label. */
+  function metric(label: string): HTMLElement {
+    const found = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('.file-metrics__metric'),
+    ).find((candidate) => text(candidate.querySelector('.file-metrics__metric-label')) === label);
+    if (!found) throw new Error(`No "${label}" metric`);
+    return found;
+  }
+
+  /** The meters, by what they measure. */
+  function meters(): string[] {
+    return Array.from(
+      fixture.nativeElement.querySelectorAll('[role="meter"]') as NodeListOf<HTMLElement>,
+      (meter) => meter.getAttribute('aria-label')!,
+    );
+  }
+
+  it('groups the metrics by what they tell', () => {
+    render();
+
+    expect(texts('h4')).toEqual(['Size', 'Activity', 'Who knows this file', 'Code quality']);
+  });
+
+  it('shows the folder of the file', () => {
+    expect(text(render().querySelector('.file-metrics__directory'))).toBe('src/app/');
+    expect(
+      render(fileMetrics({ directory: '' })).querySelector('.file-metrics__directory'),
+    ).toBeNull();
+  });
+
+  it('sums the file up', () => {
+    render();
+
+    expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Code age: Young']);
+  });
+
+  describe('size', () => {
+    it('splits the lines into a bar, with a legend', () => {
+      const page = render();
+      const parts = page.querySelectorAll<HTMLElement>('.file-metrics__lines-bar span');
+
+      expect(parts[0].style.flexGrow).toBe('0.75');
+      expect(parts[0].classList).toContain('file-metrics__lines-part--code');
+      expect(texts('.file-metrics__lines-entry')).toEqual(['Code 900', 'Comments 300']);
+    });
+
+    it('gives the total of lines, the size and the type of the file', () => {
+      render();
+
+      expect(texts('.file-metrics__section:first-of-type .file-metrics__facts > div')).toEqual([
+        'Lines 1,200',
+        'Size 2 KB',
+        'Type TypeScript',
+      ]);
+    });
+
+    it('shows only the size when the lines were not counted', () => {
+      render(fileMetrics({ lines: null, type: null }));
+
+      expect(fixture.nativeElement.querySelector('.file-metrics__lines-bar')).toBeNull();
+      expect(texts('.file-metrics__section:first-of-type .file-metrics__facts > div')).toEqual([
+        'Size 2 KB',
+      ]);
+    });
+  });
+
+  describe('activity', () => {
+    it('places the history of the file in the analysed period', () => {
+      const page = render();
+      const history = page.querySelector<HTMLElement>('.file-metrics__timeline-history')!;
+
+      expect(history.style.left).toBe('25%');
+      expect(history.style.width).toBe('50%');
+      expect(texts('.file-metrics__timeline .file-metrics__scale-labels span')).toEqual([
+        'Jan 1, 2024',
+        'Jan 1, 2025',
+      ]);
+    });
+
+    it('leaves the timeline out without the analysed period', () => {
+      const activity = { ...fileMetrics().activity, timeline: null };
+
+      expect(render(fileMetrics({ activity })).querySelector('.file-metrics__timeline')).toBeNull();
+    });
+
+    it('counts the commits', () => {
+      render();
+
+      expect(texts('.file-metrics__tiles')[0]).toBe('Total 12 Last year 5 Last month 1');
+    });
+
+    it('compares the age of the code with the other files', () => {
+      render();
+      const age = metric('Code age (days)');
+
+      expect(text(age.querySelector('.file-metrics__metric-value'))).toBe('30');
+      expect(text(age.querySelector('.file-metrics__caption'))).toBe(
+        'Changed longer ago than 42% of files',
+      );
+      expect(age.querySelector('[role="meter"]')!.getAttribute('aria-valuenow')).toBe('42');
+    });
+
+    it('shows the age of the code alone when the other files are unknown', () => {
+      const activity = fileMetrics().activity;
+      render(
+        fileMetrics({
+          activity: { ...activity, codeAge: { ...activity.codeAge, olderThan: null } },
+        }),
+      );
+
+      expect(metric('Code age (days)').querySelector('[role="meter"]')).toBeNull();
+    });
+
+    it('places the file among the hotspots, with their threshold', () => {
+      render();
+      const hotspot = metric('Hotspot risk');
+
+      expect(text(hotspot.querySelector('.file-metrics__caption'))).toBe(
+        'Higher than 90% of files · Hotspot threshold',
+      );
+      expect(hotspot.querySelector('.metric-scale__track--risk')).not.toBeNull();
+      expect(hotspot.querySelector<HTMLElement>('.metric-scale__reference')!.style.left).toBe(
+        '85%',
+      );
+    });
+
+    it('leaves the hotspot risk out for a file the hotspots do not list', () => {
+      render(fileMetrics({ activity: { ...fileMetrics().activity, hotspot: null } }));
+
+      expect(meters()).not.toContain('Hotspot risk');
+    });
+  });
+
+  describe('ownership', () => {
+    it('shows who owns the file', () => {
+      render();
+
+      expect(texts('.ownership-figure__name')).toEqual(['Anna']);
+    });
+
+    it('gives the active authors among all of them', () => {
+      render();
+
+      expect(text(metric('Active authors').querySelector('.file-metrics__metric-value'))).toBe(
+        '2 / 3',
+      );
+    });
+
+    it('gives only the authors when it is not known who is active', () => {
+      const ownership = { ...fileMetrics().ownership!, activeAuthors: null };
+      render(fileMetrics({ ownership }));
+
+      expect(text(metric('Active authors').querySelector('.file-metrics__metric-value'))).toBe('3');
+    });
+
+    it('places the loss of knowledge on a scale of risk', () => {
+      render();
+      const loss = metric('Knowledge loss');
+
+      expect(text(loss.querySelector('.file-metrics__metric-value'))).toBe('25%');
+      expect(loss.querySelector('[role="meter"]')!.getAttribute('aria-valuenow')).toBe('25');
+      expect(text(loss.querySelector('.metric-scale__labels'))).toBe('0% 100%');
+    });
+
+    it('is left out without the history of the file', () => {
+      render(fileMetrics({ ownership: null }));
+
+      expect(texts('h4')).not.toContain('Who knows this file');
+      expect(fixture.nativeElement.querySelector('app-ownership-figure')).toBeNull();
+    });
+  });
+
+  describe('quality', () => {
+    it('tells the issues found apart from the ones that were not', () => {
+      render();
+      const tiles = Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll(
+          '.file-metrics__section:last-child .file-metrics__tile',
+        ),
+      );
+
+      expect(tiles.map((tile) => text(tile))).toEqual([
+        'Bugs 0',
+        'Vulnerabilities 1',
+        'Code smells 4',
+      ]);
+      expect(tiles.map((tile) => tile.className.match(/file-metrics__tile--(\w+)/)![1])).toEqual([
+        'none',
+        'danger',
+        'warning',
+      ]);
+    });
+
+    it('compares the complexity and the duplication with the repository', () => {
+      render();
+
+      expect(text(metric('Complexity').querySelector('.file-metrics__caption'))).toBe(
+        '2 per 100 lines of code · Repository average: 4',
+      );
+      expect(text(metric('Duplicated lines density').querySelector('.file-metrics__caption'))).toBe(
+        'Repository average: 3%',
+      );
+      expect(meters()).toEqual(expect.arrayContaining(['Complexity', 'Duplicated lines density']));
+    });
+
+    it('shows the values alone when the repository has nothing to compare with', () => {
+      const quality = {
+        ...fileMetrics().quality!,
+        complexityPer100Lines: { value: 2, repository: null, scale: null },
+        duplicatedLinesDensity: { value: 6, repository: null, scale: null },
+      };
+      render(fileMetrics({ quality }));
+
+      expect(text(metric('Complexity').querySelector('.file-metrics__caption'))).toBe(
+        '2 per 100 lines of code',
+      );
+      expect(metric('Duplicated lines density').querySelector('.file-metrics__caption')).toBeNull();
+      expect(meters()).not.toContain('Complexity');
+      expect(meters()).not.toContain('Duplicated lines density');
+    });
+
+    it('shows the complexity alone for a file without lines of code', () => {
+      render(fileMetrics({ quality: { ...fileMetrics().quality!, complexityPer100Lines: null } }));
+
+      expect(text(metric('Complexity').querySelector('.file-metrics__metric-value'))).toBe('18');
+      expect(metric('Complexity').querySelector('.file-metrics__caption')).toBeNull();
+    });
+
+    it('is left out without a static analysis', () => {
+      render(fileMetrics({ quality: null }));
+
+      expect(texts('h4')).not.toContain('Code quality');
+    });
+  });
+});

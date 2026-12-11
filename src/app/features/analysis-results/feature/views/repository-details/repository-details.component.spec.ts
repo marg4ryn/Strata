@@ -190,7 +190,7 @@ describe('RepositoryDetailsComponent', () => {
         rows: [
           ['Bugs', '0'],
           ['Vulnerabilities', '2'],
-          ['Code Smells', '3'],
+          ['Code smells', '3'],
           ['Complexity', '4'],
           ['Duplicated lines density', '12.5%'],
         ],

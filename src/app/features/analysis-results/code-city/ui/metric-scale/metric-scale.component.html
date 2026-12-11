@@ -1,0 +1,26 @@
+<div
+  class="metric-scale"
+  role="meter"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent()"
+  [attr.aria-valuetext]="valueText()"
+  [attr.aria-label]="label()"
+>
+  <div class="metric-scale__track" [class.metric-scale__track--risk]="tone() === 'risk'">
+    @if (referencePercent() !== null) {
+      <span
+        class="metric-scale__reference"
+        [style.left.%]="referencePercent()"
+        [title]="referenceLabel()"
+      ></span>
+    }
+    <span class="metric-scale__marker" [style.left.%]="percent()"></span>
+  </div>
+  @if (startLabel() || endLabel()) {
+    <div class="metric-scale__labels" aria-hidden="true">
+      <span>{{ startLabel() }}</span>
+      <span>{{ endLabel() }}</span>
+    </div>
+  }
+</div>

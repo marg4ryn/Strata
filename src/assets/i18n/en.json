@@ -239,56 +239,71 @@
         "loading": "Loading file metrics…",
         "loadError": "Could not load file metrics.",
         "sections": {
-          "file": "File",
-          "knowledge": "Code ownership",
-          "staticAnalysis": "Static analysis",
-          "contributions": "Author contributions"
+          "size": "Size",
+          "activity": "Activity",
+          "ownership": "Who knows this file",
+          "quality": "Code quality"
+        },
+        "highlights": {
+          "label": "File summary",
+          "hotspot": "Hotspot",
+          "codeAge": "Code age: {{value}}",
+          "ownership": "Ownership: {{value}}"
+        },
+        "lines": {
+          "code": "Code",
+          "comment": "Comments",
+          "blank": "Blank",
+          "total": "Lines"
+        },
+        "size": "Size",
+        "type": "Type",
+        "activity": {
+          "firstCommit": "First change",
+          "lastCommit": "Last change",
+          "commits": "Commits",
+          "total": "Total",
+          "lastYear": "Last year",
+          "lastMonth": "Last month",
+          "olderThan": "Changed longer ago than {{percent}}% of files",
+          "recent": "Recently",
+          "longAgo": "Long ago"
+        },
+        "hotspot": {
+          "label": "Hotspot risk",
+          "above": "Higher than {{percent}}% of files",
+          "threshold": "Hotspot threshold"
+        },
+        "scale": {
+          "low": "Low",
+          "high": "High",
+          "repository": "Repository average"
+        },
+        "ownership": {
+          "others": "Others ({{count}})",
+          "commits": "Commits:",
+          "linesAdded": "Lines added:",
+          "inactive": "no commits for 6 months",
+          "inactiveNote": "Hatched: authors with no commits in the last 6 months of the analysis"
+        },
+        "quality": {
+          "per100Lines": "{{value}} per 100 lines of code",
+          "repository": "Repository average: {{value}}"
         },
         "metrics": {
-          "path": { "label": "Path" },
-          "name": { "label": "Name" },
-          "type": { "label": "Type" },
-          "size": { "label": "Size" },
-          "totalLines": { "label": "Total Lines" },
-          "codeLines": { "label": "Code Lines" },
-          "commentLines": { "label": "Comment Lines" },
-          "blankLines": { "label": "Blank Lines" },
-          "totalCommits": { "label": "Total Commits" },
-          "commitsLastMonth": { "label": "Commits in the Last Month" },
-          "commitsLastYear": { "label": "Commits in the Last Year" },
-          "firstCommitDate": { "label": "First Commit Date" },
-          "lastCommitDate": { "label": "Last Commit Date" },
           "codeAgeDays": {
-            "label": "Code Age (Days)",
+            "label": "Code age (days)",
             "info": "The number of days that have elapsed since the file was last modified up to the end date of the analysis."
           },
-          "totalLinesAdded": {
-            "label": "Total Lines Added",
-            "info": "The total number of lines added to the file throughout its entire history."
-          },
-          "leadAuthor": {
-            "label": "Lead Author",
-            "info": "The author with the largest share of authored lines of code in the file."
-          },
-          "leadAuthorPercentage": {
-            "label": "Lead Author Share",
-            "info": "The percentage of authored lines of code in the file written by the lead author."
-          },
-          "authors": {
-            "label": "Unique Authors",
-            "info": "The number of authors who have made changes to this file."
-          },
           "activeAuthors": {
-            "label": "Active Authors",
+            "label": "Active authors",
             "info": "The number of file authors who made at least one commit to the repository within the 6 months preceding the end of the analysis."
           },
           "knowledgeLoss": {
-            "label": "Knowledge Loss",
+            "label": "Knowledge loss",
             "info": "The percentage of authored lines of code in the file written by authors who made no commits to the repository within the 6 months preceding the end of the analysis."
           },
           "knowledgeRisk": {
-            "label": "Code Ownership Model",
-            "info": "Determines how responsibility for the file is distributed among developers based on their share of authored lines of code.",
             "values": {
               "abandoned": "Abandoned",
               "singleOwner": "Single owner",
@@ -306,7 +321,7 @@
             "info": "Number of security vulnerabilities, such as SQL injection, hardcoded passwords, or weak cryptography."
           },
           "codeSmells": {
-            "label": "Code Smells",
+            "label": "Code smells",
             "info": "Number of issues affecting code readability and maintainability, such as long methods, duplication, or poor naming. A higher value indicates greater technical debt."
           },
           "complexity": {
@@ -314,15 +329,9 @@
             "info": "Cyclomatic complexity, measuring the number of independent execution paths in the code. A higher value indicates code that is harder to understand and test."
           },
           "duplicatedLinesDensity": {
-            "label": "Duplicated Lines Density",
+            "label": "Duplicated lines density",
             "info": "The percentage of duplicated lines in the file. A higher value may indicate code that is more difficult to maintain."
-          },
-          "contributionPercentage": {
-            "label": "Contribution",
-            "info": "The percentage of authored lines of code in the file written by a given author."
-          },
-          "contributionLinesAdded": { "label": "Lines Added" },
-          "contributionCommits": { "label": "Commits" }
+          }
         }
       }
     },
@@ -381,7 +390,7 @@
           "info": "Number of security vulnerabilities, such as SQL injection, hardcoded passwords, or weak cryptography."
         },
         "codeSmells": {
-          "label": "Code Smells",
+          "label": "Code smells",
           "info": "Number of issues affecting code readability and maintainability, such as long methods, duplication, or poor naming. A higher value indicates greater technical debt."
         },
         "complexity": {

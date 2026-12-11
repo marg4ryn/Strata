@@ -1,0 +1,274 @@
+:host {
+  display: block;
+}
+
+.file-metrics {
+  --line-code: var(--info-primary);
+  --line-comment: var(--accent-primary);
+  --line-blank: var(--border-strong);
+
+  &__directory {
+    margin: 0 0 0.5rem;
+    overflow-wrap: anywhere;
+    color: var(--text-disabled);
+    font-size: 0.7rem;
+  }
+
+  &__highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 0.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__highlight {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+
+  &__dot {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+  }
+
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    h4 {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__subheading {
+    margin: 0 0 -0.4rem;
+    color: var(--text-disabled);
+    font-size: 0.7rem;
+    font-weight: 400;
+  }
+
+  &__lines-bar {
+    display: flex;
+    gap: 2px;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+  }
+
+  &__lines-part {
+    min-width: 2px;
+
+    &--code {
+      background: var(--line-code);
+    }
+
+    &--comment {
+      background: var(--line-comment);
+    }
+
+    &--blank {
+      background: var(--line-blank);
+    }
+  }
+
+  &__lines-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: -0.35rem 0 0;
+  }
+
+  &__lines-entry,
+  &__facts > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--text-disabled);
+    }
+
+    dd {
+      margin: 0;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+
+    dd {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__timeline-track {
+    position: relative;
+    height: 6px;
+    margin: 4px 5px;
+    border-radius: 999px;
+    background: var(--border-subtle);
+  }
+
+  &__timeline-history {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--text-disabled);
+  }
+
+  &__timeline-mark {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--text-secondary);
+    border-radius: 50%;
+    background: var(--bg-primary);
+    transform: translate(-50%, -50%);
+
+    &--last {
+      border-color: var(--text-primary);
+      background: var(--text-primary);
+    }
+  }
+
+  &__scale-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.2rem;
+    color: var(--text-disabled);
+    font-size: 0.65rem;
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+  }
+
+  &__tile {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.1rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+
+    dd {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      min-width: 0;
+      color: var(--text-disabled);
+      font-size: 0.65rem;
+
+      app-info-tooltip {
+        display: flex;
+      }
+    }
+
+    &--none dd {
+      color: var(--success-primary);
+    }
+
+    &--warning dd {
+      color: var(--warning-primary);
+    }
+
+    &--danger dd {
+      color: var(--danger-primary);
+    }
+  }
+
+  &__metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  &__metric-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__metric-label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+
+    app-info-tooltip {
+      display: flex;
+    }
+  }
+
+  &__metric-value {
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    color: var(--text-disabled);
+    font-size: 0.7rem;
+  }
+
+  // The reference on a scale, as the legend of the caption shows it.
+  &__reference-mark {
+    display: inline-block;
+    width: 2px;
+    height: 0.7rem;
+    border-radius: 1px;
+    background: var(--text-secondary);
+  }
+}

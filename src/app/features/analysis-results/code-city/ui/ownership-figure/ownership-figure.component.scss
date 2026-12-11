@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+// Owners who stopped committing: their color, crossed with stripes of the background.
+@mixin hatched {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--owner-color) 0 3px,
+    color-mix(in srgb, var(--owner-color) 25%, var(--bg-primary)) 3px 6px
+  );
+}
+
+.ownership-figure {
+  &__figure {
+    position: relative;
+    height: 7rem;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  &__rect {
+    position: absolute;
+    // The background between the rectangles separates them.
+    border: 1px solid var(--bg-primary);
+    background: var(--owner-color);
+    transition: opacity 0.15s ease;
+
+    &--inactive {
+      @include hatched;
+    }
+
+    &--dimmed {
+      opacity: 0.35;
+    }
+  }
+
+  &__legend {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__owner {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 6px;
+
+    &--hovered {
+      background: var(--bg-hover);
+    }
+  }
+
+  &__swatch {
+    --owner-color: var(--text-secondary);
+
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+    background: var(--owner-color);
+
+    &--inactive {
+      @include hatched;
+    }
+  }
+
+  &__name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__share {
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__details {
+    grid-column: 2 / -1;
+    color: var(--text-disabled);
+    font-size: 0.7rem;
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0 0.4rem;
+    color: var(--text-disabled);
+    font-size: 0.7rem;
+  }
+}

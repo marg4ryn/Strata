@@ -1,0 +1,365 @@
+@let m = metrics();
+
+<div class="file-metrics">
+  @if (m.directory) {
+    <p class="file-metrics__directory">{{ m.directory }}</p>
+  }
+
+  <ul
+    class="file-metrics__highlights"
+    [attr.aria-label]="'analysisResults.codeCity.explorer.highlights.label' | transloco"
+  >
+    @for (highlight of m.highlights; track highlight.labelKey) {
+      <li class="file-metrics__highlight">
+        <span
+          class="file-metrics__dot"
+          [style.background]="highlight.color"
+          aria-hidden="true"
+        ></span>
+        {{
+          highlight.labelKey
+            | transloco: { value: highlight.valueKey ? (highlight.valueKey | transloco) : '' }
+        }}
+      </li>
+    }
+  </ul>
+
+  <section class="file-metrics__section">
+    <h4>{{ 'analysisResults.codeCity.explorer.sections.size' | transloco }}</h4>
+
+    @if (m.lines; as lines) {
+      @if (lines.parts.length > 0) {
+        <!-- The legend below gives the numbers. -->
+        <div class="file-metrics__lines-bar" aria-hidden="true">
+          @for (part of lines.parts; track part.kind) {
+            <span
+              class="file-metrics__lines-part"
+              [class]="'file-metrics__lines-part--' + part.kind"
+              [style.flex-grow]="part.share"
+            ></span>
+          }
+        </div>
+        <dl class="file-metrics__lines-legend">
+          @for (part of lines.parts; track part.kind) {
+            <div class="file-metrics__lines-entry">
+              <dt>
+                <span
+                  class="file-metrics__dot"
+                  [class]="'file-metrics__lines-part--' + part.kind"
+                  aria-hidden="true"
+                ></span>
+                {{ 'analysisResults.codeCity.explorer.lines.' + part.kind | transloco }}
+              </dt>
+              <dd>{{ part.lines | localizedNumber }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    }
+
+    <dl class="file-metrics__facts">
+      @if (m.lines; as lines) {
+        <div>
+          <dt>{{ 'analysisResults.codeCity.explorer.lines.total' | transloco }}</dt>
+          <dd>{{ lines.total | localizedNumber }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ 'analysisResults.codeCity.explorer.size' | transloco }}</dt>
+        <dd>{{ m.size }}</dd>
+      </div>
+      @if (m.type) {
+        <div>
+          <dt>{{ 'analysisResults.codeCity.explorer.type' | transloco }}</dt>
+          <dd>{{ m.type }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  <section class="file-metrics__section">
+    <h4>{{ 'analysisResults.codeCity.explorer.sections.activity' | transloco }}</h4>
+    @let activity = m.activity;
+
+    @if (activity.timeline; as timeline) {
+      <!-- The dates below say the same to screen readers. -->
+      <div class="file-metrics__timeline" aria-hidden="true">
+        <div class="file-metrics__timeline-track">
+          <span
+            class="file-metrics__timeline-history"
+            [style.left.%]="timeline.from * 100"
+            [style.width.%]="(timeline.to - timeline.from) * 100"
+          ></span>
+          <span class="file-metrics__timeline-mark" [style.left.%]="timeline.from * 100"></span>
+          <span
+            class="file-metrics__timeline-mark file-metrics__timeline-mark--last"
+            [style.left.%]="timeline.to * 100"
+          ></span>
+        </div>
+        <div class="file-metrics__scale-labels">
+          <span>{{ timeline.start | localizedDate }}</span>
+          <span>{{ timeline.end | localizedDate }}</span>
+        </div>
+      </div>
+    }
+
+    <dl class="file-metrics__facts">
+      <div>
+        <dt>{{ 'analysisResults.codeCity.explorer.activity.firstCommit' | transloco }}</dt>
+        <dd>{{ activity.firstCommit | localizedDate }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'analysisResults.codeCity.explorer.activity.lastCommit' | transloco }}</dt>
+        <dd>{{ activity.lastCommit | localizedDate }}</dd>
+      </div>
+    </dl>
+
+    <h5 class="file-metrics__subheading">
+      {{ 'analysisResults.codeCity.explorer.activity.commits' | transloco }}
+    </h5>
+    <dl class="file-metrics__tiles">
+      @if (activity.totalCommits !== null) {
+        <div class="file-metrics__tile">
+          <dt>{{ 'analysisResults.codeCity.explorer.activity.total' | transloco }}</dt>
+          <dd>{{ activity.totalCommits | localizedNumber }}</dd>
+        </div>
+      }
+      <div class="file-metrics__tile">
+        <dt>{{ 'analysisResults.codeCity.explorer.activity.lastYear' | transloco }}</dt>
+        <dd>{{ activity.commitsLastYear | localizedNumber }}</dd>
+      </div>
+      <div class="file-metrics__tile">
+        <dt>{{ 'analysisResults.codeCity.explorer.activity.lastMonth' | transloco }}</dt>
+        <dd>{{ activity.commitsLastMonth | localizedNumber }}</dd>
+      </div>
+    </dl>
+
+    <!--  t(analysisResults.codeCity.explorer.metrics.codeAgeDays.info, analysisResults.hotspots.info) -->
+    <div class="file-metrics__metric">
+      <div class="file-metrics__metric-head">
+        <span class="file-metrics__metric-label">
+          {{ 'analysisResults.codeCity.explorer.metrics.codeAgeDays.label' | transloco }}
+          <app-info-tooltip
+            textKey="analysisResults.codeCity.explorer.metrics.codeAgeDays.info"
+            [iconSize]="14"
+          />
+        </span>
+        <span class="file-metrics__metric-value">
+          {{ activity.codeAge.days | localizedNumber }}
+        </span>
+      </div>
+      @if (activity.codeAge.olderThan !== null) {
+        <app-metric-scale
+          [position]="activity.codeAge.olderThan / 100"
+          [label]="'analysisResults.codeCity.explorer.metrics.codeAgeDays.label' | transloco"
+          [valueText]="
+            'analysisResults.codeCity.explorer.activity.olderThan'
+              | transloco: { percent: (activity.codeAge.olderThan | localizedNumber: '1.0-0') }
+          "
+          [startLabel]="'analysisResults.codeCity.explorer.activity.recent' | transloco"
+          [endLabel]="'analysisResults.codeCity.explorer.activity.longAgo' | transloco"
+        />
+        <p class="file-metrics__caption" aria-hidden="true">
+          {{
+            'analysisResults.codeCity.explorer.activity.olderThan'
+              | transloco: { percent: (activity.codeAge.olderThan | localizedNumber: '1.0-0') }
+          }}
+        </p>
+      }
+    </div>
+
+    @if (activity.hotspot; as hotspot) {
+      <div class="file-metrics__metric">
+        <div class="file-metrics__metric-head">
+          <span class="file-metrics__metric-label">
+            {{ 'analysisResults.codeCity.explorer.hotspot.label' | transloco }}
+            <app-info-tooltip
+              textKey="analysisResults.hotspots.info"
+              [iconSize]="14"
+              [width]="300"
+            />
+          </span>
+        </div>
+        <app-metric-scale
+          tone="risk"
+          [position]="hotspot.scale.position"
+          [reference]="hotspot.scale.reference"
+          [referenceLabel]="'analysisResults.codeCity.explorer.hotspot.threshold' | transloco"
+          [label]="'analysisResults.codeCity.explorer.hotspot.label' | transloco"
+          [valueText]="
+            'analysisResults.codeCity.explorer.hotspot.above'
+              | transloco: { percent: (hotspot.above | localizedNumber: '1.0-0') }
+          "
+          [startLabel]="'analysisResults.codeCity.explorer.scale.low' | transloco"
+          [endLabel]="'analysisResults.codeCity.explorer.scale.high' | transloco"
+        />
+        <p class="file-metrics__caption" aria-hidden="true">
+          {{
+            'analysisResults.codeCity.explorer.hotspot.above'
+              | transloco: { percent: (hotspot.above | localizedNumber: '1.0-0') }
+          }}
+          @if (hotspot.scale.reference !== null) {
+            · <span class="file-metrics__reference-mark" aria-hidden="true"></span>
+            {{ 'analysisResults.codeCity.explorer.hotspot.threshold' | transloco }}
+          }
+        </p>
+      </div>
+    }
+  </section>
+
+  @if (m.ownership; as ownership) {
+    <section class="file-metrics__section">
+      <h4>{{ 'analysisResults.codeCity.explorer.sections.ownership' | transloco }}</h4>
+
+      <app-ownership-figure [owners]="ownership.owners" />
+
+      <!--  t(analysisResults.codeCity.explorer.metrics.activeAuthors.info, analysisResults.codeCity.explorer.metrics.knowledgeLoss.info) -->
+      <div class="file-metrics__metric">
+        <div class="file-metrics__metric-head">
+          <span class="file-metrics__metric-label">
+            {{ 'analysisResults.codeCity.explorer.metrics.activeAuthors.label' | transloco }}
+            <app-info-tooltip
+              textKey="analysisResults.codeCity.explorer.metrics.activeAuthors.info"
+              [iconSize]="14"
+            />
+          </span>
+          <span class="file-metrics__metric-value">
+            @if (ownership.activeAuthors !== null) {
+              {{ ownership.activeAuthors | localizedNumber }} /
+            }
+            {{ ownership.authors | localizedNumber }}
+          </span>
+        </div>
+      </div>
+
+      <div class="file-metrics__metric">
+        <div class="file-metrics__metric-head">
+          <span class="file-metrics__metric-label">
+            {{ 'analysisResults.codeCity.explorer.metrics.knowledgeLoss.label' | transloco }}
+            <app-info-tooltip
+              textKey="analysisResults.codeCity.explorer.metrics.knowledgeLoss.info"
+              [iconSize]="14"
+            />
+          </span>
+          <span class="file-metrics__metric-value">
+            {{ ownership.knowledgeLoss | localizedNumber: '1.0-1' : 'percent' }}
+          </span>
+        </div>
+        <app-metric-scale
+          tone="risk"
+          [position]="ownership.knowledgeLoss / 100"
+          [label]="'analysisResults.codeCity.explorer.metrics.knowledgeLoss.label' | transloco"
+          [valueText]="ownership.knowledgeLoss | localizedNumber: '1.0-1' : 'percent'"
+          [startLabel]="0 | localizedNumber: '1.0-0' : 'percent'"
+          [endLabel]="100 | localizedNumber: '1.0-0' : 'percent'"
+        />
+      </div>
+    </section>
+  }
+
+  @if (m.quality; as quality) {
+    <section class="file-metrics__section">
+      <h4>{{ 'analysisResults.codeCity.explorer.sections.quality' | transloco }}</h4>
+
+      <!--  t(analysisResults.codeCity.explorer.metrics.bugs.label, analysisResults.codeCity.explorer.metrics.vulnerabilities.label, analysisResults.codeCity.explorer.metrics.codeSmells.label, analysisResults.codeCity.explorer.metrics.bugs.info, analysisResults.codeCity.explorer.metrics.vulnerabilities.info, analysisResults.codeCity.explorer.metrics.codeSmells.info) -->
+      <dl class="file-metrics__tiles">
+        @for (issue of quality.issues; track issue.kind) {
+          <div class="file-metrics__tile" [class]="'file-metrics__tile--' + issue.severity">
+            <dt>
+              {{ 'analysisResults.codeCity.explorer.metrics.' + issue.kind + '.label' | transloco }}
+              <app-info-tooltip
+                [textKey]="'analysisResults.codeCity.explorer.metrics.' + issue.kind + '.info'"
+                [iconSize]="12"
+              />
+            </dt>
+            <dd>{{ issue.count | localizedNumber }}</dd>
+          </div>
+        }
+      </dl>
+
+      <!--  t(analysisResults.codeCity.explorer.metrics.complexity.info, analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.info) -->
+      <div class="file-metrics__metric">
+        <div class="file-metrics__metric-head">
+          <span class="file-metrics__metric-label">
+            {{ 'analysisResults.codeCity.explorer.metrics.complexity.label' | transloco }}
+            <app-info-tooltip
+              textKey="analysisResults.codeCity.explorer.metrics.complexity.info"
+              [iconSize]="14"
+            />
+          </span>
+          <span class="file-metrics__metric-value">
+            {{ quality.complexity | localizedNumber }}
+          </span>
+        </div>
+        @if (quality.complexityPer100Lines; as density) {
+          @if (density.scale; as scale) {
+            <app-metric-scale
+              tone="risk"
+              [position]="scale.position"
+              [reference]="scale.reference"
+              [referenceLabel]="'analysisResults.codeCity.explorer.scale.repository' | transloco"
+              [label]="'analysisResults.codeCity.explorer.metrics.complexity.label' | transloco"
+              [valueText]="
+                'analysisResults.codeCity.explorer.quality.per100Lines'
+                  | transloco: { value: (density.value | localizedNumber: '1.0-1') }
+              "
+            />
+          }
+          <p class="file-metrics__caption">
+            {{
+              'analysisResults.codeCity.explorer.quality.per100Lines'
+                | transloco: { value: (density.value | localizedNumber: '1.0-1') }
+            }}
+            @if (density.repository !== null) {
+              · <span class="file-metrics__reference-mark" aria-hidden="true"></span>
+              {{
+                'analysisResults.codeCity.explorer.quality.repository'
+                  | transloco: { value: (density.repository | localizedNumber: '1.0-1') }
+              }}
+            }
+          </p>
+        }
+      </div>
+
+      @let duplication = quality.duplicatedLinesDensity;
+      <div class="file-metrics__metric">
+        <div class="file-metrics__metric-head">
+          <span class="file-metrics__metric-label">
+            {{
+              'analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.label' | transloco
+            }}
+            <app-info-tooltip
+              textKey="analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.info"
+              [iconSize]="14"
+            />
+          </span>
+          <span class="file-metrics__metric-value">
+            {{ duplication.value | localizedNumber: '1.0-1' : 'percent' }}
+          </span>
+        </div>
+        @if (duplication.scale; as scale) {
+          <app-metric-scale
+            tone="risk"
+            [position]="scale.position"
+            [reference]="scale.reference"
+            [referenceLabel]="'analysisResults.codeCity.explorer.scale.repository' | transloco"
+            [label]="
+              'analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.label' | transloco
+            "
+            [valueText]="duplication.value | localizedNumber: '1.0-1' : 'percent'"
+          />
+        }
+        @if (duplication.repository !== null) {
+          <p class="file-metrics__caption">
+            <span class="file-metrics__reference-mark" aria-hidden="true"></span>
+            {{
+              'analysisResults.codeCity.explorer.quality.repository'
+                | transloco
+                  : { value: (duplication.repository | localizedNumber: '1.0-1' : 'percent') }
+            }}
+          </p>
+        }
+      </div>
+    </section>
+  }
+</div>

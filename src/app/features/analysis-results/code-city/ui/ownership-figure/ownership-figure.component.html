@@ -1,0 +1,70 @@
+@if (owners().length > 0) {
+  <!-- The list below says the same to screen readers. -->
+  <div class="ownership-figure__figure" aria-hidden="true">
+    @for (owner of owners(); track $index; let i = $index) {
+      @let rect = rects()[i];
+      <span
+        class="ownership-figure__rect"
+        [class.ownership-figure__rect--inactive]="owner.inactive"
+        [class.ownership-figure__rect--dimmed]="hovered() !== null && hovered() !== i"
+        [style.--owner-color]="owner.color"
+        [style.left.%]="rect.x"
+        [style.top.%]="rect.y"
+        [style.width.%]="rect.width"
+        [style.height.%]="rect.height"
+        (mouseenter)="hovered.set(i)"
+        (mouseleave)="hovered.set(null)"
+      ></span>
+    }
+  </div>
+
+  <ul class="ownership-figure__legend">
+    @for (owner of owners(); track $index; let i = $index) {
+      <li
+        class="ownership-figure__owner"
+        [class.ownership-figure__owner--hovered]="hovered() === i"
+        (mouseenter)="hovered.set(i)"
+        (mouseleave)="hovered.set(null)"
+      >
+        <span
+          class="ownership-figure__swatch"
+          [class.ownership-figure__swatch--inactive]="owner.inactive"
+          [style.--owner-color]="owner.color"
+          aria-hidden="true"
+        ></span>
+        <span class="ownership-figure__name">
+          @if (owner.name !== null) {
+            {{ owner.name }}
+          } @else {
+            {{
+              'analysisResults.codeCity.explorer.ownership.others'
+                | transloco: { count: owner.othersCount }
+            }}
+          }
+        </span>
+        <span class="ownership-figure__share">
+          {{ owner.percentage | localizedNumber: '1.0-1' : 'percent' }}
+        </span>
+        <span class="ownership-figure__details">
+          {{ 'analysisResults.codeCity.explorer.ownership.commits' | transloco }}
+          {{ owner.commits | localizedNumber }} ·
+          {{ 'analysisResults.codeCity.explorer.ownership.linesAdded' | transloco }}
+          {{ owner.linesAdded | localizedNumber }}
+          @if (owner.inactive) {
+            · {{ 'analysisResults.codeCity.explorer.ownership.inactive' | transloco }}
+          }
+        </span>
+      </li>
+    }
+  </ul>
+
+  @if (anyInactive()) {
+    <p class="ownership-figure__note">
+      <span
+        class="ownership-figure__swatch ownership-figure__swatch--inactive"
+        aria-hidden="true"
+      ></span>
+      {{ 'analysisResults.codeCity.explorer.ownership.inactiveNote' | transloco }}
+    </p>
+  }
+}

@@ -14,23 +14,27 @@ import {
 import type { ElementRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
-import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import {
-  InfoTooltipComponent,
   LoadingSpinnerComponent,
-  LocalizedDatePipe,
   IconButtonDirective,
   LocalizedNumberPipe,
   NavLinkDirective,
 } from '@app/shared/ui';
 import { delayedLoading } from '@app/shared/utils';
 import type { CityNode } from '../../../models/code-city.model';
-import type { FileDetails, KnowledgeRisk } from '../../../models/file-details.model';
+import type { FileDetails } from '../../../models/file-details.model';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
+import {
+  fileMetrics,
+  NO_CONTEXT,
+  repositoryContext,
+} from '../../utils/file-metrics/file-metrics.utils';
+import type { RepositorySources } from '../../utils/file-metrics/file-metrics.utils';
 import { listHover } from '../../utils/list-hover/list-hover.utils';
 import { navigateList } from '../../utils/list-navigation/list-navigation.utils';
 import { searchNodes } from '../../utils/node-search/node-search.utils';
+import { FileMetricsComponent } from '../../ui/file-metrics/file-metrics.component';
 import { NodeIconComponent } from '../../ui/node-icon/node-icon.component';
 
 /** A node of the repository tree with the folder that contains it. */
@@ -41,24 +45,13 @@ interface TreeEntry {
 
 let nextId = 0;
 
-const KNOWLEDGE_RISK_KEYS: Record<KnowledgeRisk, string> = {
-  ABANDONED: marker('analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.abandoned'),
-  SINGLE_OWNER: marker(
-    'analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.singleOwner',
-  ),
-  BALANCED: marker('analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.balanced'),
-  DIFFUSED: marker('analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.diffused'),
-  UNKNOWN: marker('analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.unknown'),
-};
-
 @Component({
   selector: 'app-repo-explorer-panel',
   imports: [
     TranslocoPipe,
+    FileMetricsComponent,
     LoadingSpinnerComponent,
     LocalizedNumberPipe,
-    LocalizedDatePipe,
-    InfoTooltipComponent,
     IconButtonDirective,
     NavLinkDirective,
     NodeIconComponent,
@@ -136,11 +129,40 @@ export class RepoExplorerPanelComponent {
     this.fileDetails.hasValue() ? this.fileDetails.value() : undefined,
   );
 
-  protected readonly showLoading = delayedLoading(
-    () => this.fileDetails.isLoading(),
-    this.delay,
-    this.minDisplay,
+  /** Becomes true with the first file opened, and stays true while folders are browsed. */
+  private readonly fileOpened = linkedSignal<CityNode | null, boolean>({
+    source: this.selectedNode,
+    computation: (node, previous) => (previous?.value ?? false) || node?.type === 'file',
+  });
+
+  /**
+   * The analysis's data a file's metrics are compared with, loaded with the first file opened
+   * and kept for the others. A part that fails to load only leaves out the comparisons it is
+   * needed for.
+   */
+  private readonly repository = resource({
+    params: () => (this.fileOpened() ? this.id() : undefined),
+    loader: ({ params }) => loadRepositorySources(this.facade, params),
+  });
+
+  private readonly context = computed(() =>
+    this.repository.hasValue()
+      ? repositoryContext(this.repository.value(), this.activeLang())
+      : NO_CONTEXT,
   );
+
+  /** Waits for the comparisons, so the metrics are not drawn twice. */
+  protected readonly metrics = computed(() => {
+    const details = this.details();
+    if (details === undefined || this.repository.isLoading()) return undefined;
+    return fileMetrics(details, this.context());
+  });
+
+  protected readonly isLoading = computed(
+    () => this.fileDetails.isLoading() || this.repository.isLoading(),
+  );
+
+  protected readonly showLoading = delayedLoading(this.isLoading, this.delay, this.minDisplay);
 
   protected navigateUp(): void {
     const parent = this.parentNode();
@@ -177,11 +199,6 @@ export class RepoExplorerPanelComponent {
     }
   }
 
-  protected knowledgeRiskKey(risk: KnowledgeRisk): string {
-    // The backend may send a model this version does not know yet.
-    return KNOWLEDGE_RISK_KEYS[risk] ?? KNOWLEDGE_RISK_KEYS.UNKNOWN;
-  }
-
   /**
    * Opens a node from within the panel. The button that was used disappears with the list, so
    * the focus moves to the title of the opened node instead of being lost.
@@ -195,4 +212,25 @@ export class RepoExplorerPanelComponent {
       },
     );
   }
+}
+
+async function loadRepositorySources(
+  facade: AnalysisResultsFacade,
+  analysisId: string,
+): Promise<RepositorySources> {
+  const [summary, leadAuthors, hotspots, codeAges] = await Promise.allSettled([
+    facade.getRepositorySummary(analysisId),
+    facade.getLeadAuthorsDetails(analysisId),
+    facade.getHotspots(analysisId),
+    facade.getCodeAgeDetails(analysisId),
+  ]);
+  const value = <T>(result: PromiseSettledResult<T>): T | null =>
+    result.status === 'fulfilled' ? result.value : null;
+
+  return {
+    summary: value(summary),
+    leadAuthors: value(leadAuthors),
+    hotspots: value(hotspots),
+    codeAges: value(codeAges),
+  };
 }
