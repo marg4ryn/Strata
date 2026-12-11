@@ -32,4 +32,10 @@ export class ResourcePageComponent<T> {
     const err = this.data().error();
     return err instanceof HttpErrorResponse && err.status === 404;
   });
+
+  retry(): void {
+    // The loader replaces the error at once, without the delay.
+    this.showLoading.showNow();
+    this.data().reload();
+  }
 }

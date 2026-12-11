@@ -9,5 +9,5 @@
 } @else if (isNotFound()) {
   <app-analysis-not-found />
 } @else if (data().error()) {
-  <app-analysis-error [error]="data().error()" />
+  <app-analysis-error [error]="data().error()" (retry)="retry()" />
 }

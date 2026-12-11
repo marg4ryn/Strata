@@ -152,4 +152,56 @@ describe('ResourcePageComponent', () => {
 
     expect(shown()).toBe('error: Error: Server unavailable');
   });
+
+  describe('after a failure', () => {
+    function retryButton(): HTMLButtonElement | null {
+      return fixture.nativeElement.querySelector('app-analysis-error button');
+    }
+
+    beforeEach(async () => {
+      latestLoad().reject(new Error('Server unavailable'));
+      await after(0);
+    });
+
+    it('offers to try again', () => {
+      expect(retryButton()!.textContent!.trim()).toBe('Try again');
+    });
+
+    it('loads again, with the loader shown at once, when asked to try again', async () => {
+      retryButton()!.click();
+      await after(0);
+
+      expect(host.loads).toHaveLength(2);
+      expect(shown()).toBe('loading: Loading...');
+    });
+
+    it('keeps the loader of a retry for its minimum display time, then shows the content', async () => {
+      retryButton()!.click();
+      await after(0);
+
+      latestLoad().resolve('summary');
+      await after(MIN_DISPLAY - 1);
+      expect(shown()).toBe('loading: Loading...');
+
+      await after(1);
+      expect(shown()).toBe('Value: summary');
+    });
+
+    it('shows the error again when the retry fails too', async () => {
+      retryButton()!.click();
+      await after(0);
+
+      latestLoad().reject(new Error('Still unavailable'));
+      await after(MIN_DISPLAY);
+
+      expect(shown()).toBe('error: Error: Still unavailable');
+    });
+  });
+
+  it('does not offer to try again when the analysis does not exist', async () => {
+    latestLoad().reject(new HttpErrorResponse({ status: 404 }));
+    await after(0);
+
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+  });
 });
