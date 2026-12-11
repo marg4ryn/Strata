@@ -87,6 +87,18 @@ describe('NavbarComponent', () => {
     return Array.from(menu()!.querySelectorAll('a'));
   }
 
+  /** Which groups are underlined as the group of the current page. */
+  function groupsMarked(): boolean[] {
+    return Array.from(harness.routeNativeElement!.querySelectorAll('.navbar__group'), (group) =>
+      group.classList.contains('navbar__group--active'),
+    );
+  }
+
+  /** Which links have the accent color of an active link, not only of a hovered one. */
+  function colored(elements: Element[]): boolean[] {
+    return elements.map((element) => element.classList.contains('nav-link--active'));
+  }
+
   function text(element: Element): string {
     return element.textContent!.trim();
   }
@@ -115,13 +127,11 @@ describe('NavbarComponent', () => {
     expect(buttons()[0].hasAttribute('aria-label')).toBe(false);
   });
 
-  it('marks the group of the current page as active', async () => {
+  it('underlines the group of the current page, without coloring its name', async () => {
     await open('/analysis/a/code-city/hotspots');
 
-    expect(buttons().map((button) => button.classList.contains('nav-link--active'))).toEqual([
-      false,
-      true,
-    ]);
+    expect(groupsMarked()).toEqual([false, true]);
+    expect(colored(buttons())).toEqual([false, false]);
   });
 
   it('opens the menu of a hovered group with links to its pages', async () => {
@@ -145,10 +155,10 @@ describe('NavbarComponent', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(menuLinks().map((link) => link.classList.contains('nav-link--active'))).toEqual([
-      false,
-      true,
-    ]);
+    expect(
+      menuLinks().map((link) => link.classList.contains('navbar__dropdown-link--active')),
+    ).toEqual([false, true]);
+    expect(colored(menuLinks())).toEqual([false, false]);
   });
 
   it('goes to the page of a clicked link and marks its group', async () => {
@@ -160,10 +170,7 @@ describe('NavbarComponent', () => {
     harness.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/analysis/a/code-city/file-types');
-    expect(buttons().map((button) => button.classList.contains('nav-link--active'))).toEqual([
-      true,
-      false,
-    ]);
+    expect(groupsMarked()).toEqual([true, false]);
   });
 
   it('opens the menu on a tap, but not when a touch passes over the button', async () => {

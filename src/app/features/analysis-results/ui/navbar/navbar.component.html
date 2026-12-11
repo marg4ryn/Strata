@@ -5,7 +5,7 @@
         type="button"
         class="navbar__group-toggle"
         navLink
-        [active]="isGroupActive(group) || trigger.isOpen()"
+        [active]="trigger.isOpen()"
         #trigger="cdkMenuTriggerFor"
         [cdkMenuTriggerFor]="menu"
         [cdkMenuPosition]="menuPositions"
@@ -36,7 +36,6 @@
               cdkMenuItem
               class="navbar__dropdown-link"
               navLink
-              [active]="rla.isActive"
               routerLinkActive="active"
               #rla="routerLinkActive"
               [routerLink]="link.path"
