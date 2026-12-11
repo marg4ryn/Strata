@@ -119,7 +119,6 @@
               "app/features/analysis-results/code-city/feature/views/change-coupling/change-coupling.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/code-age/code-age.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/file-types/file-types.component.spec.ts",
-              "app/features/analysis-results/code-city/feature/views/hotspots/hotspots.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/knowledge-risks/knowledge-risks.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/lead-authors/lead-authors.component.spec.ts"
             ]
