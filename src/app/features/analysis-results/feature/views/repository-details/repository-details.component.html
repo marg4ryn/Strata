@@ -4,6 +4,7 @@
       @let info = data?.details?.info;
       <!-- t(analysisResults.repositoryDetails.analysis.id.label, analysisResults.repositoryDetails.analysis.dateRange.label, analysisResults.repositoryDetails.analysis.started.label, analysisResults.repositoryDetails.analysis.completed.label, analysisResults.repositoryDetails.analysis.duration.label) -->
       <app-list-section
+        class="repository-details__analysis"
         [items]="[
           {
             labelKey: 'analysisResults.repositoryDetails.analysis.id.label',
@@ -51,6 +52,7 @@
       @let statistics = data?.details?.statistics;
       <!-- t(analysisResults.repositoryDetails.statistics.uniqueAuthors.label, analysisResults.repositoryDetails.statistics.uniqueAuthors.info, analysisResults.repositoryDetails.statistics.activeAuthors.label, analysisResults.repositoryDetails.statistics.activeAuthors.info, analysisResults.repositoryDetails.statistics.commits.label, analysisResults.repositoryDetails.statistics.commits.info, analysisResults.repositoryDetails.statistics.files.label, analysisResults.repositoryDetails.statistics.fileTypes.label) -->
       <app-list-section
+        class="repository-details__statistics"
         [items]="[
           {
             labelKey: 'analysisResults.repositoryDetails.statistics.uniqueAuthors.label',
@@ -91,6 +93,7 @@
       @let staticAnalysis = data?.details?.staticAnalysis;
       <!-- t(analysisResults.repositoryDetails.quality.bugs.label, analysisResults.repositoryDetails.quality.bugs.info, analysisResults.repositoryDetails.quality.vulnerabilities.label, analysisResults.repositoryDetails.quality.vulnerabilities.info, analysisResults.repositoryDetails.quality.codeSmells.label, analysisResults.repositoryDetails.quality.codeSmells.info, analysisResults.repositoryDetails.quality.complexity.label, analysisResults.repositoryDetails.quality.complexity.info, analysisResults.repositoryDetails.quality.duplicatedLines.label, analysisResults.repositoryDetails.quality.duplicatedLines.info) -->
       <app-list-section
+        class="repository-details__quality"
         [items]="[
           {
             labelKey: 'analysisResults.repositoryDetails.quality.bugs.label',
@@ -132,6 +135,7 @@
 
       <!-- t(analysisResults.charts.codeBreakdown.code.legend, analysisResults.charts.codeBreakdown.code.tooltip, analysisResults.charts.codeBreakdown.comments.legend, analysisResults.charts.codeBreakdown.comments.tooltip, analysisResults.charts.codeBreakdown.blank.legend, analysisResults.charts.codeBreakdown.blank.tooltip) -->
       <app-doughnut-chart-section
+        class="repository-details__lines"
         [items]="[
           {
             legendLabelKey: 'analysisResults.charts.codeBreakdown.code.legend',
@@ -161,6 +165,7 @@
 
       <!-- t(analysisResults.charts.authors.unique.legend, analysisResults.charts.authors.unique.tooltip, analysisResults.charts.authors.active.legend, analysisResults.charts.authors.active.tooltip, analysisResults.charts.authors.info) -->
       <app-line-chart-section
+        class="repository-details__authors"
         [modes]="['max', 'max']"
         [series]="[
           {
@@ -191,6 +196,7 @@
 
       <!-- t(analysisResults.charts.commits.commits.legend, analysisResults.charts.commits.commits.tooltip, analysisResults.charts.commits.info) -->
       <app-line-chart-section
+        class="repository-details__commits"
         [modes]="['sum']"
         [series]="[
           {
@@ -215,6 +221,7 @@
 
       <!-- t(analysisResults.charts.changeDynamics.total.legend, analysisResults.charts.changeDynamics.total.tooltip, analysisResults.charts.changeDynamics.changed.legend, analysisResults.charts.changeDynamics.changed.tooltip, analysisResults.charts.changeDynamics.info) -->
       <app-line-chart-section
+        class="repository-details__dynamics"
         [modes]="['max', 'sum']"
         [series]="[
           {
@@ -245,6 +252,7 @@
 
       <!-- t(analysisResults.charts.codeChurn.added.legend, analysisResults.charts.codeChurn.added.tooltip, analysisResults.charts.codeChurn.deleted.legend, analysisResults.charts.codeChurn.deleted.tooltip, analysisResults.charts.codeChurn.info) -->
       <app-bar-chart-section
+        class="repository-details__churn"
         [series]="[
           {
             legendLabelKey: 'analysisResults.charts.codeChurn.added.legend',
@@ -274,6 +282,7 @@
 
       <!-- t(analysisResults.tables.fileTypes.fileType.label, analysisResults.tables.fileTypes.files.label, analysisResults.tables.fileTypes.files.tooltip, analysisResults.tables.fileTypes.code.label, analysisResults.tables.fileTypes.code.tooltip, analysisResults.tables.fileTypes.blank.label, analysisResults.tables.fileTypes.blank.tooltip,analysisResults.tables.fileTypes.comments.label, analysisResults.tables.fileTypes.comments.tooltip) -->
       <app-table-section
+        class="repository-details__file-types"
         [rows]="fileTypesRows()"
         [columns]="[
           { headerKey: 'analysisResults.tables.fileTypes.fileType.label', valueType: 'text' },
@@ -308,6 +317,7 @@
 
       <!-- t(analysisResults.tables.authors.name.label, analysisResults.tables.authors.commits.label, analysisResults.tables.authors.lead.label, analysisResults.tables.authors.lead.tooltip, analysisResults.tables.authors.added.label, analysisResults.tables.authors.added.tooltip,analysisResults.tables.authors.deleted.label, analysisResults.tables.authors.deleted.tooltip) -->
       <app-table-section
+        class="repository-details__authors-table"
         [rows]="authorsRows()"
         [columns]="[
           { headerKey: 'analysisResults.tables.authors.name.label', valueType: 'text' },

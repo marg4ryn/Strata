@@ -22,7 +22,7 @@
     max-width: 100%;
 
     &::-webkit-scrollbar {
-      height: 12px;
+      height: 6px;
     }
 
     &::-webkit-scrollbar-track {
@@ -50,6 +50,8 @@
   &__canvas-container {
     position: relative;
     flex: 0 0 auto;
+    // The computed width is the least the chart needs; it scrolls when wider than the section.
+    min-width: 100%;
   }
 
   &__legend {
