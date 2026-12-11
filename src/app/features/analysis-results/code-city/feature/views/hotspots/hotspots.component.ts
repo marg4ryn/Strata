@@ -10,11 +10,10 @@ import type { CodeCityListItem } from '../../../ui/code-city-list/code-city-list
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
 import type { Hotspot } from '../../../../models/hotspots.model';
+import { toHex } from '../../../utils/color/color.utils';
+import { HOTSPOT_COLOR, topHotspots } from '../../../utils/top-hotspots/top-hotspots.utils';
 
-const MAX_ITEMS = 30;
-const PERCENT_OF_HOTSPOTS = 0.15;
 const MIN_INTENSITY = 0.1;
-const HOTSPOTS_COLOR = 0xbf1b1b;
 
 @Component({
   selector: 'app-hotspots',
@@ -38,59 +37,42 @@ export class HotspotsComponent {
     () => this.id(),
   );
 
-  private readonly topHotspots = computed<Hotspot[]>(() => {
-    if (!this.resource.hasValue()) return [];
+  private readonly topHotspots = computed<Hotspot[]>(() =>
+    topHotspots(this.resource.hasValue() ? this.resource.value() : [], this.activeLang()),
+  );
 
-    const all = this.resource.value();
-    if (all.length === 0) return [];
-
-    const count = Math.min(Math.max(Math.ceil(all.length * PERCENT_OF_HOTSPOTS), 1), MAX_ITEMS);
-
-    return [...all]
-      .sort(
-        (a, b) =>
-          b.normalizedValue - a.normalizedValue || a.path.localeCompare(b.path, this.activeLang()),
-      )
-      .slice(0, count);
-  });
-
-  private readonly intensityByPath = computed(() => {
+  /** The top hotspots with their color intensity, the fainter the less likely they are. */
+  private readonly shownHotspots = computed(() => {
     const top = this.topHotspots();
-    const map = new Map<string, number>();
-    if (top.length === 0) return map;
+    if (top.length === 0) return [];
 
     const max = top[0].normalizedValue;
     const min = top[top.length - 1].normalizedValue;
     const range = max - min;
 
-    for (const item of top) {
+    return top.map((item) => {
       const t = range === 0 ? 1 : (item.normalizedValue - min) / range;
-      map.set(item.path, MIN_INTENSITY + t * (1 - MIN_INTENSITY));
-    }
-    return map;
+      return { ...item, intensity: MIN_INTENSITY + t * (1 - MIN_INTENSITY) };
+    });
   });
 
-  hotspotItems = computed<CodeCityListItem[]>(() => {
-    const intensities = this.intensityByPath();
-
-    return this.topHotspots().map((item) => ({
+  hotspotItems = computed<CodeCityListItem[]>(() =>
+    this.shownHotspots().map((item) => ({
       path: item.path,
-      name: item.path.split(/[\\/]/).pop() ?? item.path,
+      name: item.path.replace(/^.*[\\/]/, ''),
       value: item.normalizedValue,
-      color: '#bf1b1b',
-      colorIntensity: intensities.get(item.path) ?? 0,
-    }));
-  });
+      color: toHex(HOTSPOT_COLOR),
+      colorIntensity: item.intensity,
+    })),
+  );
 
-  colorData = computed<PathColorData[]>(() => {
-    const intensities = this.intensityByPath();
-
-    return this.topHotspots().map((item) => ({
+  colorData = computed<PathColorData[]>(() =>
+    this.shownHotspots().map((item) => ({
       path: item.path,
-      color: HOTSPOTS_COLOR,
-      intensity: intensities.get(item.path) ?? 0,
-    }));
-  });
+      color: HOTSPOT_COLOR,
+      intensity: item.intensity,
+    })),
+  );
 
   constructor() {
     effect((onCleanup) => {

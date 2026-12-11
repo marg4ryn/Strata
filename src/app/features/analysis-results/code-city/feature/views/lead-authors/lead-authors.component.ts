@@ -9,28 +9,19 @@ import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-r
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
+import { toHex } from '../../../utils/color/color.utils';
+import {
+  countLeadAuthors,
+  developerColors,
+  FALLBACK_DEVELOPER_COLOR,
+  NO_AUTHOR,
+} from '../../../utils/developer-colors/developer-colors.utils';
 
 interface LeadAuthorItem {
   name: string;
   count: number;
   color: string;
 }
-
-const DEV_COLORS = [
-  0x00a8ff, // Light blue
-  0x4cd137, // Grass green
-  0xfbc531, // Sunny yellow
-  0xff4757, // Raspberry red
-  0x9c88ff, // Light purple
-  0x00d8d6, // Turquoise / Cyan
-  0xe84393, // Magenta / Pink
-  0xffa502, // Light orange
-];
-
-const FALLBACK_COLOR = 0x808080;
-const NO_AUTHOR = '-';
-
-const toHex = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
 @Component({
   selector: 'app-lead-authors',
@@ -60,27 +51,13 @@ export class LeadAuthorsComponent {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  private readonly authorCounts = computed(() => {
-    const counts = new Map<string, number>();
-    if (!this.resource.hasValue()) return counts;
+  private readonly authorCounts = computed(() =>
+    countLeadAuthors(this.resource.hasValue() ? this.resource.value() : []),
+  );
 
-    for (const item of this.resource.value()) {
-      const author = item.leadAuthor ?? NO_AUTHOR;
-      counts.set(author, (counts.get(author) ?? 0) + 1);
-    }
-
-    return counts;
-  });
-
-  private readonly developerColorMap = computed(() => {
-    const lang = this.activeLang();
-
-    return new Map(
-      Array.from(this.authorCounts())
-        .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB, lang))
-        .map(([name], i) => [name, DEV_COLORS[i % DEV_COLORS.length]] as const),
-    );
-  });
+  private readonly developerColorMap = computed(() =>
+    developerColors(this.authorCounts(), this.activeLang()),
+  );
 
   colorData = computed<PathColorData[]>(() => {
     if (!this.resource.hasValue()) return [];
@@ -89,7 +66,7 @@ export class LeadAuthorsComponent {
 
     return this.resource.value().map((item) => ({
       path: item.path,
-      color: colors.get(item.leadAuthor ?? NO_AUTHOR) ?? FALLBACK_COLOR,
+      color: colors.get(item.leadAuthor ?? NO_AUTHOR) ?? FALLBACK_DEVELOPER_COLOR,
       intensity: 1,
     }));
   });
@@ -100,7 +77,7 @@ export class LeadAuthorsComponent {
     return Array.from(this.authorCounts(), ([name, count]) => ({
       name,
       count,
-      color: toHex(colors.get(name) ?? FALLBACK_COLOR),
+      color: toHex(colors.get(name) ?? FALLBACK_DEVELOPER_COLOR),
     })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, this.activeLang()));
   });
 

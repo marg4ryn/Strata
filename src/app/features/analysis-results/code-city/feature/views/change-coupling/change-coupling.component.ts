@@ -10,6 +10,7 @@ import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-r
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
+import { toHex } from '../../../utils/color/color.utils';
 
 interface FileCouplingItem {
   path: string;
@@ -133,5 +134,3 @@ export class ChangeCouplingComponent {
     });
   }
 }
-
-const toHex = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;

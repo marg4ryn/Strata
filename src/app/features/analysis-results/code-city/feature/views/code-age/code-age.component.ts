@@ -9,29 +9,13 @@ import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-r
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
-
-type CodeAgeCategory = 'young' | 'mid' | 'old';
-
-const YOUNG_MAX_DAYS = 90;
-const MID_MAX_DAYS = 365;
-
-const CATEGORY_ORDER: readonly CodeAgeCategory[] = ['young', 'mid', 'old'];
-
-const CATEGORY_COLORS: Record<CodeAgeCategory, number> = {
-  young: 0x1e90ff,
-  mid: 0xbf1b1b,
-  old: 0x4a4a52,
-};
-
-function getCategory(days: number): CodeAgeCategory {
-  if (days <= YOUNG_MAX_DAYS) return 'young';
-  if (days <= MID_MAX_DAYS) return 'mid';
-  return 'old';
-}
-
-function toHex(color: number): string {
-  return `#${color.toString(16).padStart(6, '0')}`;
-}
+import { toHex } from '../../../utils/color/color.utils';
+import {
+  codeAgeCategory,
+  CODE_AGE_CATEGORIES,
+  CODE_AGE_COLORS,
+} from '../../../utils/code-age-category/code-age-category.utils';
+import type { CodeAgeCategory } from '../../../utils/code-age-category/code-age-category.utils';
 
 @Component({
   selector: 'app-code-age',
@@ -67,14 +51,14 @@ export class CodeAgeComponent {
 
     if (this.resource.hasValue()) {
       for (const item of this.resource.value()) {
-        counts[getCategory(item.codeAgeDays)]++;
+        counts[codeAgeCategory(item.codeAgeDays)]++;
       }
     }
 
-    return CATEGORY_ORDER.map((category) => ({
+    return CODE_AGE_CATEGORIES.map((category) => ({
       name: category,
       count: counts[category],
-      color: toHex(CATEGORY_COLORS[category]),
+      color: toHex(CODE_AGE_COLORS[category]),
     }));
   });
 
@@ -83,7 +67,7 @@ export class CodeAgeComponent {
 
     return this.resource.value().map((item) => ({
       path: item.path,
-      color: CATEGORY_COLORS[getCategory(item.codeAgeDays)],
+      color: CODE_AGE_COLORS[codeAgeCategory(item.codeAgeDays)],
       intensity: 1,
     }));
   });
