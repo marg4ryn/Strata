@@ -447,6 +447,57 @@
       }
     },
 
+    "developers": {
+      "title": "Developer list",
+      "lead": "Everyone who saved at least one change (a commit) to the repository in the analysed period. Select a person to see when they worked on the project and how much they did.",
+      "count": "Shown: {{shown}} · active: {{active}}",
+      "lastCommit": "Last commit: {{date}}",
+      "commits": "Commits: {{count}}",
+      "noMatches": "No developer matches these filters.",
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "description": "Active people made at least one commit in the last 6 months of the analysed period."
+      },
+      "filters": {
+        "query": "Name or e-mail",
+        "queryPlaceholder": "Search for a person",
+        "status": {
+          "label": "Status",
+          "all": "Everyone",
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "sort": {
+          "label": "Order by",
+          "commits": "Most commits",
+          "linesChanged": "Most lines changed",
+          "leadFiles": "Most files as lead author",
+          "lastCommit": "Most recent commit",
+          "name": "Name"
+        },
+        "clear": "Clear filters"
+      },
+      "profile": {
+        "title": "Developer profile",
+        "select": "Select a person to see their work.",
+        "back": "Back to the list",
+        "activity": "When",
+        "firstCommit": "First commit",
+        "lastCommit": "Last commit",
+        "daysAgo": "{{days}} days before the end of the analysed period",
+        "work": "How much",
+        "commits": "Commits",
+        "share": "{{share}} of all commits",
+        "lines": "Lines",
+        "filesModified": "Files changed",
+        "filesModifiedHint": "Files this person changed that still exist in the repository.",
+        "leadFiles": "Lead author of",
+        "leadFilesHint": "Files in which this person wrote the most lines, so they probably know them best.",
+        "showCommits": "Show this person's commits"
+      }
+    },
+
     "recentChanges": {
       "title": "Recent changes",
       "lead": "Each entry is a commit: a set of changes saved to the repository together, with a short description from its author. Select one to see which files it changed.",

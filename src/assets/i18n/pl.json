@@ -446,6 +446,57 @@
       }
     },
 
+    "developers": {
+      "title": "Lista deweloperów",
+      "lead": "Wszystkie osoby, które w analizowanym okresie zapisały w repozytorium co najmniej jedną zmianę (commit). Wybierz osobę, aby zobaczyć, kiedy pracowała nad projektem i ile zrobiła.",
+      "count": "Widoczne: {{shown}} · aktywne: {{active}}",
+      "lastCommit": "Ostatni commit: {{date}}",
+      "commits": "Commity: {{count}}",
+      "noMatches": "Żaden deweloper nie pasuje do tych filtrów.",
+      "status": {
+        "active": "Aktywny",
+        "inactive": "Nieaktywny",
+        "description": "Aktywne są osoby, które zrobiły co najmniej jeden commit w ostatnich 6 miesiącach analizowanego okresu."
+      },
+      "filters": {
+        "query": "Imię, nazwisko lub e-mail",
+        "queryPlaceholder": "Szukaj osoby",
+        "status": {
+          "label": "Status",
+          "all": "Wszyscy",
+          "active": "Aktywni",
+          "inactive": "Nieaktywni"
+        },
+        "sort": {
+          "label": "Kolejność",
+          "commits": "Najwięcej commitów",
+          "linesChanged": "Najwięcej zmienionych linii",
+          "leadFiles": "Najwięcej plików jako główny autor",
+          "lastCommit": "Najnowszy commit",
+          "name": "Nazwa"
+        },
+        "clear": "Wyczyść filtry"
+      },
+      "profile": {
+        "title": "Profil dewelopera",
+        "select": "Wybierz osobę, aby zobaczyć jej pracę.",
+        "back": "Wróć do listy",
+        "activity": "Kiedy",
+        "firstCommit": "Pierwszy commit",
+        "lastCommit": "Ostatni commit",
+        "daysAgo": "{{days}} dni przed końcem analizowanego okresu",
+        "work": "Ile",
+        "commits": "Commity",
+        "share": "{{share}} wszystkich commitów",
+        "lines": "Linie",
+        "filesModified": "Zmienione pliki",
+        "filesModifiedHint": "Pliki zmienione przez tę osobę, które nadal istnieją w repozytorium.",
+        "leadFiles": "Główny autor plików",
+        "leadFilesHint": "Pliki, w których ta osoba napisała najwięcej linii, więc prawdopodobnie zna je najlepiej.",
+        "showCommits": "Pokaż commity tej osoby"
+      }
+    },
+
     "recentChanges": {
       "title": "Ostatnie zmiany",
       "lead": "Każdy wpis to commit: zestaw zmian zapisanych razem w repozytorium, z krótkim opisem od autora. Wybierz jeden, aby zobaczyć, które pliki zmienił.",

@@ -1,0 +1,147 @@
+<app-resource-page [data]="resource">
+  <ng-template #content>
+    <div class="developers">
+      @if (!isNarrowScreen() || !selected()) {
+        <section class="developers__list-panel">
+          <header class="developers__intro">
+            <h1 class="developers__title">{{ 'analysisResults.developers.title' | transloco }}</h1>
+            <p class="developers__lead">{{ 'analysisResults.developers.lead' | transloco }}</p>
+          </header>
+
+          <form class="filters" role="search" (submit)="$event.preventDefault()">
+            <label class="filters__field filters__field--wide">
+              <span class="filters__label">{{
+                'analysisResults.developers.filters.query' | transloco
+              }}</span>
+              <input
+                class="filters__input"
+                type="search"
+                name="query"
+                autocomplete="off"
+                [placeholder]="'analysisResults.developers.filters.queryPlaceholder' | transloco"
+                [value]="query()"
+                (input)="onQueryInput($event)"
+              />
+            </label>
+
+            <div class="filters__field">
+              <span class="filters__label">{{
+                'analysisResults.developers.filters.status.label' | transloco
+              }}</span>
+              <app-dropdown
+                class="filters__status"
+                [options]="statusOptions"
+                [value]="status()"
+                [ariaLabelKey]="'analysisResults.developers.filters.status.label'"
+                (selectionChange)="status.set($event)"
+              />
+            </div>
+
+            <div class="filters__field">
+              <span class="filters__label">{{
+                'analysisResults.developers.filters.sort.label' | transloco
+              }}</span>
+              <app-dropdown
+                class="filters__sort"
+                [options]="sortOptions"
+                [value]="sort()"
+                [ariaLabelKey]="'analysisResults.developers.filters.sort.label'"
+                (selectionChange)="sort.set($event)"
+              />
+            </div>
+          </form>
+
+          <p class="developers__count" role="status">
+            {{
+              'analysisResults.developers.count'
+                | transloco
+                  : {
+                      shown: shown().length | localizedNumber,
+                      active: activeCount() | localizedNumber,
+                    }
+            }}
+          </p>
+
+          <div class="developers__list">
+            @if (shown().length > 0) {
+              <ul class="developers__items">
+                @for (item of shown(); track item.name) {
+                  <li>
+                    <button
+                      type="button"
+                      class="developer"
+                      [class.developer--selected]="item.name === developer()"
+                      [class.developer--inactive]="!item.isActive"
+                      [attr.aria-current]="item.name === developer() ? 'true' : null"
+                      (click)="select(item.name)"
+                    >
+                      <span class="developer__name">
+                        <span class="developer__name-text">{{ item.name }}</span>
+                        @if (!item.isActive) {
+                          <span class="developer__badge">{{
+                            'analysisResults.developers.status.inactive' | transloco
+                          }}</span>
+                        }
+                      </span>
+                      <span class="developer__meta">{{
+                        'analysisResults.developers.lastCommit'
+                          | transloco: { date: item.lastCommitDate | localizedDate }
+                      }}</span>
+                      <span class="developer__commits">
+                        <span>{{
+                          'analysisResults.developers.commits'
+                            | transloco: { count: item.commits | localizedNumber }
+                        }}</span>
+                        <span class="developer__share" aria-hidden="true">
+                          <span
+                            class="developer__share-fill"
+                            [style.width.%]="share(item.commits)"
+                          ></span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="developers__empty">
+                @if (hasFilters()) {
+                  <p>{{ 'analysisResults.developers.noMatches' | transloco }}</p>
+                  <button type="button" class="developers__clear" (click)="clearFilters()">
+                    {{ 'analysisResults.developers.filters.clear' | transloco }}
+                  </button>
+                } @else {
+                  <p>{{ 'common.noData' | transloco }}</p>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (!isNarrowScreen() || selected()) {
+        <aside
+          class="developers__profile-panel"
+          [attr.aria-label]="'analysisResults.developers.profile.title' | transloco"
+        >
+          @if (isNarrowScreen()) {
+            <button type="button" class="developers__back" (click)="select(null)">
+              ← {{ 'analysisResults.developers.profile.back' | transloco }}
+            </button>
+          }
+          @if (selected(); as current) {
+            <app-developer-profile
+              [developer]="current"
+              [totalCommits]="totalCommits()"
+              (showCommits)="showCommits($event)"
+            />
+          } @else {
+            <p class="developers__placeholder">
+              {{ 'analysisResults.developers.profile.select' | transloco }}
+            </p>
+          }
+        </aside>
+      }
+    </div>
+  </ng-template>
+</app-resource-page>
