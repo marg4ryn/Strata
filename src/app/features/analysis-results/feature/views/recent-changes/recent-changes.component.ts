@@ -278,6 +278,7 @@ export class RecentChangesComponent {
       relativeTo: this.route,
       queryParams: { commit: hash },
       queryParamsHandling: 'merge',
+      scroll: 'manual',
     });
   }
 }

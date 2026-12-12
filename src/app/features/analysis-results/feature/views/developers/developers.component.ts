@@ -125,6 +125,7 @@ export class DevelopersComponent {
       relativeTo: this.route,
       queryParams: { developer: name },
       queryParamsHandling: 'merge',
+      scroll: 'manual',
     });
   }
 
