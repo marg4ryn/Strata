@@ -48,6 +48,7 @@
                   [class]="'file-metrics__lines-part--' + part.kind"
                   aria-hidden="true"
                 ></span>
+                <!-- t(analysisResults.codeCity.explorer.lines.code, analysisResults.codeCity.explorer.lines.comment, analysisResults.codeCity.explorer.lines.blank) -->
                 {{ 'analysisResults.codeCity.explorer.lines.' + part.kind | transloco }}
               </dt>
               <dd>{{ part.lines | localizedNumber }}</dd>

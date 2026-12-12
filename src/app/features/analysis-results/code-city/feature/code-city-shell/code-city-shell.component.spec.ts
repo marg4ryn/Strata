@@ -31,7 +31,7 @@ const CITY: CodeCityData = {
 };
 
 const HOTSPOTS: PathColorData[] = [{ path: 'src/main.ts', color: 0xff0000, intensity: 1 }];
-const CODE_AGE: PathColorData[] = [{ path: 'src/app.ts', color: 0x00ff00, intensity: 1 }];
+const CODE_STABILITY: PathColorData[] = [{ path: 'src/app.ts', color: 0x00ff00, intensity: 1 }];
 
 /** Like the Code City pages: a sidebar template and the colors of the city, from route data. */
 @Component({
@@ -86,9 +86,9 @@ describe('CodeCityShellComponent', () => {
                   data: { name: 'Hotspots', colors: HOTSPOTS },
                 },
                 {
-                  path: 'code-age',
+                  path: 'code-stability',
                   component: PageComponent,
-                  data: { name: 'Code age', colors: CODE_AGE },
+                  data: { name: 'Code stability', colors: CODE_STABILITY },
                 },
               ],
             },
@@ -217,12 +217,12 @@ describe('CodeCityShellComponent', () => {
       const shownCity = city();
       search('main');
 
-      await harness.navigateByUrl('/analysis/analysis-1/code-city/code-age');
+      await harness.navigateByUrl('/analysis/analysis-1/code-city/code-stability');
       harness.detectChanges();
 
-      expect(text('.code-city-shell__sidebar .page-list')).toBe('Code age');
+      expect(text('.code-city-shell__sidebar .page-list')).toBe('Code stability');
       expect(city()).toBe(shownCity);
-      expect(city()!.colorData()).toEqual(CODE_AGE);
+      expect(city()!.colorData()).toEqual(CODE_STABILITY);
       expect(city()!.selectedNodePath()).toBe('src/main.ts');
       expect(text('.repo-explorer-panel__title')).toBe('main.ts');
       expect(getCodeCityData).toHaveBeenCalledOnce();

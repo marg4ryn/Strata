@@ -184,12 +184,17 @@
       "info": "Hotspoty to złożone obszary kodu, które w krótkim czasie były często modyfikowane. Stanowią one niewielką część systemu, ale koncentrują znaczną część defektów. Ich identyfikacja pomaga wskazać miejsca wymagające szczególnej uwagi, np. refaktoryzacji, dodatkowych testów lub dokładniejszego code review. Wartość procentowa wskazuje na względne prawdopodobieństwo, że dany plik jest hotspotem na tle wszystkich plików w repozytorium."
     },
 
-    "codeAge": {
-      "title": "Wiek kodu",
+    "codeStability": {
+      "title": "Stabilność kodu",
       "info": "Ekran pokazuje, jak dawno zmieniono poszczególne pliki i moduły, licząc ich wiek od ostatniej modyfikacji. Młody kod był niedawno zmieniany, więc zespół ma jeszcze świeży model mentalny jego działania. W przypadku kodu w średnim wieku część szczegółów została już zapomniana, ale kod nadal bywa modyfikowany, co sprawia, że każdorazowy powrót wymaga ponownego poznawania jego działania. To właśnie ta strefa wiąże się z największym ryzykiem. Stary kod jest natomiast stabilny i rzadko zmieniany, dlatego można traktować go jak „czarną skrzynkę”. Zdrowy system charakteryzuje się dużym udziałem kodu młodego i starego oraz niewielką ilością kodu w średnim wieku. Jeśli pliki w obrębie jednego modułu starzeją się w różnym tempie, może to wskazywać na potrzebę jego podziału.",
       "young": "Młody",
       "mid": "Dojrzewający",
       "old": "Stabilny"
+    },
+
+    "codeAge": {
+      "title": "Wiek kodu (dni)",
+      "info": "Lista pokazuje każdy plik z liczbą dni od jego ostatniej zmiany do końca analizy. Na górze są pliki zmienione najpóźniej. W mieście kodu im świeższa ostatnia zmiana pliku, tym mocniejszy jest jego niebieski kolor."
     },
 
     "knowledgeRisks": {
@@ -246,7 +251,7 @@
         "highlights": {
           "label": "Podsumowanie pliku",
           "hotspot": "Hotspot",
-          "codeAge": "Wiek kodu: {{value}}",
+          "codeStability": "Stabilność kodu: {{value}}",
           "ownership": "Własność: {{value}}"
         },
         "lines": {

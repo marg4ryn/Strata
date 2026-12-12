@@ -133,8 +133,8 @@ describe('fileMetrics', () => {
     it('sum the file up as the views of the Code City show it', () => {
       expect(metrics().highlights).toEqual([
         {
-          labelKey: 'analysisResults.codeCity.explorer.highlights.codeAge',
-          valueKey: 'analysisResults.codeAge.mid',
+          labelKey: 'analysisResults.codeCity.explorer.highlights.codeStability',
+          valueKey: 'analysisResults.codeStability.mid',
           color: '#bf1b1b',
         },
         {

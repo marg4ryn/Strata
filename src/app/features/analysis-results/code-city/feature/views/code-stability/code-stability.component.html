@@ -1,0 +1,35 @@
+<ng-template shellTemplate>
+  <aside class="code-stability">
+    <div class="code-stability__heading">
+      <h3 class="code-stability__heading-label">
+        {{ 'analysisResults.codeStability.title' | transloco }}
+      </h3>
+      <!-- t(analysisResults.codeStability.info) -->
+      <app-info-tooltip
+        class="code-stability__heading-tooltip"
+        [textKey]="'analysisResults.codeStability.info'"
+        [iconSize]="20"
+        [position]="'bottom'"
+        [width]="300"
+      />
+    </div>
+    <app-sidebar-resource [data]="resource">
+      <ul class="code-stability__list">
+        @for (item of stabilityItems(); track item.name) {
+          <li class="code-stability__item">
+            <span
+              class="code-stability__color"
+              [style.background-color]="item.color"
+              aria-hidden="true"
+            ></span>
+            <!-- t(analysisResults.codeStability.young, analysisResults.codeStability.mid, analysisResults.codeStability.old) -->
+            <span class="code-stability__name">{{
+              'analysisResults.codeStability.' + item.name | transloco
+            }}</span>
+            <span class="code-stability__value">{{ item.count | localizedNumber: '1.0-0' }}</span>
+          </li>
+        }
+      </ul>
+    </app-sidebar-resource>
+  </aside>
+</ng-template>

@@ -17,8 +17,8 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
         color: '#bf1b1b',
       },
       {
-        labelKey: 'analysisResults.codeCity.explorer.highlights.codeAge',
-        valueKey: 'analysisResults.codeAge.young',
+        labelKey: 'analysisResults.codeCity.explorer.highlights.codeStability',
+        valueKey: 'analysisResults.codeStability.young',
         color: '#1e90ff',
       },
     ],
@@ -130,7 +130,7 @@ describe('FileMetricsComponent', () => {
   it('sums the file up', () => {
     render();
 
-    expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Code age: Young']);
+    expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Code stability: Young']);
   });
 
   describe('size', () => {

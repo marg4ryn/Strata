@@ -1,3 +1,5 @@
+import { marker } from '@jsverse/transloco-keys-manager/marker';
+
 import type { ISODateString } from '@app/shared/utils';
 import type { CodeAgeDetails } from '../../../models/code-age.model';
 import type { AuthorContribution, FileDetails } from '../../../models/file-details.model';
@@ -187,19 +189,19 @@ export function fileMetrics(details: FileDetails, context: RepositoryContext): F
   const highlights: Highlight[] = [];
   if (context.hotspotPaths.has(info.path)) {
     highlights.push({
-      labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
+      labelKey: marker('analysisResults.codeCity.explorer.highlights.hotspot'),
       valueKey: null,
       color: toHex(HOTSPOT_COLOR),
     });
   }
   highlights.push({
-    labelKey: 'analysisResults.codeCity.explorer.highlights.codeAge',
-    valueKey: `analysisResults.codeAge.${activity.codeAge.category}`,
+    labelKey: marker('analysisResults.codeCity.explorer.highlights.codeStability'),
+    valueKey: `analysisResults.codeStability.${activity.codeAge.category}`,
     color: activity.codeAge.color,
   });
   if (knowledge) {
     highlights.push({
-      labelKey: 'analysisResults.codeCity.explorer.highlights.ownership',
+      labelKey: marker('analysisResults.codeCity.explorer.highlights.ownership'),
       valueKey: knowledgeRiskKey(knowledge.knowledgeRisk),
       color: toHex(knowledgeRiskColor(knowledge.knowledgeRisk)),
     });
