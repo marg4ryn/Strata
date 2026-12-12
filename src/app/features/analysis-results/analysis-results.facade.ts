@@ -6,6 +6,7 @@ import type { AuthorCoupling } from './models/author-coupling.model';
 import type { ChangeCoupling } from './models/change-coupling.model';
 import type { CodeAgeDetails } from './models/code-age.model';
 import type { CodeCityData } from './models/code-city.model';
+import type { Commit, CommitDetails, CommitPageRequest, Page } from './models/commits.model';
 import type { FileDetails } from './models/file-details.model';
 import type { FileExtension } from './models/file-extensions.model';
 import type { Hotspot } from './models/hotspots.model';
@@ -60,5 +61,13 @@ export class AnalysisResultsFacade {
 
   getChangeCoupling(analysisId: string): Promise<ChangeCoupling[]> {
     return this.service.getChangeCoupling(analysisId);
+  }
+
+  getCommits(analysisId: string, request: CommitPageRequest): Promise<Page<Commit>> {
+    return this.service.getCommits(analysisId, request);
+  }
+
+  getCommitDetails(analysisId: string, hash: string): Promise<CommitDetails> {
+    return this.service.getCommitDetails(analysisId, hash);
   }
 }

@@ -3,6 +3,7 @@ import type { Routes } from '@angular/router';
 import { AnalysisResultsShellComponent } from './feature/analysis-results-shell/analysis-results-shell.component';
 import { RepositoryDetailsComponent } from './feature/views/repository-details/repository-details.component';
 import { DeveloperRelationshipsComponent } from './feature/views/developer-relationships/developer-relationships.component';
+import { RecentChangesComponent } from './feature/views/recent-changes/recent-changes.component';
 import { provideAnalysisCharts } from './ui/charts/charts.providers';
 
 export const analysisResultsRoutes: Routes = [
@@ -13,6 +14,7 @@ export const analysisResultsRoutes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'summary' },
       { path: 'summary', component: RepositoryDetailsComponent },
+      { path: 'recent-changes', component: RecentChangesComponent },
       { path: 'developer-relationships', component: DeveloperRelationshipsComponent },
       {
         path: 'code-city',

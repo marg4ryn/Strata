@@ -447,6 +447,56 @@
       }
     },
 
+    "recentChanges": {
+      "title": "Recent changes",
+      "lead": "Each entry is a commit: a set of changes saved to the repository together, with a short description from its author. Select one to see which files it changed.",
+      "count": "Commits: {{count}}",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "hasDescription": "The author added a longer description",
+      "filesChanged": "Files: {{count}}",
+      "merge": {
+        "label": "Merge",
+        "description": "This commit joins work that was done separately, for example on another branch, back into one history."
+      },
+      "lines": {
+        "label": "Lines added: {{added}}, lines deleted: {{deleted}}"
+      },
+      "loadMore": "Show more",
+      "loadingMore": "Loading…",
+      "loadMoreFailed": "Could not load more commits.",
+      "noMatches": "No commits match these filters.",
+      "filters": {
+        "query": "Description",
+        "queryPlaceholder": "Search the commit descriptions",
+        "author": "Author",
+        "allAuthors": "All authors",
+        "path": "File or folder",
+        "pathPlaceholder": "e.g. src/app",
+        "from": "From",
+        "to": "To",
+        "hideMerges": "Hide merges",
+        "clear": "Clear filters"
+      },
+      "details": {
+        "title": "Commit details",
+        "selectCommit": "Select a commit to see what it changed.",
+        "back": "Back to the list",
+        "author": "Author",
+        "date": "Date",
+        "hash": "Identifier",
+        "filterByAuthor": "Show only this author's commits",
+        "openOnSite": "Open on {{site}}",
+        "open": "Open the commit page",
+        "files": "Changed files: {{count}}",
+        "filesHint": "Select a file to see every commit that changed it.",
+        "binary": "Binary file",
+        "renamedFrom": "Renamed from",
+        "noFiles": "This commit changed no files included in the analysis.",
+        "notFound": "This commit is not part of the analysis."
+      }
+    },
+
     "charts": {
       "codeBreakdown": {
         "title": "Number of lines",

@@ -175,6 +175,49 @@ describe('AnalysisResultsFacade', () => {
     });
   });
 
+  describe('getCommits', () => {
+    it('sends the page and the filters that are set, keeping + apart from a space', async () => {
+      const result = facade().getCommits('a', {
+        page: 1,
+        size: 50,
+        author: 'Ada',
+        query: 'c++ fix',
+        path: '',
+        merges: false,
+        from: undefined,
+      });
+      await respond(
+        '/analysis/a/commits?page=1&size=50&author=Ada&query=c%2B%2B+fix&merges=false',
+        {
+          content: [],
+        },
+      );
+
+      await expect(result).resolves.toEqual({ content: [] });
+    });
+
+    it('asks the server again every time', async () => {
+      const first = facade().getCommits('a', {});
+      await respond('/analysis/a/commits', { content: [] });
+      await first;
+
+      const second = facade().getCommits('a', {});
+      await respond('/analysis/a/commits', { content: [{ hash: 'h' }] });
+
+      await expect(second).resolves.toEqual({ content: [{ hash: 'h' }] });
+    });
+  });
+
+  describe('getCommitDetails', () => {
+    it('fetches the commit and serves it from the cache the next time', async () => {
+      const first = facade().getCommitDetails('a', 'abc');
+      await respond('/analysis/a/commits/abc', { hash: 'abc' });
+      await expect(first).resolves.toEqual({ hash: 'abc' });
+
+      await expect(facade().getCommitDetails('a', 'abc')).resolves.toEqual({ hash: 'abc' });
+    });
+  });
+
   describe('caching', () => {
     it('keeps the results of different analyses apart', async () => {
       await loadHotspots('a');

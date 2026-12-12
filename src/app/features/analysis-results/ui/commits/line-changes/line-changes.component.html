@@ -1,0 +1,13 @@
+<span class="line-changes">
+  <span class="visually-hidden">{{
+    'analysisResults.recentChanges.lines.label'
+      | transloco: { added: added() | localizedNumber, deleted: deleted() | localizedNumber }
+  }}</span>
+  <span class="line-changes__added" aria-hidden="true">+{{ added() | localizedNumber }}</span>
+  <span class="line-changes__deleted" aria-hidden="true">−{{ deleted() | localizedNumber }}</span>
+  <span class="line-changes__blocks" aria-hidden="true">
+    @for (block of blocks(); track $index) {
+      <span class="line-changes__block" [class]="'line-changes__block--' + block"></span>
+    }
+  </span>
+</span>

@@ -1,0 +1,106 @@
+@let details = commit();
+<article class="commit-details">
+  <header class="commit-details__header">
+    <h2 class="commit-details__message">{{ details.message }}</h2>
+    @if (details.merge) {
+      <span class="commit-details__badge">{{
+        'analysisResults.recentChanges.merge.label' | transloco
+      }}</span>
+      <p class="commit-details__hint">
+        {{ 'analysisResults.recentChanges.merge.description' | transloco }}
+      </p>
+    }
+    @if (details.description) {
+      <p class="commit-details__description">{{ details.description }}</p>
+    }
+  </header>
+
+  <dl class="commit-details__facts">
+    <dt>{{ 'analysisResults.recentChanges.details.author' | transloco }}</dt>
+    <dd>
+      <button
+        type="button"
+        class="commit-details__link"
+        [title]="'analysisResults.recentChanges.details.filterByAuthor' | transloco"
+        (click)="authorSelected.emit(details.author)"
+      >
+        {{ details.author }}
+      </button>
+    </dd>
+
+    <dt>{{ 'analysisResults.recentChanges.details.date' | transloco }}</dt>
+    <dd>{{ details.date | localizedDate: { dateStyle: 'full', timeStyle: 'short' } }}</dd>
+
+    <dt>{{ 'analysisResults.recentChanges.details.hash' | transloco }}</dt>
+    <dd>
+      <code class="commit-details__hash">{{ details.hash }}</code>
+    </dd>
+  </dl>
+
+  @if (details.url) {
+    <a class="commit-details__external" [href]="details.url" target="_blank" rel="noopener">
+      @if (siteName()) {
+        {{ 'analysisResults.recentChanges.details.openOnSite' | transloco: { site: siteName() } }}
+      } @else {
+        {{ 'analysisResults.recentChanges.details.open' | transloco }}
+      }
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path
+          d="M5 2H2v8h8V7M7 2h3v3M10 2 5.5 6.5"
+          stroke="currentColor"
+          stroke-width="1.3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+  }
+
+  <section class="commit-details__files">
+    <h3 class="commit-details__files-title">
+      <span>{{
+        'analysisResults.recentChanges.details.files'
+          | transloco: { count: details.filesChanged | localizedNumber }
+      }}</span>
+      <app-line-changes [added]="details.linesAdded" [deleted]="details.linesDeleted" />
+    </h3>
+
+    @if (files().length > 0) {
+      <p class="commit-details__hint">
+        {{ 'analysisResults.recentChanges.details.filesHint' | transloco }}
+      </p>
+      <ul class="commit-details__file-list">
+        @for (file of files(); track file.path) {
+          <li class="commit-details__file">
+            <button
+              type="button"
+              class="commit-details__file-path"
+              [title]="file.path"
+              (click)="pathSelected.emit(file.path)"
+            >
+              <span class="commit-details__file-folder">{{ file.folder }}</span>
+              <span class="commit-details__file-name">{{ file.name }}</span>
+            </button>
+            @if (file.binary) {
+              <span class="commit-details__file-note">{{
+                'analysisResults.recentChanges.details.binary' | transloco
+              }}</span>
+            } @else {
+              <app-line-changes [added]="file.linesAdded" [deleted]="file.linesDeleted" />
+            }
+            @if (file.oldPath) {
+              <span class="commit-details__file-renamed">
+                {{ 'analysisResults.recentChanges.details.renamedFrom' | transloco }}
+                <span class="commit-details__file-old-path">{{ file.oldPath }}</span>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="commit-details__empty">
+        {{ 'analysisResults.recentChanges.details.noFiles' | transloco }}
+      </p>
+    }
+  </section>
+</article>

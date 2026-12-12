@@ -5,6 +5,7 @@ import type { AuthorCoupling } from '../../models/author-coupling.model';
 import type { AuthorStatistics } from '../../models/author-statistics.model';
 import type { ChangeCoupling } from '../../models/change-coupling.model';
 import type { CodeAgeDetails } from '../../models/code-age.model';
+import type { Commit, CommitDetails, CommitPageRequest, Page } from '../../models/commits.model';
 import type { CityNode, CityItem } from '../../models/code-city.model';
 import type { FileDetails } from '../../models/file-details.model';
 import type { FileExtension } from '../../models/file-extensions.model';
@@ -72,5 +73,22 @@ export class AnalysisResultsApiService {
 
   fetchChangeCoupling(analysisId: string): Promise<ChangeCoupling[]> {
     return this.http.get<ChangeCoupling[]>(`/analysis/${analysisId}/files/coupling`);
+  }
+
+  /** Fetches one page of the analysis's commits, newest first. */
+  fetchCommits(analysisId: string, request: CommitPageRequest = {}): Promise<Page<Commit>> {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(request)) {
+      if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+    }
+    const queryString = query.toString();
+    const suffix = queryString ? `?${queryString}` : '';
+    return this.http.get<Page<Commit>>(`/analysis/${analysisId}/commits${suffix}`);
+  }
+
+  fetchCommitDetails(analysisId: string, hash: string): Promise<CommitDetails> {
+    return this.http.get<CommitDetails>(
+      `/analysis/${analysisId}/commits/${encodeURIComponent(hash)}`,
+    );
   }
 }

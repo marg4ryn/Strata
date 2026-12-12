@@ -6,6 +6,7 @@ import { AnalysisResultsApiService } from '../analysis-results-api/analysis-resu
 import type { AuthorCoupling } from '../../models/author-coupling.model';
 import type { ChangeCoupling } from '../../models/change-coupling.model';
 import type { CodeAgeDetails } from '../../models/code-age.model';
+import type { Commit, CommitDetails, CommitPageRequest, Page } from '../../models/commits.model';
 import type { CodeCityData } from '../../models/code-city.model';
 import type { FileDetails } from '../../models/file-details.model';
 import type { FileExtension } from '../../models/file-extensions.model';
@@ -94,6 +95,19 @@ export class AnalysisResultsService {
   getChangeCoupling(analysisId: string): Promise<ChangeCoupling[]> {
     return this.cached(analysisId, '/change-coupling', () =>
       this.api.fetchChangeCoupling(analysisId),
+    );
+  }
+
+  /** Not cached: each combination of filters and page would be a cache entry of its own. */
+  getCommits(analysisId: string, request: CommitPageRequest): Promise<Page<Commit>> {
+    this.logger.info('Loading commits', { analysisId, request });
+    return this.api.fetchCommits(analysisId, request);
+  }
+
+  /** A commit never changes once made, so its details are cached like the other results. */
+  getCommitDetails(analysisId: string, hash: string): Promise<CommitDetails> {
+    return this.cached(analysisId, `/commits/${encodeURIComponent(hash)}`, () =>
+      this.api.fetchCommitDetails(analysisId, hash),
     );
   }
 

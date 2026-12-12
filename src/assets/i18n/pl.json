@@ -446,6 +446,56 @@
       }
     },
 
+    "recentChanges": {
+      "title": "Ostatnie zmiany",
+      "lead": "Każdy wpis to commit: zestaw zmian zapisanych razem w repozytorium, z krótkim opisem od autora. Wybierz jeden, aby zobaczyć, które pliki zmienił.",
+      "count": "Commity: {{count}}",
+      "today": "Dzisiaj",
+      "yesterday": "Wczoraj",
+      "hasDescription": "Autor dodał dłuższy opis",
+      "filesChanged": "Pliki: {{count}}",
+      "merge": {
+        "label": "Scalenie",
+        "description": "Ten commit łączy z powrotem w jedną historię pracę wykonaną osobno, na przykład na innej gałęzi."
+      },
+      "lines": {
+        "label": "Dodane linie: {{added}}, usunięte linie: {{deleted}}"
+      },
+      "loadMore": "Pokaż więcej",
+      "loadingMore": "Wczytywanie…",
+      "loadMoreFailed": "Nie udało się wczytać kolejnych commitów.",
+      "noMatches": "Żaden commit nie pasuje do tych filtrów.",
+      "filters": {
+        "query": "Opis",
+        "queryPlaceholder": "Szukaj w opisach commitów",
+        "author": "Autor",
+        "allAuthors": "Wszyscy autorzy",
+        "path": "Plik lub folder",
+        "pathPlaceholder": "np. src/app",
+        "from": "Od",
+        "to": "Do",
+        "hideMerges": "Ukryj scalenia",
+        "clear": "Wyczyść filtry"
+      },
+      "details": {
+        "title": "Szczegóły commita",
+        "selectCommit": "Wybierz commit, aby zobaczyć, co zmienił.",
+        "back": "Wróć do listy",
+        "author": "Autor",
+        "date": "Data",
+        "hash": "Identyfikator",
+        "filterByAuthor": "Pokaż tylko commity tego autora",
+        "openOnSite": "Otwórz w serwisie {{site}}",
+        "open": "Otwórz stronę commita",
+        "files": "Zmienione pliki: {{count}}",
+        "filesHint": "Wybierz plik, aby zobaczyć wszystkie commity, które go zmieniły.",
+        "binary": "Plik binarny",
+        "renamedFrom": "Zmieniono nazwę z",
+        "noFiles": "Ten commit nie zmienił żadnego pliku objętego analizą.",
+        "notFound": "Tego commita nie ma w analizie."
+      }
+    },
+
     "charts": {
       "codeBreakdown": {
         "title": "Liczba linii",

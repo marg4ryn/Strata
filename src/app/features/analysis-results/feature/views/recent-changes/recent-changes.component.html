@@ -1,0 +1,251 @@
+<div class="recent-changes">
+  @if (!isNarrowScreen() || !commit()) {
+    <section class="recent-changes__list-panel">
+      <header class="recent-changes__intro">
+        <h1 class="recent-changes__title">
+          {{ 'analysisResults.recentChanges.title' | transloco }}
+        </h1>
+        <p class="recent-changes__lead">{{ 'analysisResults.recentChanges.lead' | transloco }}</p>
+      </header>
+
+      <form class="filters" role="search" (submit)="$event.preventDefault()">
+        <label class="filters__field filters__field--wide">
+          <span class="filters__label">{{
+            'analysisResults.recentChanges.filters.query' | transloco
+          }}</span>
+          <input
+            class="filters__input"
+            type="search"
+            name="query"
+            autocomplete="off"
+            [placeholder]="'analysisResults.recentChanges.filters.queryPlaceholder' | transloco"
+            [value]="typed().query"
+            (input)="onTyped('query', $event)"
+          />
+        </label>
+
+        <div class="filters__field">
+          <span class="filters__label">{{
+            'analysisResults.recentChanges.filters.author' | transloco
+          }}</span>
+          <app-dropdown
+            class="filters__dropdown"
+            [options]="authorOptions()"
+            [value]="filters().author"
+            [ariaLabelKey]="'analysisResults.recentChanges.filters.author'"
+            (selectionChange)="filterByAuthor($event)"
+          />
+        </div>
+
+        <label class="filters__field filters__field--wide">
+          <span class="filters__label">{{
+            'analysisResults.recentChanges.filters.path' | transloco
+          }}</span>
+          <input
+            class="filters__input"
+            type="search"
+            name="path"
+            autocomplete="off"
+            [placeholder]="'analysisResults.recentChanges.filters.pathPlaceholder' | transloco"
+            [value]="typed().path"
+            (input)="onTyped('path', $event)"
+          />
+        </label>
+
+        <label class="filters__field">
+          <span class="filters__label">{{
+            'analysisResults.recentChanges.filters.from' | transloco
+          }}</span>
+          <input
+            class="filters__input"
+            type="date"
+            name="from"
+            [value]="filters().from"
+            [min]="analysisRange().start"
+            [max]="filters().to || analysisRange().end"
+            (change)="onDateChange('from', $event)"
+          />
+        </label>
+
+        <label class="filters__field">
+          <span class="filters__label">{{
+            'analysisResults.recentChanges.filters.to' | transloco
+          }}</span>
+          <input
+            class="filters__input"
+            type="date"
+            name="to"
+            [value]="filters().to"
+            [min]="filters().from || analysisRange().start"
+            [max]="analysisRange().end"
+            (change)="onDateChange('to', $event)"
+          />
+        </label>
+
+        <div class="filters__footer">
+          <label class="filters__checkbox">
+            <input
+              type="checkbox"
+              name="hideMerges"
+              [checked]="filters().hideMerges"
+              (change)="onHideMergesChange($event)"
+            />
+            {{ 'analysisResults.recentChanges.filters.hideMerges' | transloco }}
+          </label>
+          @if (hasFilters()) {
+            <button type="button" class="filters__clear" (click)="clearFilters()">
+              {{ 'analysisResults.recentChanges.filters.clear' | transloco }}
+            </button>
+          }
+        </div>
+      </form>
+
+      <div class="recent-changes__list">
+        <app-resource-page [data]="firstPage">
+          <ng-template #content let-page>
+            <p class="recent-changes__count" role="status">
+              {{
+                'analysisResults.recentChanges.count'
+                  | transloco: { count: page.totalElements | localizedNumber }
+              }}
+            </p>
+
+            @if (commits().length > 0) {
+              @for (day of days(); track day.key) {
+                <section class="day">
+                  <h2 class="day__title">
+                    @if (day.relative === 'today') {
+                      <span>{{ 'analysisResults.recentChanges.today' | transloco }}</span>
+                    } @else if (day.relative === 'yesterday') {
+                      <span>{{ 'analysisResults.recentChanges.yesterday' | transloco }}</span>
+                    }
+                    <span [class.day__date]="day.relative">{{
+                      day.date | localizedDate: { dateStyle: 'full' }
+                    }}</span>
+                  </h2>
+                  <ul class="day__commits">
+                    @for (item of day.commits; track item.hash) {
+                      <li>
+                        <button
+                          type="button"
+                          class="commit"
+                          [class.commit--selected]="item.hash === commit()"
+                          [attr.aria-current]="item.hash === commit() ? 'true' : null"
+                          (click)="select(item.hash)"
+                        >
+                          <span class="commit__message">
+                            <span class="commit__message-text">{{ item.message }}</span>
+                            @if (item.hasDescription) {
+                              <span
+                                class="commit__more"
+                                [title]="'analysisResults.recentChanges.hasDescription' | transloco"
+                                aria-hidden="true"
+                                >…</span
+                              >
+                            }
+                            @if (item.merge) {
+                              <span class="commit__badge">{{
+                                'analysisResults.recentChanges.merge.label' | transloco
+                              }}</span>
+                            }
+                          </span>
+                          <span class="commit__meta">
+                            <span class="commit__author">{{ item.author }}</span>
+                            <span aria-hidden="true">·</span>
+                            <time [attr.datetime]="item.date">{{
+                              item.date
+                                | localizedDate: { dateStyle: undefined, timeStyle: 'short' }
+                            }}</time>
+                            <span aria-hidden="true">·</span>
+                            <code class="commit__hash">{{ item.shortHash }}</code>
+                          </span>
+                          <span class="commit__changes">
+                            <span class="commit__files">{{
+                              'analysisResults.recentChanges.filesChanged'
+                                | transloco: { count: item.filesChanged | localizedNumber }
+                            }}</span>
+                            <app-line-changes
+                              [added]="item.linesAdded"
+                              [deleted]="item.linesDeleted"
+                            />
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              @if (hasMore() || loadMoreFailed()) {
+                <div class="recent-changes__more">
+                  @if (loadMoreFailed()) {
+                    <p class="recent-changes__more-error" role="alert">
+                      {{ 'analysisResults.recentChanges.loadMoreFailed' | transloco }}
+                    </p>
+                  }
+                  <button
+                    type="button"
+                    btn="secondary"
+                    [disabled]="loadingMore()"
+                    (click)="loadMore()"
+                  >
+                    {{
+                      (loadingMore()
+                        ? 'analysisResults.recentChanges.loadingMore'
+                        : 'analysisResults.recentChanges.loadMore'
+                      ) | transloco
+                    }}
+                  </button>
+                </div>
+              }
+            } @else {
+              <div class="recent-changes__empty">
+                @if (hasFilters()) {
+                  <p>{{ 'analysisResults.recentChanges.noMatches' | transloco }}</p>
+                  <button type="button" btn="secondary" (click)="clearFilters()">
+                    {{ 'analysisResults.recentChanges.filters.clear' | transloco }}
+                  </button>
+                } @else {
+                  <p>{{ 'common.noData' | transloco }}</p>
+                }
+              </div>
+            }
+          </ng-template>
+        </app-resource-page>
+      </div>
+    </section>
+  }
+
+  @if (!isNarrowScreen() || commit()) {
+    <aside
+      class="recent-changes__details-panel"
+      [attr.aria-label]="'analysisResults.recentChanges.details.title' | transloco"
+    >
+      @if (isNarrowScreen()) {
+        <button type="button" class="recent-changes__back" (click)="closeDetails()">
+          ← {{ 'analysisResults.recentChanges.details.back' | transloco }}
+        </button>
+      }
+
+      @if (!commit()) {
+        <p class="recent-changes__placeholder">
+          {{ 'analysisResults.recentChanges.details.selectCommit' | transloco }}
+        </p>
+      } @else if (showDetailsLoading()) {
+        <app-analysis-loading />
+      } @else if (details.hasValue()) {
+        <app-commit-details
+          [commit]="details.value()"
+          (authorSelected)="filterByAuthor($event)"
+          (pathSelected)="filterByPath($event)"
+        />
+      } @else if (detailsNotFound()) {
+        <p class="recent-changes__placeholder">
+          {{ 'analysisResults.recentChanges.details.notFound' | transloco }}
+        </p>
+      } @else if (details.error()) {
+        <app-analysis-error [error]="details.error()" (retry)="details.reload()" />
+      }
+    </aside>
+  }
+</div>
