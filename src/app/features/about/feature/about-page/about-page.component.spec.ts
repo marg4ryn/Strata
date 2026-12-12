@@ -104,7 +104,7 @@ describe('AboutPageComponent', () => {
       const buttons = page().querySelectorAll('button');
 
       expect(buttons[buttons.length - 1]).toBe(scrollTopButton());
-      expect(scrollTopButton().textContent!.trim()).toBe(en.about.scrollToTop);
+      expect(scrollTopButton().textContent!.trim()).toBe(en.common.scrollToTop);
     });
 
     it('smoothly scrolls the window to the top', () => {

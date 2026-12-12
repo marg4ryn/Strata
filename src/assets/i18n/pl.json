@@ -5,6 +5,7 @@
     "close": "Zamknij",
     "loading": "Ładowanie",
     "noData": "Brak danych do wyświetlenia",
+    "scrollToTop": "Wróć na górę",
     "ariaLabel": {
       "moreInfo": "Więcej informacji",
       "selectOption": "Wybierz opcję"
@@ -115,8 +116,7 @@
       "title": "Zespół projektowy",
       "supervisorLabel": "Promotor",
       "supervisorDegree": "dr inż."
-    },
-    "scrollToTop": "Wróć na górę"
+    }
   },
 
   "analysisRun": {

@@ -6,6 +6,7 @@ export { IconButtonDirective } from './icon-button/icon-button.directive';
 export type { IconButtonSize, IconButtonVariant } from './icon-button/icon-button.directive';
 export { InfoTooltipComponent } from './info-tooltip/info-tooltip.component';
 export { LoadingSpinnerComponent } from './loading-spinner/loading-spinner.component';
+export { ScrollToTopComponent } from './scroll-to-top/scroll-to-top.component';
 export { NavLinkDirective } from './nav-link/nav-link.directive';
 export type { NavLinkTone } from './nav-link/nav-link.directive';
 export { LocalizedDatePipe } from './localized-date/localized-date.pipe';
