@@ -1,0 +1,9 @@
+<a class="view-card" [routerLink]="link()">
+  <!-- The illustration only helps to recognize the page; the text describes it. -->
+  <img class="view-card__image" [src]="image()" alt="" />
+  <div class="view-card__text">
+    <h2 class="view-card__title">{{ titleKey() | transloco }}</h2>
+    <p class="view-card__question">{{ questionKey() | transloco }}</p>
+    <p class="view-card__description">{{ descriptionKey() | transloco }}</p>
+  </div>
+</a>

@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 
 import { AnalysisResultsShellComponent } from './feature/analysis-results-shell/analysis-results-shell.component';
+import { OverviewComponent } from './feature/views/overview/overview.component';
 import { RepositoryDetailsComponent } from './feature/views/repository-details/repository-details.component';
 import { DeveloperRelationshipsComponent } from './feature/views/developer-relationships/developer-relationships.component';
 import { RecentChangesComponent } from './feature/views/recent-changes/recent-changes.component';
@@ -13,7 +14,8 @@ export const analysisResultsRoutes: Routes = [
     component: AnalysisResultsShellComponent,
     providers: [provideAnalysisCharts()],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'summary' },
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      { path: 'overview', component: OverviewComponent },
       { path: 'summary', component: RepositoryDetailsComponent },
       { path: 'recent-changes', component: RecentChangesComponent },
       { path: 'developers', component: DevelopersComponent },

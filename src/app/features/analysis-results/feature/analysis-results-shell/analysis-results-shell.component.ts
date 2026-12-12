@@ -12,6 +12,7 @@ import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { pageResource } from '../../utils/page-resource/page-resource.utils';
 import { AnalysisResultsFacade } from '../../analysis-results.facade';
+import { ANALYSIS_VIEWS } from '../../analysis-results-views.config';
 import { MetaBarComponent } from '../../ui/meta-bar/meta-bar.component';
 import type { DateRange } from '../../ui/meta-bar/meta-bar.component';
 import { NavbarComponent } from '../../ui/navbar/navbar.component';
@@ -29,6 +30,7 @@ export class AnalysisResultsShellComponent {
 
   id = input.required<string>();
 
+  private readonly homeIcon = viewChild.required<TemplateRef<void>>('homeIcon');
   private readonly repositoryIcon = viewChild.required<TemplateRef<void>>('repositoryIcon');
   private readonly codeHealthIcon = viewChild.required<TemplateRef<void>>('codeHealthIcon');
   private readonly developersIcon = viewChild.required<TemplateRef<void>>('developersIcon');
@@ -55,57 +57,38 @@ export class AnalysisResultsShellComponent {
 
   navbarGroups = computed<NavLinkGroup[]>(() => [
     {
+      labelKey: marker('analysisResults.navbar.home'),
+      icon: this.homeIcon(),
+      links: [ANALYSIS_VIEWS.overview],
+    },
+    {
       labelKey: marker('analysisResults.navbar.repository'),
       icon: this.repositoryIcon(),
       links: [
-        {
-          labelKey: marker('analysisResults.navbar.summary'),
-          path: 'summary',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.fileTypes'),
-          path: 'code-city/file-types',
-        },
+        ANALYSIS_VIEWS.summary,
+        ANALYSIS_VIEWS.recentChanges,
+        ANALYSIS_VIEWS.codeAge,
+        ANALYSIS_VIEWS.fileTypes,
       ],
     },
     {
       labelKey: marker('analysisResults.navbar.codeHealth'),
       icon: this.codeHealthIcon(),
       links: [
-        {
-          labelKey: marker('analysisResults.navbar.hotspots'),
-          path: 'code-city/hotspots',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.codeAge'),
-          path: 'code-city/code-age',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.changeCoupling'),
-          path: 'code-city/change-coupling',
-        },
+        ANALYSIS_VIEWS.hotspots,
+        ANALYSIS_VIEWS.changeCoupling,
+        ANALYSIS_VIEWS.codeStability,
+        ANALYSIS_VIEWS.ownershipRisks,
+        ANALYSIS_VIEWS.abandonedCode,
       ],
     },
     {
       labelKey: marker('analysisResults.navbar.developers'),
       icon: this.developersIcon(),
       links: [
-        {
-          labelKey: marker('analysisResults.navbar.developerRelationships'),
-          path: 'developer-relationships',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.codeOwners'),
-          path: 'code-city/lead-authors',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.ownershipRisks'),
-          path: 'code-city/knowledge-risks',
-        },
-        {
-          labelKey: marker('analysisResults.navbar.abandonedCode'),
-          path: 'code-city/abandoned-code',
-        },
+        ANALYSIS_VIEWS.developers,
+        ANALYSIS_VIEWS.developerRelationships,
+        ANALYSIS_VIEWS.codeOwners,
       ],
     },
   ]);

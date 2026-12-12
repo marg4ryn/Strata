@@ -1,0 +1,23 @@
+<header class="overview__intro">
+  <h1 #title class="overview__title" tabindex="-1">
+    {{ 'analysisResults.overview.title' | transloco }}
+  </h1>
+  <p class="overview__lead">{{ 'analysisResults.overview.lead' | transloco }}</p>
+</header>
+
+<div class="overview__views">
+  @for (view of views; track view.path) {
+    <!-- The page is a sibling of the overview, so the link leaves the overview first. -->
+    <app-view-card
+      [link]="'../' + view.path"
+      [image]="view.introduction.image"
+      [titleKey]="view.labelKey"
+      [questionKey]="view.introduction.questionKey"
+      [descriptionKey]="view.introduction.descriptionKey"
+    />
+  }
+</div>
+
+<footer class="overview__footer">
+  <app-scroll-to-top (scrolled)="focusTitle()" />
+</footer>

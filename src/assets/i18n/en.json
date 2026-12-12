@@ -341,15 +341,75 @@
       }
     },
 
+    "overview": {
+      "title": "What do you want to find out?",
+      "lead": "Pick the question you want answered to open the page that answers it. Most screens represent the repository as a code city: each file is a building, and each directory is a platform on which the buildings representing its files stand.",
+      "views": {
+        "summary": {
+          "question": "How fast is the project developing?",
+          "description": "Presents the pace of work, revealing periods of increased activity and quieter times. Basic repository statistics and code quality metrics complete the view."
+        },
+        "recentChanges": {
+          "question": "What has changed in the project lately?",
+          "description": "Keeps you up to date with the team's work. The latest commits are at the top, grouped by day, with their author and number of changed lines. Select a commit to see which files it changed."
+        },
+        "fileTypes": {
+          "question": "Which technologies does the project use?",
+          "description": "Shows the languages and file formats the project is made of, and how they are spread across its directory structure. Helps you find your way around a new repository quickly."
+        },
+        "hotspots": {
+          "question": "Which code needs attention first?",
+          "description": "Highlights complex files that change often. They make up a small part of the system but hold most of its defects, so they are the best candidates for refactoring and tests."
+        },
+        "codeStability": {
+          "question": "Which code has already stabilized, and which is still changing?",
+          "description": "Divides files into young, maturing and stable. Young code changes often, but the team remembers it well. Stable code has not changed for a long time and can be relied on. Maturing code needs the most attention: it still changes, although the details of how it works are starting to fade."
+        },
+        "codeAge": {
+          "question": "Where has work been happening lately?",
+          "description": "Shows how many days have passed since each file last changed. The stronger the blue, the more recent the change, so you can see at once which parts of the project the team is working on now and which have been left untouched for a long time."
+        },
+        "changeCoupling": {
+          "question": "Which files change together?",
+          "description": "Shows files that are often changed in the same commits. If you change one of them, you will probably have to change the others too. Files that always change together but sit in different parts of the project may be worth moving closer to each other."
+        },
+        "developers": {
+          "question": "Who works on the project?",
+          "description": "Lets you get to know the people who build the project: how long they have worked on it, how much they have done and whether they are still active. Select a person to see their profile."
+        },
+        "developerRelationships": {
+          "question": "Who works with whom?",
+          "description": "Shows which authors change the same files and how much of their changes overlap. The more the work of two people overlaps, the more often they need to talk to avoid getting in each other's way."
+        },
+        "codeOwners": {
+          "question": "Who knows this code best?",
+          "description": "Colors each file by its lead author, the person who wrote most of it. Helps to find the right reviewer or the person to ask about a part of the system."
+        },
+        "ownershipRisks": {
+          "question": "Where is knowledge about the code at risk?",
+          "description": "Points to files where the knowledge of the code is at risk: only one person knows them, so many people change them that no one feels responsible for them, or their authors have left the project. Balanced files, known by a few people, are the safest."
+        },
+        "abandonedCode": {
+          "question": "How much knowledge of the code has left the project?",
+          "description": "Shows how much of each file was written by people who are no longer active in the project. The darker a file, the fewer people in the team know how it works. Changing such code means first understanding it again."
+        }
+      }
+    },
+
     "navbar": {
+      "home": "Introduction",
+      "overview": "Overview",
       "repository": "Repository",
       "summary": "Summary",
+      "recentChanges": "Recent changes",
       "fileTypes": "File types",
       "codeHealth": "Code health",
       "hotspots": "Hotspots",
+      "codeStability": "Code stability",
       "codeAge": "Code age",
       "changeCoupling": "Change coupling",
       "developers": "Developers",
+      "developerList": "Developer list",
       "developerRelationships": "Developer relationships",
       "codeOwners": "Code owners",
       "ownershipRisks": "Ownership risks",

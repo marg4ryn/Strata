@@ -116,10 +116,13 @@ describe('AnalysisResultsShellComponent', () => {
     );
 
     expect(menus).toEqual([
+      ['Introduction', [['Overview', '/analysis/a/overview']]],
       [
         'Repository',
         [
           ['Summary', '/analysis/a/summary'],
+          ['Recent changes', '/analysis/a/recent-changes'],
+          ['Code age', '/analysis/a/code-city/code-age'],
           ['File types', '/analysis/a/code-city/file-types'],
         ],
       ],
@@ -127,17 +130,18 @@ describe('AnalysisResultsShellComponent', () => {
         'Code health',
         [
           ['Hotspots', '/analysis/a/code-city/hotspots'],
-          ['Code age', '/analysis/a/code-city/code-age'],
           ['Change coupling', '/analysis/a/code-city/change-coupling'],
+          ['Code stability', '/analysis/a/code-city/code-stability'],
+          ['Ownership risks', '/analysis/a/code-city/knowledge-risks'],
+          ['Abandoned code', '/analysis/a/code-city/abandoned-code'],
         ],
       ],
       [
         'Developers',
         [
+          ['Developer list', '/analysis/a/developers'],
           ['Developer relationships', '/analysis/a/developer-relationships'],
           ['Code owners', '/analysis/a/code-city/lead-authors'],
-          ['Ownership risks', '/analysis/a/code-city/knowledge-risks'],
-          ['Abandoned code', '/analysis/a/code-city/abandoned-code'],
         ],
       ],
     ]);

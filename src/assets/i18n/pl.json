@@ -340,15 +340,75 @@
       }
     },
 
+    "overview": {
+      "title": "Czego chcesz się dowiedzieć?",
+      "lead": "Wybierz pytanie, na które szukasz odpowiedzi, aby otworzyć ekran, który na nie odpowiada. Większość ekranów przedstawia repozytorium jako miasto kodu: każdy plik jest budynkiem, a każdy katalog platformą, na której stoją budynki jego plików.",
+      "views": {
+        "summary": {
+          "question": "Jak szybko rozwija się projekt?",
+          "description": "Przedstawia tempo pracy, ukazując okresy wzmożonej aktywności oraz spokojniejsze momenty. Uzupełnieniem widoku są podstawowe statystyki repozytorium i metryki jakości kodu."
+        },
+        "recentChanges": {
+          "question": "Co ostatnio zmieniło się w projekcie?",
+          "description": "Pozwala być na bieżąco z pracą zespołu. Najnowsze commity są na górze, pogrupowane według dni, z autorem i liczbą zmienionych linii. Po wybraniu commita widać, które pliki zmienił."
+        },
+        "fileTypes": {
+          "question": "Z jakich technologii korzysta projekt?",
+          "description": "Pokazuje języki i formaty plików, z których składa się projekt, oraz to, jak rozkładają się w strukturze katalogów. Pomaga szybko zorientować się w nowym repozytorium."
+        },
+        "hotspots": {
+          "question": "Który kod wymaga uwagi w pierwszej kolejności?",
+          "description": "Wyróżnia złożone pliki, które często się zmieniają. Stanowią niewielką część systemu, ale zawierają większość defektów, dlatego są najlepszymi kandydatami do refaktoryzacji i testów."
+        },
+        "codeStability": {
+          "question": "Który kod już się ustabilizował, a który wciąż się zmienia?",
+          "description": "Dzieli pliki na młode, dojrzewające i stabilne. Młody kod zmienia się często, ale zespół dobrze go pamięta. Stabilny od dawna się nie zmienia i można na nim polegać. Najwięcej uwagi wymaga kod dojrzewający: wciąż się zmienia, choć szczegóły jego działania zaczynają się zacierać."
+        },
+        "codeAge": {
+          "question": "Gdzie ostatnio toczyła się praca?",
+          "description": "Pokazuje, ile dni minęło od ostatniej zmiany każdego pliku. Im mocniejszy niebieski, tym świeższa zmiana, więc od razu widać, nad którymi częściami projektu zespół pracuje teraz, a które od dawna leżą nieruszane."
+        },
+        "changeCoupling": {
+          "question": "Które pliki zmieniają się razem?",
+          "description": "Pokazuje pliki, które często zmieniają się w tych samych commitach. Jeśli zmienisz jeden z nich, prawdopodobnie trzeba będzie zmienić też pozostałe. Pliki, które zawsze zmieniają się razem, a leżą w różnych częściach projektu, być może warto przenieść bliżej siebie."
+        },
+        "developers": {
+          "question": "Kto pracuje nad projektem?",
+          "description": "Pozwala poznać osoby, które tworzą projekt: od kiedy nad nim pracują, ile zrobiły i czy są nadal aktywne. Wybierz osobę, aby zobaczyć jej profil."
+        },
+        "developerRelationships": {
+          "question": "Kto z kim współpracuje?",
+          "description": "Pokazuje, którzy autorzy zmieniają te same pliki i jak duża część ich zmian się pokrywa. Im mocniej praca dwóch osób się nakłada, tym częściej muszą się porozumiewać, żeby sobie nie przeszkadzać."
+        },
+        "codeOwners": {
+          "question": "Kto najlepiej zna ten kod?",
+          "description": "Koloruje każdy plik według jego głównego autora, czyli osoby, która napisała jego większą część. Pomaga znaleźć właściwego recenzenta lub osobę, którą warto zapytać o daną część systemu."
+        },
+        "ownershipRisks": {
+          "question": "Gdzie wiedza o kodzie jest zagrożona?",
+          "description": "Wskazuje pliki, w których wiedza o kodzie jest zagrożona: zna je tylko jedna osoba, zmienia je tak wiele osób, że nikt nie czuje się za nie odpowiedzialny, albo ich autorzy odeszli z projektu. Najbezpieczniejsze są pliki zbalansowane, które zna kilka osób."
+        },
+        "abandonedCode": {
+          "question": "Jak dużo wiedzy o kodzie odeszło z projektu?",
+          "description": "Pokazuje, jaką część każdego pliku napisały osoby, które nie są już aktywne w projekcie. Im ciemniejszy plik, tym mniej osób w zespole wie, jak działa. Zmiana takiego kodu wymaga najpierw jego zrozumienia od nowa."
+        }
+      }
+    },
+
     "navbar": {
+      "home": "Wprowadzenie",
+      "overview": "Przegląd",
       "repository": "Repozytorium",
       "summary": "Podsumowanie",
+      "recentChanges": "Ostatnie zmiany",
       "fileTypes": "Typy plików",
       "codeHealth": "Kondycja kodu",
       "hotspots": "Hotspoty",
+      "codeStability": "Stabilność kodu",
       "codeAge": "Wiek kodu",
       "changeCoupling": "Powiązania zmian",
       "developers": "Deweloperzy",
+      "developerList": "Lista deweloperów",
       "developerRelationships": "Powiązania deweloperów",
       "codeOwners": "Właściciele kodu",
       "ownershipRisks": "Ryzyka własności",

@@ -20,7 +20,7 @@ export class AnalysisResultsFacade {
   private readonly service = inject(AnalysisResultsService);
 
   navigateToAnalysis(analysisId: string): void {
-    this.router.navigate(['analysis', analysisId, 'summary']);
+    this.router.navigate(['analysis', analysisId, 'overview']);
   }
 
   getRepositorySummary(analysisId: string): Promise<RepositorySummary> {

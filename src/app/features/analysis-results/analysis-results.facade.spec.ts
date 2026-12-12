@@ -57,7 +57,7 @@ describe('AnalysisResultsFacade', () => {
   function configure(): void {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'analysis/:id/summary', children: [] }]),
+        provideRouter([{ path: 'analysis/:id/overview', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -101,10 +101,10 @@ describe('AnalysisResultsFacade', () => {
     return result;
   }
 
-  it('navigates to the summary of an analysis', async () => {
+  it('navigates to the overview of an analysis', async () => {
     facade().navigateToAnalysis('a');
 
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/analysis/a/summary'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/analysis/a/overview'));
   });
 
   describe.each(SINGLE_RESULTS)('$method', ({ method, path }) => {
