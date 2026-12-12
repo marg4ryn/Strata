@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
@@ -25,6 +26,9 @@ export class HotspotsComponent {
   private readonly facade = inject(AnalysisResultsFacade);
   private readonly transloco = inject(TranslocoService);
   readonly state = inject(CodeCityStateService);
+
+  readonly titleKey = marker('analysisResults.hotspots.title');
+  readonly infoKey = marker('analysisResults.hotspots.info');
 
   id = input.required<string>();
 
