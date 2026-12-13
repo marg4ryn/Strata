@@ -2,6 +2,7 @@ import type { AfterViewInit, OnDestroy } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ViewChild,
   ElementRef,
   Injector,
@@ -41,20 +42,21 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
   private readonly focusTrapFactory = inject(FocusTrapFactory);
   private readonly injector = inject(Injector);
   private readonly coordinator = inject(PanelCoordinatorService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private controller!: PanelOverlayController;
 
-  constructor() {
-    inject(Router)
-      .events.pipe(
+  ngAfterViewInit(): void {
+    // Listens only once the inputs are set: the first navigation starts before they are.
+    this.router.events
+      .pipe(
         filter((event) => event instanceof NavigationStart),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
         if (this.facade().showPanel()) this.facade().closePanel();
       });
-  }
 
-  ngAfterViewInit(): void {
     this.coordinator.register(this.facade());
 
     this.controller = new PanelOverlayController({
