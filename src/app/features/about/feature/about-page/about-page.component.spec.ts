@@ -134,7 +134,7 @@ describe('AboutPageComponent', () => {
   });
 
   it('shows the translated section titles in order', () => {
-    const titles = Array.from(page().querySelectorAll('h3')).map((h3) => h3.textContent!.trim());
+    const titles = Array.from(page().querySelectorAll('h2')).map((h2) => h2.textContent!.trim());
 
     expect(titles).toEqual([
       en.about.codeHistory.title,
