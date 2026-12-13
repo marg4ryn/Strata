@@ -29,6 +29,8 @@
 }
 
 .tooltip {
+  // Never wider than the window, less the margin the overlay keeps from its edges.
+  max-width: calc(100vw - 16px);
   padding: 8px 12px;
   background: #333;
   color: #fff;

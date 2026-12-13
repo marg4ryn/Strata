@@ -157,20 +157,46 @@ describe('InfoTooltipComponent', () => {
       expect(icon.getAttribute('height')).toBe('24');
     });
 
-    it.each([
-      [undefined, { originY: 'top', overlayY: 'bottom', offsetY: -8 }],
-      ['top', { originY: 'top', overlayY: 'bottom', offsetY: -8 }],
-      ['bottom', { originY: 'bottom', overlayY: 'top', offsetY: 8 }],
-      ['left', { originX: 'start', overlayX: 'end', offsetX: -8 }],
-      ['right', { originX: 'end', overlayX: 'start', offsetX: 8 }],
-    ] as const)('anchors the overlay for position=%s', async (position, expected) => {
-      await create(position ? { position } : {});
-
-      // The directive sits on an <ng-template> (a comment node), so query all nodes, not elements.
+    /** The overlay directive, which sits on an <ng-template> (a comment node), not an element. */
+    function connectedOverlay(): CdkConnectedOverlay {
       const [templateNode] = fixture.debugElement.queryAllNodes(By.directive(CdkConnectedOverlay));
-      const connectedOverlay = templateNode.injector.get(CdkConnectedOverlay);
+      return templateNode.injector.get(CdkConnectedOverlay);
+    }
 
-      expect(connectedOverlay.positions).toEqual([expect.objectContaining(expected)]);
+    const top = { originY: 'top', overlayY: 'bottom', offsetY: -8 };
+    const bottom = { originY: 'bottom', overlayY: 'top', offsetY: 8 };
+    const left = { originX: 'start', overlayX: 'end', offsetX: -8 };
+    const right = { originX: 'end', overlayX: 'start', offsetX: 8 };
+
+    it.each([
+      [undefined, top, bottom],
+      ['top', top, bottom],
+      ['bottom', bottom, top],
+      ['left', left, right],
+      ['right', right, left],
+    ] as const)(
+      'anchors the overlay for position=%s, and falls back to the opposite side',
+      async (position, preferred, opposite) => {
+        await create(position ? { position } : {});
+
+        const [first, second] = connectedOverlay().positions;
+        expect(first).toEqual(expect.objectContaining(preferred));
+        expect(second).toEqual(expect.objectContaining(opposite));
+      },
+    );
+
+    it('falls back to the tooltip aligned with an edge of the button', async () => {
+      await create();
+
+      const aligned = connectedOverlay().positions.map((position) => position.overlayX);
+      expect(aligned).toEqual(expect.arrayContaining(['start', 'end']));
+    });
+
+    it('pushes the tooltip into the window, keeping a margin from its edges', async () => {
+      await create();
+
+      expect(connectedOverlay().push).toBe(true);
+      expect(connectedOverlay().viewportMargin).toBe(8);
     });
   });
 

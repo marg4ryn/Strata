@@ -30,7 +30,7 @@ export class InfoTooltipComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.positions = [this.getPosition(this.position())];
+    this.positions = tooltipPositions(this.position());
   }
 
   onButtonEnter(): void {
@@ -55,41 +55,58 @@ export class InfoTooltipComponent implements OnInit {
     this.isHovered = false;
     this.isFocused = false;
   }
+}
 
-  private getPosition(pos: string): ConnectionPositionPair {
-    switch (pos) {
-      case 'bottom':
-        return {
-          originX: 'center',
-          originY: 'bottom',
-          overlayX: 'center',
-          overlayY: 'top',
-          offsetY: 8,
-        };
-      case 'left':
-        return {
-          originX: 'start',
-          originY: 'center',
-          overlayX: 'end',
-          overlayY: 'center',
-          offsetX: -8,
-        };
-      case 'right':
-        return {
-          originX: 'end',
-          originY: 'center',
-          overlayX: 'start',
-          overlayY: 'center',
-          offsetX: 8,
-        };
-      default:
-        return {
-          originX: 'center',
-          originY: 'top',
-          overlayX: 'center',
-          overlayY: 'bottom',
-          offsetY: -8,
-        };
-    }
+type Side = 'top' | 'bottom' | 'left' | 'right';
+
+const GAP = 8;
+
+/** The tooltip on one side of the button, centered on it or aligned with one of its edges. */
+function placement(
+  side: Side,
+  align: 'center' | 'start' | 'end' = 'center',
+): ConnectionPositionPair {
+  switch (side) {
+    case 'top':
+      return { originX: align, originY: 'top', overlayX: align, overlayY: 'bottom', offsetY: -GAP };
+    case 'bottom':
+      return { originX: align, originY: 'bottom', overlayX: align, overlayY: 'top', offsetY: GAP };
+    case 'left':
+      return {
+        originX: 'start',
+        originY: 'center',
+        overlayX: 'end',
+        overlayY: 'center',
+        offsetX: -GAP,
+      };
+    case 'right':
+      return {
+        originX: 'end',
+        originY: 'center',
+        overlayX: 'start',
+        overlayY: 'center',
+        offsetX: GAP,
+      };
   }
+}
+
+/**
+ * The chosen place first, then the places tried when it does not fit on the screen: the
+ * opposite side, then the tooltip aligned with an edge of the button so it opens away from the
+ * edge of the screen.
+ */
+export function tooltipPositions(side: Side): ConnectionPositionPair[] {
+  if (side === 'left' || side === 'right') {
+    const other = side === 'left' ? 'right' : 'left';
+    return [placement(side), placement(other), ...tooltipPositions('top')];
+  }
+  const other = side === 'top' ? 'bottom' : 'top';
+  return [
+    placement(side),
+    placement(other),
+    placement(side, 'start'),
+    placement(side, 'end'),
+    placement(other, 'start'),
+    placement(other, 'end'),
+  ];
 }
