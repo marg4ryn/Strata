@@ -125,10 +125,7 @@ describe('ChangeCouplingComponent', () => {
   });
 
   it('colors the coupled files in the city, or all files with coupling when none is selected', async () => {
-    expect(state.colorData().map(({ path }) => path)).toEqual([
-      'src/b.ts',
-      'src/a.ts',
-    ]);
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/b.ts', 'src/a.ts']);
 
     state.selectedNodePath.set('src/a.ts');
     await settle();
