@@ -279,6 +279,18 @@ describe('CodeCityComponent', () => {
       expect(colorOf(0)).toEqual(rgb(COLORS.building));
       expect(colorOf(1)).toEqual(rgb(COLORS.selected));
     });
+
+    it('keeps the hover when the colors change, such as when they follow the hovered building', () => {
+      render();
+      shell.hovered.set('src/app.ts');
+      fixture.detectChanges();
+
+      shell.colors.set([{ path: 'src/main.ts', color: 0xff0000, intensity: 1 }]);
+      fixture.detectChanges();
+
+      expect(colorOf(0)).toEqual(rgb(0xff0000));
+      expect(colorOf(1)).toEqual(rgb(COLORS.hover));
+    });
   });
 
   describe('selection', () => {

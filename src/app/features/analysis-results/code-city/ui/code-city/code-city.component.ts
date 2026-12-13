@@ -124,6 +124,10 @@ export class CodeCityComponent implements AfterViewInit, OnDestroy {
       if (this.selectedInstance) {
         applyInteractionColor(this.selectedInstance, COLORS.selected);
       }
+      // Pages may change their colors on hover, which would otherwise paint over the hover.
+      if (this.hoveredInstance && this.hoveredInstance !== this.selectedInstance) {
+        applyInteractionColor(this.hoveredInstance, COLORS.hover);
+      }
     });
 
     effect(() => {
