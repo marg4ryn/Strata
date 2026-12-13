@@ -77,9 +77,9 @@ describe('CodeStabilityComponent', () => {
 
   /** The categories listed in the sidebar, with their file counts. */
   function listed(): [string | null, string | null][] {
-    return Array.from(sidebar().querySelectorAll('.code-stability__item'), (item) => [
-      text(item.querySelector('.code-stability__name')),
-      text(item.querySelector('.code-stability__value')),
+    return Array.from(sidebar().querySelectorAll('.feature-list__item'), (item) => [
+      text(item.querySelector('.feature-list__name')),
+      text(item.querySelector('.feature-list__value')),
     ]);
   }
 
@@ -105,10 +105,10 @@ describe('CodeStabilityComponent', () => {
     await open();
 
     const colors = Array.from(
-      sidebar().querySelectorAll<HTMLElement>('.code-stability__color'),
-      (swatch) => swatch.style.backgroundColor,
+      sidebar().querySelectorAll<HTMLElement>('.feature-list__color'),
+      (swatch) => swatch.style.getPropertyValue('--color'),
     );
-    expect(colors).toEqual(['rgb(30, 144, 255)', 'rgb(191, 27, 27)', 'rgb(74, 74, 82)']);
+    expect(colors).toEqual(['#1e90ff', '#bf1b1b', '#4a4a52']);
   });
 
   it('colors every file in the city by its category', async () => {
@@ -190,6 +190,52 @@ describe('CodeStabilityComponent', () => {
 
     expect(state.colorData()).toEqual([]);
     expect(state.template()).toBeNull();
-    expect(sidebar().querySelector('.code-stability')).toBeNull();
+    expect(sidebar().querySelector('app-code-city-group-list')).toBeNull();
+  });
+
+  function category(index: number): HTMLButtonElement {
+    return sidebar().querySelectorAll<HTMLButtonElement>('.feature-list__item')[index];
+  }
+
+  function coloredPaths(): string[] {
+    return state.colorData().map(({ path }) => path);
+  }
+
+  it('highlights the files of a hovered category until the pointer leaves it', async () => {
+    await open();
+
+    category(0).dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+
+    expect(coloredPaths()).toEqual(['src/new.ts', 'src/recent.ts']);
+
+    category(0).dispatchEvent(new MouseEvent('mouseleave'));
+    await settle();
+
+    expect(coloredPaths()).toHaveLength(4);
+  });
+
+  it('keeps highlighting a clicked category, until it is clicked again', async () => {
+    await open();
+
+    category(2).click();
+    await settle();
+
+    expect(coloredPaths()).toEqual(['src/stable.ts']);
+
+    category(0).dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+
+    expect(coloredPaths()).toEqual(['src/new.ts', 'src/recent.ts']);
+
+    category(0).dispatchEvent(new MouseEvent('mouseleave'));
+    await settle();
+
+    expect(coloredPaths()).toEqual(['src/stable.ts']);
+
+    category(2).click();
+    await settle();
+
+    expect(coloredPaths()).toHaveLength(4);
   });
 });

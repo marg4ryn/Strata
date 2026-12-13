@@ -1,37 +1,42 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, effect } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoService } from '@jsverse/transloco';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 
-import { LocalizedNumberPipe } from '@app/shared/ui';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
-import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
+import { CodeCityGroupListComponent } from '../../../ui/code-city-group-list/code-city-group-list.component';
+import type { CodeCityGroupItem } from '../../../ui/code-city-group-list/code-city-group-list.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
-
-interface FileTypeItem {
-  name: string;
-  count: number;
-  color: string;
-}
+import { toHex } from '../../../utils/color/color.utils';
+import { groupColorData } from '../../../utils/group-highlight/group-highlight.utils';
 
 @Component({
   selector: 'app-file-types',
-  imports: [
-    SidebarResourceComponent,
-    CodeCityTemplateDirective,
-    LocalizedNumberPipe,
-    TranslocoPipe,
-  ],
+  imports: [CodeCityTemplateDirective, CodeCityGroupListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './file-types.component.scss',
   templateUrl: './file-types.component.html',
 })
 export class FileTypesComponent {
   private readonly facade = inject(AnalysisResultsFacade);
   private readonly transloco = inject(TranslocoService);
   readonly state = inject(CodeCityStateService);
+
+  readonly titleKey = marker('analysisResults.fileTypes.title');
+
+  /** The type clicked, and the type hovered, whose files the city highlights. */
+  readonly selectedGroup = signal<string | null>(null);
+  readonly hoveredGroup = signal<string | null>(null);
 
   id = input.required<string>();
 
@@ -44,34 +49,32 @@ export class FileTypesComponent {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  colorData = computed<PathColorData[]>(() => {
-    if (!this.resource.hasValue()) return [];
+  colorData = computed<PathColorData[]>(() =>
+    groupColorData(
+      (this.resource.hasValue() ? this.resource.value() : []).map((item) => ({
+        path: item.path,
+        group: item.type ?? NO_TYPE,
+        color: TYPE_COLORS[item.type] ?? FALLBACK_COLOR,
+      })),
+      this.hoveredGroup() ?? this.selectedGroup(),
+    ),
+  );
 
-    return this.resource.value().map((item) => ({
-      path: item.path,
-      color: TYPE_COLORS[item.type] ?? FALLBACK_COLOR,
-      intensity: 1,
-    }));
-  });
-
-  fileTypeItems = computed<FileTypeItem[]>(() => {
+  fileTypeItems = computed<CodeCityGroupItem[]>(() => {
     if (!this.resource.hasValue()) return [];
 
     const counts = new Map<string, number>();
 
     for (const item of this.resource.value()) {
-      counts.set(item.type ?? '-', (counts.get(item.type ?? '-') ?? 0) + 1);
+      counts.set(item.type ?? NO_TYPE, (counts.get(item.type ?? NO_TYPE) ?? 0) + 1);
     }
 
-    return Array.from(counts, ([name, count]) => {
-      const color = TYPE_COLORS[name] ?? FALLBACK_COLOR;
-
-      return {
-        name,
-        count,
-        color: `#${color.toString(16).padStart(6, '0')}`,
-      };
-    }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, this.activeLang()));
+    return Array.from(counts, ([name, count]) => ({
+      key: name,
+      name,
+      value: count,
+      color: toHex(TYPE_COLORS[name] ?? FALLBACK_COLOR),
+    })).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, this.activeLang()));
   });
 
   constructor() {
@@ -83,6 +86,9 @@ export class FileTypesComponent {
 }
 
 const FALLBACK_COLOR = 0x808080;
+
+/** The group of the files whose type is not known. */
+const NO_TYPE = '-';
 
 const TYPE_COLORS: Record<string, number> = {
   // Frontend & Web
