@@ -1,25 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoService } from '@jsverse/transloco';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 
-import { LocalizedNumberPipe } from '@app/shared/ui';
-import type { CoupledFile } from '../../../../models/change-coupling.model';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
-import { SidebarResourceComponent } from '../../../ui/sidebar-resource/sidebar-resource.component';
+import { CodeCityListComponent } from '../../../ui/code-city-list/code-city-list.component';
+import type { CodeCityListItem } from '../../../ui/code-city-list/code-city-list.component';
 import { CodeCityTemplateDirective } from '../../../ui/code-city-template/code-city-template.directive';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { PathColorData } from '../../../ui/scene/scene.model';
 import { toHex } from '../../../utils/color/color.utils';
 
-interface FileCouplingItem {
-  path: string;
-  count: number;
-  color: string;
-}
-
-interface CoupledFileItem extends CoupledFile {
-  color: string;
+/** The name of the file at the end of a path, with either kind of slash. */
+function fileName(path: string): string {
+  return path.replace(/^.*[\\/]/, '');
 }
 
 function getGradientColor(value: number): number {
@@ -53,12 +48,7 @@ function getIntensityColorForCommits(percentage: number): number {
 
 @Component({
   selector: 'app-change-coupling',
-  imports: [
-    SidebarResourceComponent,
-    CodeCityTemplateDirective,
-    LocalizedNumberPipe,
-    TranslocoPipe,
-  ],
+  imports: [CodeCityTemplateDirective, CodeCityListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './change-coupling.component.scss',
   templateUrl: './change-coupling.component.html',
@@ -67,6 +57,9 @@ export class ChangeCouplingComponent {
   private readonly facade = inject(AnalysisResultsFacade);
   private readonly transloco = inject(TranslocoService);
   readonly state = inject(CodeCityStateService);
+
+  readonly filesTitleKey = marker('analysisResults.changeCoupling.filesWithCoupling');
+  readonly coupledTitleKey = marker('analysisResults.changeCoupling.coupledFiles');
 
   id = input.required<string>();
 
@@ -79,17 +72,20 @@ export class ChangeCouplingComponent {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  fileCouplingItems = computed<FileCouplingItem[]>(() => {
+  /** The files with coupled files, those with the most first. */
+  fileCouplingItems = computed<CodeCityListItem[]>(() => {
     if (!this.resource.hasValue()) return [];
 
     return this.resource
       .value()
       .map((item) => ({
         path: item.path,
-        count: item.coupledFiles.length,
+        name: fileName(item.path),
+        value: item.coupledFiles.length,
         color: toHex(getIntensityColorForFiles(item.coupledFiles.length)),
+        colorIntensity: 1,
       }))
-      .sort((a, b) => b.count - a.count || a.path.localeCompare(b.path, this.activeLang()));
+      .sort((a, b) => b.value - a.value || a.path.localeCompare(b.path, this.activeLang()));
   });
 
   selectedFile = computed(() => {
@@ -99,11 +95,25 @@ export class ChangeCouplingComponent {
     return this.resource.value().find((item) => item.path === selectedPath) ?? null;
   });
 
-  selectedCoupledFiles = computed<CoupledFileItem[]>(() =>
+  /** The files coupled with the selected one, with the share of its commits they were in. */
+  coupledFileItems = computed<CodeCityListItem[]>(() =>
     (this.selectedFile()?.coupledFiles ?? []).map((item) => ({
-      ...item,
+      path: item.path,
+      name: fileName(item.path),
+      value: item.percentage / 100,
       color: toHex(getIntensityColorForCommits(item.percentage)),
+      colorIntensity: 1,
     })),
+  );
+
+  /**
+   * Asks to pick a file until something is selected. The data holds only files with coupled files,
+   * so anything else selected, also in the city, has none.
+   */
+  coupledEmptyKey = computed(() =>
+    this.state.selectedNodePath() !== null
+      ? marker('analysisResults.changeCoupling.noCoupledFiles')
+      : marker('analysisResults.changeCoupling.selectFile'),
   );
 
   colorData = computed<PathColorData[]>(() => {

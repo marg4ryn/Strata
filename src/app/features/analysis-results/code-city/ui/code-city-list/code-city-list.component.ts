@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import type { ResourceRef } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { InfoTooltipComponent, LocalizedNumberPipe } from '@app/shared/ui';
 import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
@@ -38,6 +39,8 @@ export class CodeCityListComponent {
   items = input.required<readonly CodeCityListItem[]>();
   /** The data the items come from, to show while it loads or when it fails. */
   data = input.required<ResourceRef<unknown>>();
+  /** What to say when there are no items, such as that a file has to be picked first. */
+  emptyKey = input<string>(marker('common.noData'));
 
   constructor() {
     afterRenderEffect(() => {
