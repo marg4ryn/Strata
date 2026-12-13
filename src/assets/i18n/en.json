@@ -95,7 +95,7 @@
     },
     "cityBuiltFromCode": {
       "title": "A City Built from Code",
-      "content": "One way to represent dependencies within a repository is through a Code City visualization. In it, each file becomes a building: its height corresponds to the number of changes made to it, while its width represents the length of the file measured in lines of code. The buildings are arranged on platforms representing the project's folders. This form of visualization is not meant to replace numerical data. Instead, it takes advantage of something humans are particularly good at – recognizing visual patterns. Rather than examining hundreds of values, you can see the structure of the project as a whole and identify areas that stand out from the rest, which might otherwise go unnoticed in a traditional data presentation."
+      "content": "One way to represent dependencies within a repository is through a code city visualization. In it, each file becomes a building: its height corresponds to the number of changes made to it, while its width represents the length of the file measured in lines of code. The buildings are arranged on platforms representing the project's folders. This form of visualization is not meant to replace numerical data. Instead, it takes advantage of something humans are particularly good at – recognizing visual patterns. Rather than examining hundreds of values, you can see the structure of the project as a whole and identify areas that stand out from the rest, which might otherwise go unnoticed in a traditional data presentation."
     },
     "applications": {
       "title": "Applications",

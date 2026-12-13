@@ -95,7 +95,7 @@
     },
     "cityBuiltFromCode": {
       "title": "Miasto zbudowane z kodu",
-      "content": "Jednym ze sposobów przedstawienia zależności w repozytorium jest wizualizacja Code City. Każdy plik staje się w nim budynkiem: jego wysokość odpowiada liczbie jego zmian, a szerokość długości pliku mierzonej w liniach kodu. Budynki są rozmieszczone na platformach reprezentujących foldery projektu. Taka forma nie ma zastępować danych liczbowych. Ma wykorzystać coś, w czym człowiek jest szczególnie dobry – rozpoznawanie wzorców wizualnych. Zamiast przeglądać setki wartości, można zobaczyć strukturę projektu jako całość i dostrzec miejsca wyróżniające się na tle reszty, które w tradycyjnym zestawieniu danych mogłyby pozostać niezauważone."
+      "content": "Jednym ze sposobów przedstawienia zależności w repozytorium jest wizualizacja miasta kodu. Każdy plik staje się w nim budynkiem: jego wysokość odpowiada liczbie jego zmian, a szerokość długości pliku mierzonej w liniach kodu. Budynki są rozmieszczone na platformach reprezentujących foldery projektu. Taka forma nie ma zastępować danych liczbowych. Ma wykorzystać coś, w czym człowiek jest szczególnie dobry – rozpoznawanie wzorców wizualnych. Zamiast przeglądać setki wartości, można zobaczyć strukturę projektu jako całość i dostrzec miejsca wyróżniające się na tle reszty, które w tradycyjnym zestawieniu danych mogłyby pozostać niezauważone."
     },
     "applications": {
       "title": "Zastosowania",
