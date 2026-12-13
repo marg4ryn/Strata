@@ -88,39 +88,50 @@
       <button
         type="button"
         class="navbar-drawer__close"
-        navLink
+        iconBtn="close"
         [title]="'analysisResults.navbar.closeMenu' | transloco"
         [attr.aria-label]="'analysisResults.navbar.closeMenu' | transloco"
         (click)="closeDrawer()"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path
-            d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"
-          />
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="16" y1="4" x2="4" y2="16"></line>
+          <line x1="4" y1="4" x2="16" y2="16"></line>
         </svg>
       </button>
     </div>
 
-    @for (group of groups(); track group.labelKey) {
-      <section class="navbar-drawer__group">
-        <h3 class="navbar-drawer__group-title">
-          <ng-container [ngTemplateOutlet]="group.icon" />
-          {{ group.labelKey | transloco }}
-        </h3>
-        @for (link of group.links; track link.labelKey) {
-          <a
-            class="navbar__dropdown-link"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            #rla="routerLinkActive"
-            [routerLink]="link.path"
-            [class.navbar__dropdown-link--active]="rla.isActive"
-            (click)="closeDrawer()"
-          >
-            <ng-container [ngTemplateOutlet]="linkContent" [ngTemplateOutletContext]="{ link }" />
-          </a>
-        }
-      </section>
-    }
+    <div class="navbar-drawer__content">
+      @for (group of groups(); track group.labelKey) {
+        <section class="navbar-drawer__group">
+          <h3 class="navbar-drawer__group-title">
+            <ng-container [ngTemplateOutlet]="group.icon" />
+            {{ group.labelKey | transloco }}
+          </h3>
+          @for (link of group.links; track link.labelKey) {
+            <a
+              class="navbar__dropdown-link"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              #rla="routerLinkActive"
+              [routerLink]="link.path"
+              [class.navbar__dropdown-link--active]="rla.isActive"
+              (click)="closeDrawer()"
+            >
+              <ng-container [ngTemplateOutlet]="linkContent" [ngTemplateOutletContext]="{ link }" />
+            </a>
+          }
+        </section>
+      }
+    </div>
   </div>
 </ng-template>

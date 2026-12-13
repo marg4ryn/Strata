@@ -29,7 +29,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs/operators';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { NavLinkDirective } from '@app/shared/ui';
+import { IconButtonDirective, NavLinkDirective } from '@app/shared/ui';
 
 export interface NavLinkGroup {
   icon: TemplateRef<void>;
@@ -53,6 +53,7 @@ export interface NavLink {
     RouterLinkActive,
     TranslocoPipe,
     NavLinkDirective,
+    IconButtonDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './navbar.component.scss',
