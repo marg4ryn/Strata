@@ -1,54 +1,126 @@
-<nav class="navbar">
-  @for (group of groups(); track group.labelKey) {
-    <div class="navbar__group" [class.navbar__group--active]="isGroupActive(group)">
-      <button
-        type="button"
-        class="navbar__group-toggle"
-        navLink
-        [active]="trigger.isOpen()"
-        #trigger="cdkMenuTriggerFor"
-        [cdkMenuTriggerFor]="menu"
-        [cdkMenuPosition]="menuPositions"
-        [style.width.px]="isMobile() ? 30 : 150"
-        [attr.aria-label]="isMobile() ? (group.labelKey | transloco) : null"
-        (pointerenter)="onTriggerHover($event, trigger)"
-        (pointerleave)="onTriggerLeave($event, trigger)"
-      >
-        <ng-container [ngTemplateOutlet]="group.icon" />
-        @if (!isMobile()) {
+@if (isMobile()) {
+  <nav class="navbar navbar--mobile">
+    <button
+      type="button"
+      class="navbar__burger"
+      navLink
+      [active]="drawerOpen()"
+      [title]="'analysisResults.navbar.openMenu' | transloco"
+      [attr.aria-label]="'analysisResults.navbar.openMenu' | transloco"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="drawerOpen()"
+      (click)="openDrawer()"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" />
+      </svg>
+    </button>
+    @if (currentLink(); as link) {
+      <span class="navbar__current">{{ link.labelKey | transloco }}</span>
+    }
+  </nav>
+} @else {
+  <nav class="navbar">
+    @for (group of groups(); track group.labelKey) {
+      <div class="navbar__group" [class.navbar__group--active]="isGroupActive(group)">
+        <button
+          type="button"
+          class="navbar__group-toggle"
+          navLink
+          [active]="trigger.isOpen()"
+          #trigger="cdkMenuTriggerFor"
+          [cdkMenuTriggerFor]="menu"
+          [cdkMenuPosition]="menuPositions"
+          (pointerenter)="onTriggerHover($event, trigger)"
+          (pointerleave)="onTriggerLeave($event, trigger)"
+        >
+          <ng-container [ngTemplateOutlet]="group.icon" />
           <span
             class="navbar__group-label"
             [class.navbar__group-label--active]="isGroupActive(group)"
             >{{ group.labelKey | transloco }}</span
           >
-        }
-      </button>
+        </button>
 
-      <ng-template #menu>
-        <div
-          class="dropdown__panel-wrapper"
-          cdkMenu
-          (pointerenter)="$event.pointerType !== 'touch' && clearHoverTimeout()"
-          (pointerleave)="$event.pointerType !== 'touch' && onTriggerLeave($event, trigger)"
-        >
-          @for (link of group.links; track link.labelKey) {
-            <a
-              cdkMenuItem
-              class="navbar__dropdown-link"
-              navLink
-              routerLinkActive="active"
-              #rla="routerLinkActive"
-              [routerLink]="link.path"
-              [class.navbar__dropdown-link--active]="rla.isActive"
-            >
-              @if (link.image) {
-                <img class="navbar__dropdown-image" [src]="link.image" alt="" />
-              }
-              <span>{{ link.labelKey | transloco }}</span>
-            </a>
-          }
-        </div>
-      </ng-template>
-    </div>
+        <ng-template #menu>
+          <div
+            class="dropdown__panel-wrapper"
+            cdkMenu
+            (pointerenter)="$event.pointerType !== 'touch' && clearHoverTimeout()"
+            (pointerleave)="$event.pointerType !== 'touch' && onTriggerLeave($event, trigger)"
+          >
+            @for (link of group.links; track link.labelKey) {
+              <a
+                cdkMenuItem
+                class="navbar__dropdown-link"
+                navLink
+                routerLinkActive="active"
+                #rla="routerLinkActive"
+                [routerLink]="link.path"
+                [class.navbar__dropdown-link--active]="rla.isActive"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="linkContent"
+                  [ngTemplateOutletContext]="{ link }"
+                />
+              </a>
+            }
+          </div>
+        </ng-template>
+      </div>
+    }
+  </nav>
+}
+
+<ng-template #linkContent let-link="link">
+  @if (link.image) {
+    <img class="navbar__dropdown-image" [src]="link.image" alt="" />
   }
-</nav>
+  <span>{{ link.labelKey | transloco }}</span>
+</ng-template>
+
+<ng-template #drawer>
+  <div class="navbar-drawer">
+    <div class="navbar-drawer__header">
+      <h2 id="navbar-drawer-title" class="navbar-drawer__title">
+        {{ 'analysisResults.navbar.menuTitle' | transloco }}
+      </h2>
+      <button
+        type="button"
+        class="navbar-drawer__close"
+        navLink
+        [title]="'analysisResults.navbar.closeMenu' | transloco"
+        [attr.aria-label]="'analysisResults.navbar.closeMenu' | transloco"
+        (click)="closeDrawer()"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"
+          />
+        </svg>
+      </button>
+    </div>
+
+    @for (group of groups(); track group.labelKey) {
+      <section class="navbar-drawer__group">
+        <h3 class="navbar-drawer__group-title">
+          <ng-container [ngTemplateOutlet]="group.icon" />
+          {{ group.labelKey | transloco }}
+        </h3>
+        @for (link of group.links; track link.labelKey) {
+          <a
+            class="navbar__dropdown-link"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            #rla="routerLinkActive"
+            [routerLink]="link.path"
+            [class.navbar__dropdown-link--active]="rla.isActive"
+            (click)="closeDrawer()"
+          >
+            <ng-container [ngTemplateOutlet]="linkContent" [ngTemplateOutletContext]="{ link }" />
+          </a>
+        }
+      </section>
+    }
+  </div>
+</ng-template>

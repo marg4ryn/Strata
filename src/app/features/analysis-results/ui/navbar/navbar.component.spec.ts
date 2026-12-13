@@ -247,14 +247,103 @@ describe('NavbarComponent', () => {
     });
   });
 
-  it('shows only the icons on a narrow screen, with the group names for screen readers', async () => {
-    await open('/analysis/a/summary', { narrowScreen: true });
+  describe('on a narrow screen', () => {
+    beforeEach(async () => {
+      await open('/analysis/a/code-city/hotspots', { narrowScreen: true });
+    });
 
-    expect(buttons().map(text)).toEqual(['', '']);
-    expect(buttons().map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Repository',
-      'Code health',
-    ]);
-    expect(buttons()[0].style.width).toBe('30px');
+    function burger(): HTMLButtonElement {
+      return harness.routeNativeElement!.querySelector('.navbar__burger')!;
+    }
+
+    function currentPage(): string {
+      return text(harness.routeNativeElement!.querySelector('.navbar__current')!);
+    }
+
+    function drawer(): HTMLElement | null {
+      return TestBed.inject(OverlayContainer).getContainerElement().querySelector('.navbar-drawer');
+    }
+
+    function drawerLinks(): HTMLAnchorElement[] {
+      return Array.from(drawer()!.querySelectorAll('a'));
+    }
+
+    async function settle(): Promise<void> {
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    }
+
+    async function openDrawer(): Promise<void> {
+      burger().click();
+      await settle();
+    }
+
+    it('shows a menu button and the name of the current page instead of the groups', () => {
+      expect(buttons()).toEqual([]);
+      expect(burger().getAttribute('aria-label')).toBe('Show all pages');
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+      expect(currentPage()).toBe('Hotspots');
+    });
+
+    it('opens a menu with all pages under the names of their groups', async () => {
+      await openDrawer();
+
+      expect(burger().getAttribute('aria-expanded')).toBe('true');
+      expect(Array.from(drawer()!.querySelectorAll('h3'), text)).toEqual([
+        'Repository',
+        'Code health',
+      ]);
+      expect(drawerLinks().map((link) => [text(link), link.getAttribute('href')])).toEqual([
+        ['Summary', '/analysis/a/summary'],
+        ['File types', '/analysis/a/code-city/file-types'],
+        ['Hotspots', '/analysis/a/code-city/hotspots'],
+      ]);
+      expect(drawerLinks().map((link) => link.getAttribute('aria-current'))).toEqual([
+        null,
+        null,
+        'page',
+      ]);
+    });
+
+    it('goes to a chosen page and closes the menu', async () => {
+      await openDrawer();
+
+      drawerLinks()[0].click();
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/analysis/a/summary');
+      expect(drawer()).toBeNull();
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+      expect(currentPage()).toBe('Summary');
+    });
+
+    it('closes the menu with its close button', async () => {
+      await openDrawer();
+
+      drawer()!.querySelector<HTMLButtonElement>('.navbar-drawer__close')!.click();
+      await settle();
+
+      expect(drawer()).toBeNull();
+    });
+
+    it('closes the menu with Escape', async () => {
+      await openDrawer();
+
+      drawer()!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+      await settle();
+
+      expect(drawer()).toBeNull();
+    });
+
+    it('closes the menu when the page changes by other means', async () => {
+      await openDrawer();
+
+      await TestBed.inject(Router).navigateByUrl('/analysis/a/summary');
+      await settle();
+
+      expect(drawer()).toBeNull();
+    });
   });
 });

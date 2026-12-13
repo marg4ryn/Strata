@@ -444,7 +444,10 @@
       "developerRelationships": "Developer relationships",
       "codeOwners": "Code owners",
       "ownershipRisks": "Ownership risks",
-      "abandonedCode": "Abandoned code"
+      "abandonedCode": "Abandoned code",
+      "openMenu": "Show all pages",
+      "closeMenu": "Close",
+      "menuTitle": "Analysis pages"
     },
 
     "repositoryDetails": {

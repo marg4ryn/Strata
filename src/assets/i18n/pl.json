@@ -443,7 +443,10 @@
       "developerRelationships": "Powiązania deweloperów",
       "codeOwners": "Właściciele kodu",
       "ownershipRisks": "Ryzyka własności",
-      "abandonedCode": "Porzucony kod"
+      "abandonedCode": "Porzucony kod",
+      "openMenu": "Pokaż wszystkie ekrany",
+      "closeMenu": "Zamknij",
+      "menuTitle": "Ekrany analizy"
     },
 
     "repositoryDetails": {

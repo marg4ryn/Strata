@@ -9,6 +9,11 @@
   position: absolute;
   top: 40px;
   right: 1rem;
+
+  // Below the taller bar with the menu button on a narrow screen.
+  @media (max-width: 600px) {
+    top: 52px;
+  }
 }
 
 .content {
