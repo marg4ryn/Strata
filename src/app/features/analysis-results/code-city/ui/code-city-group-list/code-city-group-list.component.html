@@ -1,0 +1,12 @@
+<app-feature-list
+  [titleKey]="titleKey()"
+  [infoKey]="infoKey()"
+  [valueIsPercent]="valueIsPercent()"
+  [items]="listItems()"
+  [data]="data()"
+  [selectedKey]="selectedGroup()"
+  [hoveredKey]="hoveredGroup()"
+  (itemClick)="toggle($event)"
+  (itemEnter)="hoveredGroup.set($event.key)"
+  (itemLeave)="leave($event)"
+/>

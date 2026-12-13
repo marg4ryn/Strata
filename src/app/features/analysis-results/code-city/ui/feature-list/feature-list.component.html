@@ -1,0 +1,56 @@
+<aside class="feature-list">
+  <div class="feature-list__heading">
+    <h3 class="feature-list__heading-label">{{ titleKey() | transloco }}</h3>
+    @if (infoKey(); as key) {
+      <app-info-tooltip
+        class="feature-list__heading-tooltip"
+        [textKey]="key"
+        [iconSize]="20"
+        [position]="'bottom'"
+      />
+    }
+  </div>
+
+  <app-sidebar-resource [data]="data()">
+    <ul class="feature-list__list">
+      @for (item of items(); track item.key) {
+        <li>
+          <button
+            type="button"
+            class="feature-list__item"
+            [class.feature-list__item--active]="
+              selectedKey() === item.key || hoveredKey() === item.key
+            "
+            [attr.data-key]="item.key"
+            [attr.aria-pressed]="selectedKey() === item.key"
+            (click)="itemClick.emit(item.key)"
+            (mouseenter)="itemEnter.emit({ key: item.key, keyboard: false })"
+            (mouseleave)="itemLeave.emit(item.key)"
+            (focus)="itemEnter.emit({ key: item.key, keyboard: true })"
+            (blur)="itemLeave.emit(item.key)"
+          >
+            <span class="feature-list__name">{{
+              item.nameKey ? (item.nameKey | transloco) : item.name
+            }}</span>
+            <span class="feature-list__value">{{
+              item.value * (valueIsPercent() ? 100 : 1)
+                | localizedNumber
+                  : (valueIsPercent() ? '1.0' : '1.0-2')
+                  : (valueIsPercent() ? 'percent' : 'decimal')
+            }}</span>
+            <span
+              class="feature-list__color"
+              [style.--color]="item.color"
+              [style.--intensity]="item.colorIntensity * 2"
+              aria-hidden="true"
+            ></span>
+          </button>
+        </li>
+      } @empty {
+        <li class="feature-list__empty">
+          {{ emptyKey() | transloco }}
+        </li>
+      }
+    </ul>
+  </app-sidebar-resource>
+</aside>
