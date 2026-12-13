@@ -96,6 +96,12 @@ describe('CodeCityListComponent', () => {
     expect(shown()[0].value).toBe('1,234.57');
   });
 
+  it('shows the full name of a file on hover, as a long one is cut', () => {
+    expect(buttons()[0].querySelector('.feature-list__name')!.getAttribute('title')).toBe(
+      'main.ts',
+    );
+  });
+
   it('shows the color each file has in the city', () => {
     const swatch = buttons()[0].querySelector<HTMLElement>('.feature-list__color')!;
 

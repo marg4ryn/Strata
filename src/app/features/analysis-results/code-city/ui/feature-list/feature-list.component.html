@@ -29,9 +29,9 @@
             (focus)="itemEnter.emit({ key: item.key, keyboard: true })"
             (blur)="itemLeave.emit(item.key)"
           >
-            <span class="feature-list__name">{{
-              item.nameKey ? (item.nameKey | transloco) : item.name
-            }}</span>
+            @let name = item.nameKey ? (item.nameKey | transloco) : item.name;
+            <!-- The name may be cut, so it is also shown in full on hover. -->
+            <span class="feature-list__name" [title]="name">{{ name }}</span>
             <span class="feature-list__value">{{
               item.value * (valueIsPercent() ? 100 : 1)
                 | localizedNumber

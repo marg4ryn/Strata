@@ -35,7 +35,9 @@
 
       <app-node-icon class="repo-explorer-panel__icon" [type]="node.type" [size]="20" />
 
-      <h3 #title class="repo-explorer-panel__title" tabindex="-1">{{ node.name }}</h3>
+      <h3 #title class="repo-explorer-panel__title" tabindex="-1" [title]="node.name">
+        {{ node.name }}
+      </h3>
 
       @if (node.type === 'file' && details(); as d) {
         <a
@@ -149,7 +151,9 @@
               >
                 <app-node-icon class="repo-explorer-panel__item-icon" [type]="child.type" />
 
-                <span class="repo-explorer-panel__item-name">{{ child.name }}</span>
+                <span class="repo-explorer-panel__item-name" [title]="child.name">{{
+                  child.name
+                }}</span>
                 @if (child.type === 'dir') {
                   <span class="repo-explorer-panel__item-count">
                     <span class="visually-hidden">

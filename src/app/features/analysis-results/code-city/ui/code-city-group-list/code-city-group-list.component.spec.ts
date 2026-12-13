@@ -84,6 +84,12 @@ describe('CodeCityGroupListComponent', () => {
     ]);
   });
 
+  it('shows the full name of a group on hover, translated when it needs it', () => {
+    expect(
+      buttons().map((button) => button.querySelector('.feature-list__name')!.getAttribute('title')),
+    ).toEqual(['TypeScript', 'Young']);
+  });
+
   it('shows each group in its full color', () => {
     const swatch = buttons()[0].querySelector<HTMLElement>('.feature-list__color')!;
 
