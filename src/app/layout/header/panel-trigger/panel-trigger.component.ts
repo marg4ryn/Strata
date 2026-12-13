@@ -17,12 +17,16 @@ import { filter } from 'rxjs';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay } from '@angular/cdk/overlay';
 import { FocusTrapFactory } from '@angular/cdk/a11y';
+import { BreakpointObserver } from '@angular/cdk/layout';
 
 import { NavLinkDirective } from '@app/shared/ui';
 
 import { PanelOverlayController } from '../panel-overlay/panel-overlay.controller';
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
 import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service';
+
+/** The screens on which a panel slides in from the right edge, as in the panel styles. */
+const NARROW_SCREEN = '(max-width: 600px)';
 
 @Component({
   selector: 'app-panel-trigger',
@@ -44,6 +48,7 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
   private readonly coordinator = inject(PanelCoordinatorService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly breakpointObserver = inject(BreakpointObserver);
   private controller!: PanelOverlayController;
 
   ngAfterViewInit(): void {
@@ -65,6 +70,7 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
       portal: this.portalRef,
       trigger: this.triggerEl,
       facade: this.facade(),
+      narrowScreen: () => this.breakpointObserver.isMatched(NARROW_SCREEN),
     });
 
     effect(

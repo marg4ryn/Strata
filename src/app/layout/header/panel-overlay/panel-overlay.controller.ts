@@ -11,6 +11,8 @@ export interface PanelOverlayConfig {
   portal: CdkPortal;
   trigger: ElementRef<HTMLElement>;
   facade: PanelFacade;
+  /** Whether the panel opens as a side panel over a dimmed page, on a narrow screen. */
+  narrowScreen?: () => boolean;
 }
 
 export class PanelOverlayController {
@@ -22,17 +24,22 @@ export class PanelOverlayController {
     if (this.overlayRef) return;
 
     const { overlay, portal, facade } = this.config;
+    const narrow = this.config.narrowScreen?.() ?? false;
 
     this.overlayRef = overlay.create({
       positionStrategy: overlay.position().global().top('0').right('0'),
-      scrollStrategy: overlay.scrollStrategies.close(),
-      hasBackdrop: false,
+      // On a narrow screen the panel covers the page, so scrolling it by chance must not close it.
+      scrollStrategy: narrow ? overlay.scrollStrategies.block() : overlay.scrollStrategies.close(),
+      hasBackdrop: narrow,
+      backdropClass: 'cdk-overlay-dark-backdrop',
     });
 
     this.overlayRef.attach(portal);
     this.focusInitialElement(this.overlayRef.overlayElement);
 
     this.overlayRef.detachments().subscribe(() => facade.closePanel());
+
+    this.overlayRef.backdropClick().subscribe(() => facade.closePanel());
 
     this.overlayRef.outsidePointerEvents().subscribe((event) => this.handleOutsideClick(event));
 

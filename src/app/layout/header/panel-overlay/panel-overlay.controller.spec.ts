@@ -36,6 +36,7 @@ describe('PanelOverlayController', () => {
   let controller: PanelOverlayController;
   let overlay: HTMLElement;
   let trigger: HTMLButtonElement;
+  let host: HostComponent;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -53,7 +54,7 @@ describe('PanelOverlayController', () => {
 
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
-    const host = fixture.componentInstance;
+    host = fixture.componentInstance;
 
     overlay = TestBed.inject(OverlayContainer).getContainerElement();
     trigger = host.trigger().nativeElement;
@@ -117,5 +118,47 @@ describe('PanelOverlayController', () => {
     controller.detach();
 
     expect(focus).not.toHaveBeenCalled();
+  });
+  describe('on a narrow screen', () => {
+    const closePanel = vi.fn();
+
+    beforeEach(() => {
+      closePanel.mockClear();
+      controller = new PanelOverlayController({
+        overlay: TestBed.inject(Overlay),
+        focusTrapFactory: TestBed.inject(FocusTrapFactory),
+        portal: host.portal(),
+        trigger: host.trigger(),
+        facade: { showPanel: () => true, openPanel: vi.fn(), closePanel },
+        narrowScreen: () => true,
+      });
+    });
+
+    afterEach(() => controller.detach());
+
+    function backdrop(): HTMLElement | null {
+      return overlay.querySelector('.cdk-overlay-backdrop');
+    }
+
+    it('dims the page behind the panel', () => {
+      controller.attach();
+
+      expect(backdrop()!.classList).toContain('cdk-overlay-dark-backdrop');
+    });
+
+    it('closes the panel on a click on the dimmed page', () => {
+      controller.attach();
+
+      backdrop()!.click();
+
+      expect(closePanel).toHaveBeenCalled();
+    });
+  });
+
+  it('does not dim the page on a wide screen', () => {
+    controller.attach();
+
+    expect(overlay.querySelector('.cdk-overlay-backdrop')).toBeNull();
+    controller.detach();
   });
 });
