@@ -21,6 +21,7 @@
             [class.feature-list__item--active]="
               state.selectedNodePath() === item.path || state.hoveredNodePath() === item.path
             "
+            [attr.data-path]="item.path"
             [attr.aria-pressed]="state.selectedNodePath() === item.path"
             (click)="
               state.selectedNodePath.set(item.path); state.keyboardNavigationActive.set(false)

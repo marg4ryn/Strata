@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
 import type { ResourceRef } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -23,6 +30,7 @@ export interface CodeCityListItem {
 })
 export class CodeCityListComponent {
   readonly state = inject(CodeCityStateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   titleKey = input.required<string>();
   infoKey = input<string>();
@@ -30,4 +38,23 @@ export class CodeCityListComponent {
   items = input.required<readonly CodeCityListItem[]>();
   /** The data the items come from, to show while it loads or when it fails. */
   data = input.required<ResourceRef<unknown>>();
+
+  constructor() {
+    afterRenderEffect(() => {
+      const path = this.state.selectedNodePath();
+      this.items();
+      if (path === null) return;
+      this.scrollToItem(path);
+    });
+  }
+
+  private scrollToItem(path: string): void {
+    const button = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>('[data-path]'),
+    ).find((element) => element.dataset['path'] === path);
+    if (!button) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    button.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
 }

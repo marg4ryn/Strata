@@ -147,6 +147,101 @@ describe('CodeCityListComponent', () => {
     expect(state.hoveredNodePath()).toBeNull();
   });
 
+  describe('scrolling to the selected file', () => {
+    let scrolled: HTMLElement[];
+    let options: ScrollIntoViewOptions[];
+
+    beforeEach(() => {
+      scrolled = [];
+      options = [];
+      vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+        this: HTMLElement,
+        option?: boolean | ScrollIntoViewOptions,
+      ) {
+        scrolled.push(this);
+        options.push(option as ScrollIntoViewOptions);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    function prefersReducedMotion(reduce: boolean): void {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => ({
+          matches: reduce && query === '(prefers-reduced-motion: reduce)',
+        })),
+      );
+    }
+
+    function names(): string[] {
+      return scrolled.map((element) => text(element, '.feature-list__name'));
+    }
+
+    it('smoothly brings into view a file selected elsewhere, such as in the city', () => {
+      prefersReducedMotion(false);
+      render();
+
+      state.selectedNodePath.set('src/app.ts');
+      render();
+
+      expect(names()).toEqual(['app.ts']);
+      expect(options).toEqual([{ block: 'nearest', behavior: 'smooth' }]);
+    });
+
+    it('jumps without animation when the user prefers reduced motion', () => {
+      prefersReducedMotion(true);
+      render();
+
+      state.selectedNodePath.set('src/app.ts');
+      render();
+
+      expect(options).toEqual([{ block: 'nearest', behavior: 'auto' }]);
+    });
+
+    it('brings a file clicked in the list into view without moving the focus', () => {
+      buttons()[1].click();
+      render();
+
+      expect(names()).toEqual(['app.ts']);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('brings into view a file selected before the items arrive', () => {
+      fixture.componentInstance.items.set([]);
+      state.selectedNodePath.set('src/app.ts');
+      render();
+
+      expect(scrolled).toEqual([]);
+
+      fixture.componentInstance.items.set(ITEMS);
+      render();
+
+      expect(names()).toEqual(['app.ts']);
+    });
+
+    it('does not scroll for a file that is not in the list, or for no selection', () => {
+      state.selectedNodePath.set('src/other.ts');
+      render();
+      state.selectedNodePath.set(null);
+      render();
+
+      expect(scrolled).toEqual([]);
+    });
+
+    it('does not scroll for a hovered file', () => {
+      render();
+
+      state.hoveredNodePath.set('src/app.ts');
+      render();
+
+      expect(scrolled).toEqual([]);
+    });
+  });
+
   it('marks the files selected or hovered elsewhere, such as in the city', () => {
     state.selectedNodePath.set('src/main.ts');
     state.hoveredNodePath.set('src/app.ts');
