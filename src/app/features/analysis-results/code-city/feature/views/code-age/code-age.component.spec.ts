@@ -99,7 +99,7 @@ describe('CodeAgeComponent', () => {
     expect(sidebar().querySelector('app-info-tooltip')).not.toBeNull();
   });
 
-  it('lists every file with the days since its last change, the most recently changed first', async () => {
+  it('lists the files with the days since their last change, the most recently changed first', async () => {
     await open();
 
     expect(listed().map(({ name, value }) => [name, value])).toEqual([
@@ -107,6 +107,20 @@ describe('CodeAgeComponent', () => {
       ['README.md', '110'],
       ['old.ts', '210'],
     ]);
+  });
+
+  it('lists the 50 most recently changed files, but colors every file in the city', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      path: `f${String(i).padStart(2, '0')}.ts`,
+      codeAgeDays: i,
+      normalizedValue: 0,
+    }));
+    getCodeAgeDetails.mockResolvedValue(many);
+    await open();
+
+    expect(listed()).toHaveLength(50);
+    expect(listed().at(-1)!.name).toBe('f49.ts');
+    expect(state.colorData()).toHaveLength(60);
   });
 
   it('colors every file in the city blue, the more recently changed the stronger', async () => {

@@ -23,6 +23,9 @@ export const CODE_AGE_COLOR = 0x1e90ff;
 const MIN_INTENSITY = 0.05;
 const MAX_INTENSITY = 0.5;
 
+/** The most recently changed files listed; the city colors every file. */
+const MAX_ITEMS = 50;
+
 @Component({
   selector: 'app-code-age',
   imports: [CodeCityTemplateDirective, CodeCityListComponent],
@@ -67,13 +70,15 @@ export class CodeAgeComponent {
   });
 
   codeAgeItems = computed<CodeCityListItem[]>(() =>
-    this.files().map((item) => ({
-      path: item.path,
-      name: item.path.replace(/^.*[\\/]/, ''),
-      value: item.codeAgeDays,
-      color: toHex(CODE_AGE_COLOR),
-      colorIntensity: item.intensity,
-    })),
+    this.files()
+      .slice(0, MAX_ITEMS)
+      .map((item) => ({
+        path: item.path,
+        name: item.path.replace(/^.*[\\/]/, ''),
+        value: item.codeAgeDays,
+        color: toHex(CODE_AGE_COLOR),
+        colorIntensity: item.intensity,
+      })),
   );
 
   colorData = computed<PathColorData[]>(() =>

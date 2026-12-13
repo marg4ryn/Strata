@@ -203,7 +203,7 @@
 
     "codeAge": {
       "title": "Code age (days)",
-      "info": "The list shows each file with the number of days since it was last changed, up to the end of the analysis. The files changed most recently are at the top. In the code city, the more recently a file was changed, the stronger its blue."
+      "info": "The list shows the 50 files changed most recently, each with the number of days since it was last changed, up to the end of the analysis. In the code city, every file has a color: the more recently a file was changed, the stronger its blue."
     },
 
     "knowledgeRisks": {

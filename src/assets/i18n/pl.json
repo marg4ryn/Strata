@@ -202,7 +202,7 @@
 
     "codeAge": {
       "title": "Wiek kodu (dni)",
-      "info": "Lista pokazuje każdy plik z liczbą dni od jego ostatniej zmiany do końca analizy. Na górze są pliki zmienione najpóźniej. W mieście kodu im świeższa ostatnia zmiana pliku, tym mocniejszy jest jego niebieski kolor."
+      "info": "Lista pokazuje 50 plików zmienionych najpóźniej, każdy z liczbą dni od jego ostatniej zmiany do końca analizy. W mieście kodu kolor mają wszystkie pliki: im świeższa ostatnia zmiana pliku, tym mocniejszy jest jego niebieski kolor."
     },
 
     "knowledgeRisks": {
