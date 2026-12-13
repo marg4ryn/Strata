@@ -257,6 +257,7 @@
       "search": {
         "resultCount": "Wyniki: {{count}}",
         "placeholder": "Szukaj w repozytorium",
+        "hint": "Wpisz nazwę pliku lub folderu, aby znaleźć go w mieście",
         "clear": "Wyczyść wyszukiwanie",
         "more": "więcej",
         "noResults": "Brak wyników"

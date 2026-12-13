@@ -258,6 +258,7 @@
       "search": {
         "resultCount": "Results: {{count}}",
         "placeholder": "Search in the repository",
+        "hint": "Type the name of a file or folder to find it in the city",
         "clear": "Clear search",
         "more": "more",
         "noResults": "No results"

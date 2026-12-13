@@ -99,6 +99,12 @@ describe('SearchBarComponent', () => {
       expect(query('.search-bar__dropdown')).toBeNull();
     });
 
+    it('says what it is for when the pointer is over it', () => {
+      expect(query('.search-bar__field')!.getAttribute('title')).toBe(
+        'Type the name of a file or folder to find it in the city',
+      );
+    });
+
     it('opens when its field is clicked', () => {
       query<HTMLElement>('.search-bar__field')!.click();
 
