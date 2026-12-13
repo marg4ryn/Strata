@@ -136,4 +136,38 @@ describe('ChangeCouplingComponent', () => {
     expect(state.colorData().map(({ path }) => path)).toEqual(['src/b.ts', 'lib/c.ts']);
   });
 
+  it('colors the files coupled with a hovered file until the pointer leaves it', async () => {
+    state.hoveredNodePath.set('src/b.ts');
+    await settle();
+
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/a.ts']);
+    expect(listed(lists()[1])).toEqual([]);
+
+    state.hoveredNodePath.set(null);
+    await settle();
+
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/b.ts', 'src/a.ts']);
+  });
+
+  it('goes back to the coupled files of the selected file when the pointer leaves', async () => {
+    state.selectedNodePath.set('src/a.ts');
+    state.hoveredNodePath.set('src/b.ts');
+    await settle();
+
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/a.ts']);
+    expect(listed(lists()[1]).map(([name]) => name)).toEqual(['b.ts', 'c.ts']);
+
+    state.hoveredNodePath.set(null);
+    await settle();
+
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/b.ts', 'lib/c.ts']);
+  });
+
+  it('keeps the colors when hovering something without coupled files, such as a folder', async () => {
+    state.selectedNodePath.set('src/a.ts');
+    state.hoveredNodePath.set('src');
+    await settle();
+
+    expect(state.colorData().map(({ path }) => path)).toEqual(['src/b.ts', 'lib/c.ts']);
+  });
 });

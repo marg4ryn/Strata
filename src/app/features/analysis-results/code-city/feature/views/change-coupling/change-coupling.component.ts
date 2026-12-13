@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
+import type { ChangeCoupling } from '../../../../models/change-coupling.model';
 import { pageResource } from '../../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
 import { CodeCityListComponent } from '../../../ui/code-city-list/code-city-list.component';
@@ -88,12 +89,24 @@ export class ChangeCouplingComponent {
       .sort((a, b) => b.value - a.value || a.path.localeCompare(b.path, this.activeLang()));
   });
 
-  selectedFile = computed(() => {
-    const selectedPath = this.state.selectedNodePath();
-    if (selectedPath === null || !this.resource.hasValue()) return null;
+  /** The files with coupled files by path, looked up on every hover. */
+  private readonly filesByPath = computed(
+    () => new Map((this.resource.hasValue() ? this.resource.value() : []).map((i) => [i.path, i])),
+  );
 
-    return this.resource.value().find((item) => item.path === selectedPath) ?? null;
-  });
+  selectedFile = computed(() => this.fileAt(this.state.selectedNodePath()));
+
+  /**
+   * The file whose coupled files the city shows: the hovered one, while the pointer is over a file
+   * with coupled files, so they can be seen without clicking; otherwise the selected one.
+   */
+  private readonly shownFile = computed(
+    () => this.fileAt(this.state.hoveredNodePath()) ?? this.selectedFile(),
+  );
+
+  private fileAt(path: string | null): ChangeCoupling | null {
+    return path === null ? null : (this.filesByPath().get(path) ?? null);
+  }
 
   /** The files coupled with the selected one, with the share of its commits they were in. */
   coupledFileItems = computed<CodeCityListItem[]>(() =>
@@ -119,8 +132,8 @@ export class ChangeCouplingComponent {
   colorData = computed<PathColorData[]>(() => {
     if (!this.resource.hasValue()) return [];
 
-    const selectedFile = this.selectedFile();
-    if (!selectedFile) {
+    const shownFile = this.shownFile();
+    if (!shownFile) {
       return this.resource.value().map((item) => ({
         path: item.path,
         color: getIntensityColorForFiles(item.coupledFiles.length),
@@ -128,8 +141,8 @@ export class ChangeCouplingComponent {
       }));
     }
 
-    return selectedFile.coupledFiles
-      .filter((item) => item.path !== selectedFile.path)
+    return shownFile.coupledFiles
+      .filter((item) => item.path !== shownFile.path)
       .map((item) => ({
         path: item.path,
         color: getIntensityColorForCommits(item.percentage),
