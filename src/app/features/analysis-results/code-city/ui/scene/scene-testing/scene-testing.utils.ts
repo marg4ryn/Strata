@@ -55,3 +55,30 @@ export function setSize(element: HTMLElement, width: number, height: number): vo
     clientHeight: { configurable: true, value: height },
   });
 }
+
+/** Lets a test resize the observed elements. */
+export class FakeResizeObserver {
+  static latest: FakeResizeObserver | null = null;
+
+  readonly observed = new Set<Element>();
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    FakeResizeObserver.latest = this;
+  }
+
+  observe(element: Element): void {
+    this.observed.add(element);
+  }
+
+  unobserve(element: Element): void {
+    this.observed.delete(element);
+  }
+
+  disconnect(): void {
+    this.observed.clear();
+  }
+
+  resize(): void {
+    if (this.observed.size > 0) this.callback([], this as unknown as ResizeObserver);
+  }
+}

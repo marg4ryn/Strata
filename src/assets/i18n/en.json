@@ -223,6 +223,11 @@
       "pause": "Pause",
       "play": "Play",
 
+      "layout": {
+        "resizeSidebar": "Resize the column of panels",
+        "resizePanels": "Resize the panels against each other"
+      },
+
       "search": {
         "resultCount": "Results: {{count}}",
         "placeholder": "Search in the repository",

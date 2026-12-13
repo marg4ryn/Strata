@@ -110,6 +110,7 @@ describe('CodeCityShellComponent', () => {
 
   afterEach(() => {
     harness?.fixture.destroy();
+    localStorage.clear();
   });
 
   /** Opens a page and waits until the city data is shown. */
@@ -250,6 +251,72 @@ describe('CodeCityShellComponent', () => {
 
       expect(text('.repo-explorer-panel__title')).toBe('/');
       expect(explorerItems()).toEqual(['src', 'README.md']);
+    });
+  });
+
+  describe('sizing the column of panels', () => {
+    function shell(): HTMLElement {
+      return element().querySelector('.code-city-shell')!;
+    }
+
+    function handle(kind: 'sidebar' | 'panels'): HTMLElement {
+      return element().querySelector(`.code-city-shell__resize-handle--${kind}`)!;
+    }
+
+    function press(kind: 'sidebar' | 'panels', key: string): void {
+      handle(kind).dispatchEvent(new KeyboardEvent('keydown', { key }));
+      harness.detectChanges();
+    }
+
+    function layout(): { width: string; upper: string; lower: string } {
+      const style = shell().style;
+      return {
+        width: style.getPropertyValue('--sidebar-width'),
+        upper: style.getPropertyValue('--upper-panel-rows'),
+        lower: style.getPropertyValue('--lower-panel-rows'),
+      };
+    }
+
+    it('starts with the default width and halves the height between the panels', async () => {
+      await open();
+
+      expect(layout()).toEqual({ width: '300px', upper: '50fr', lower: '50fr' });
+      expect(handle('sidebar').getAttribute('aria-label')).toBe('Resize the column of panels');
+      expect(handle('panels').getAttribute('aria-label')).toBe(
+        'Resize the panels against each other',
+      );
+    });
+
+    it('sets the width and the share of the panels with the handles, and remembers them', async () => {
+      await open();
+
+      press('sidebar', 'ArrowRight');
+      press('panels', 'ArrowUp');
+
+      expect(layout()).toEqual({ width: '320px', upper: '45fr', lower: '55fr' });
+      expect(JSON.parse(localStorage.getItem('codeCityLayout')!)).toEqual({
+        sidebarWidth: 320,
+        upperPanelShare: 45,
+      });
+    });
+
+    it('starts with the remembered layout, kept within the limits', async () => {
+      localStorage.setItem(
+        'codeCityLayout',
+        JSON.stringify({ sidebarWidth: 9999, upperPanelShare: 30 }),
+      );
+
+      await open();
+
+      expect(layout()).toEqual({ width: '560px', upper: '30fr', lower: '70fr' });
+    });
+
+    it('ignores a remembered layout it cannot read', async () => {
+      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 'wide' }));
+
+      await open();
+
+      expect(layout()).toEqual({ width: '300px', upper: '50fr', lower: '50fr' });
     });
   });
 

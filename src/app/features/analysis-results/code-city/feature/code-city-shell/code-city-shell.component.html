@@ -1,14 +1,33 @@
 <app-resource-page [data]="resource">
   <ng-template #content let-data>
-    <div class="code-city-shell">
+    <div
+      class="code-city-shell"
+      [style.--sidebar-width]="sidebarWidth() + 'px'"
+      [style.--upper-panel-rows]="upperPanelShare() + 'fr'"
+      [style.--lower-panel-rows]="100 - upperPanelShare() + 'fr'"
+    >
       <p class="code-city-shell__mobile-notice">
         {{ 'analysisResults.codeCity.mobileUnavailable' | transloco }}
       </p>
 
-      <div class="code-city-shell__sidebar">
+      <div #sidebar class="code-city-shell__sidebar">
         <div class="code-city-shell__panel">
           <ng-container [ngTemplateOutlet]="state.template()" />
         </div>
+
+        <!-- The handles show only when the panels stand in a column beside the city. -->
+        <div
+          class="code-city-shell__resize-handle code-city-shell__resize-handle--panels"
+          appResizeHandle
+          orientation="horizontal"
+          [(value)]="upperPanelShare"
+          [min]="UPPER_PANEL_SHARE.min"
+          [max]="UPPER_PANEL_SHARE.max"
+          [defaultValue]="UPPER_PANEL_SHARE.default"
+          [step]="5"
+          [pixelsPerUnit]="sidebarHeight() / 100 || 1"
+          [attr.aria-label]="'analysisResults.codeCity.layout.resizePanels' | transloco"
+        ></div>
 
         <div class="code-city-shell__panel">
           <app-repo-explorer-panel
@@ -19,6 +38,18 @@
             [(keyboardNavigationActive)]="state.keyboardNavigationActive"
           />
         </div>
+
+        <div
+          class="code-city-shell__resize-handle code-city-shell__resize-handle--sidebar"
+          appResizeHandle
+          orientation="vertical"
+          [(value)]="sidebarWidth"
+          [min]="SIDEBAR_WIDTH.min"
+          [max]="SIDEBAR_WIDTH.max"
+          [defaultValue]="SIDEBAR_WIDTH.default"
+          [step]="20"
+          [attr.aria-label]="'analysisResults.codeCity.layout.resizeSidebar' | transloco"
+        ></div>
       </div>
 
       <!-- On narrow screens the city is hidden, so it is not even loaded there. -->

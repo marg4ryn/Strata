@@ -4,6 +4,7 @@ import { processNode } from '../layout/layout.utils';
 import {
   createFakeRenderer,
   fake,
+  FakeResizeObserver,
   file,
   folder,
   setSize,
@@ -23,6 +24,8 @@ describe('CityRenderer', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    FakeResizeObserver.latest = null;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     cityRenderer = new CityRenderer(createFakeRenderer);
     host = document.createElement('div');
     container = createContainer();
@@ -36,6 +39,7 @@ describe('CityRenderer', () => {
     cityRenderer.destroy();
     host.remove();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   function createContainer(width = 800, height = 400): HTMLDivElement {
@@ -128,13 +132,14 @@ describe('CityRenderer', () => {
       expect(onFrame).not.toHaveBeenCalled();
     });
 
-    it('fits the canvas to the container when the window is resized', () => {
+    it('fits the canvas to the container when the container is resized', () => {
       initialize();
       start();
       setSize(container, 600, 300);
 
-      window.dispatchEvent(new Event('resize'));
+      FakeResizeObserver.latest!.resize();
 
+      expect(FakeResizeObserver.latest!.observed).toEqual(new Set([container]));
       expect(renderer().size).toEqual({ width: 600, height: 300 });
     });
   });
@@ -148,7 +153,7 @@ describe('CityRenderer', () => {
       cityRenderer.destroy();
       vi.advanceTimersToNextFrame();
       setSize(container, 600, 300);
-      window.dispatchEvent(new Event('resize'));
+      FakeResizeObserver.latest!.resize();
 
       expect(fake.renderCount).toBe(1);
       expect(fake.size).toEqual({ width: 800, height: 400 });
@@ -176,6 +181,19 @@ describe('CityRenderer', () => {
       await vi.waitFor(() => expect(onCanvasRestored).toHaveBeenCalledOnce());
       expect(replacement.contains(canvas())).toBe(true);
       expect(renderer().size).toEqual({ width: 500, height: 500 });
+    });
+
+    it('follows the size of the new container', async () => {
+      start();
+      const replacement = createContainer(500, 500);
+
+      container.replaceWith(replacement);
+      await vi.waitFor(() => expect(onCanvasRestored).toHaveBeenCalledOnce());
+      setSize(replacement, 300, 200);
+      FakeResizeObserver.latest!.resize();
+
+      expect(FakeResizeObserver.latest!.observed).toEqual(new Set([replacement]));
+      expect(renderer().size).toEqual({ width: 300, height: 200 });
     });
 
     it('puts the canvas back when it was removed from the container', async () => {

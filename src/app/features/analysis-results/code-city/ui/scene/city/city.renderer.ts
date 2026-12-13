@@ -18,7 +18,8 @@ export class CityRenderer {
   private animationId: number | null = null;
   private canvasObserver: MutationObserver | null = null;
   private instancedMeshes: THREE.InstancedMesh[] = [];
-  private resizeHandler: (() => void) | null = null;
+  /** Fits the canvas to its container, which resizes with the window and the panels beside it. */
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor(private readonly createRenderer?: RendererFactory) {}
 
@@ -73,20 +74,19 @@ export class CityRenderer {
     };
     animate();
 
-    this.resizeHandler = () => {
-      resizeScene(container, resources.camera, resources.renderer);
-    };
-    window.addEventListener('resize', this.resizeHandler);
+    this.resizeObserver = new ResizeObserver(() => {
+      const current = this.container;
+      if (current) resizeScene(current, resources.camera, resources.renderer);
+    });
+    this.resizeObserver.observe(container);
   }
 
   destroy(): void {
     this.canvasObserver?.disconnect();
     this.canvasObserver = null;
 
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-      this.resizeHandler = null;
-    }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;
@@ -113,6 +113,10 @@ export class CityRenderer {
       const containerChanged = this.container !== container;
       const canvasWasDetached = !container.contains(canvas);
       if (canvasWasDetached) container.appendChild(canvas);
+      if (containerChanged && this.resizeObserver) {
+        if (this.container) this.resizeObserver.unobserve(this.container);
+        this.resizeObserver.observe(container);
+      }
       this.container = container;
       if (containerChanged || canvasWasDetached) {
         resizeScene(container, resources.camera, resources.renderer);

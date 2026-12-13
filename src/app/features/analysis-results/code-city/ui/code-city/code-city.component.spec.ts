@@ -13,6 +13,7 @@ import {
   file,
   folder,
   setSize,
+  FakeResizeObserver,
 } from '../scene/scene-testing/scene-testing.utils';
 import { CITY_RENDERER_FACTORY, CodeCityComponent } from './code-city.component';
 
@@ -60,6 +61,8 @@ describe('CodeCityComponent', () => {
     });
     renderers = [];
     logger = MockService(ContextLogger);
+    FakeResizeObserver.latest = null;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 
     TestBed.configureTestingModule({
       imports: [CodeCityComponent, getTranslocoModule()],
@@ -85,6 +88,7 @@ describe('CodeCityComponent', () => {
   afterEach(() => {
     fixture.destroy();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   function element(): HTMLElement {
@@ -107,7 +111,7 @@ describe('CodeCityComponent', () => {
           width: WIDTH,
           height: HEIGHT,
         }) as DOMRect;
-      window.dispatchEvent(new Event('resize'));
+      FakeResizeObserver.latest?.resize();
     }
     frame();
   }

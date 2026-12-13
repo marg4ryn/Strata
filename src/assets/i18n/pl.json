@@ -222,6 +222,11 @@
       "pause": "Pauza",
       "play": "Odtwórz",
 
+      "layout": {
+        "resizeSidebar": "Zmień szerokość kolumny paneli",
+        "resizePanels": "Zmień podział wysokości między panelami"
+      },
+
       "search": {
         "resultCount": "Wyniki: {{count}}",
         "placeholder": "Szukaj w repozytorium",
