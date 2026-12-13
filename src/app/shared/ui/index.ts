@@ -14,3 +14,5 @@ export { LocalizedDurationPipe } from './localized-duration/localized-duration.p
 export { LocalizedNumberPipe } from './localized-number/localized-number.pipe';
 export { TableComponent } from './table/table.component';
 export type { TableColumn, TableRow, TableRows, TableRowKey } from './table/table.component';
+export { TourService } from './tour/tour.service';
+export type { TourPlacement, TourResult, TourStep } from './tour/tour.service';

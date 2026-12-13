@@ -1,0 +1,30 @@
+<div
+  class="tour-step"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="textId"
+  cdkTrapFocus
+>
+  <p class="tour-step__counter">
+    {{ 'tour.counter' | transloco: { current: index() + 1, count: count() } }}
+  </p>
+  <h2 class="tour-step__title" [id]="titleId">{{ titleKey() | transloco }}</h2>
+  <p class="tour-step__text" [id]="textId">{{ textKey() | transloco }}</p>
+
+  <footer class="tour-step__footer">
+    @if (!isLast()) {
+      <button class="tour-step__skip" btn="secondary" (click)="skipTour.emit()">
+        {{ 'tour.skip' | transloco }}
+      </button>
+    }
+    @if (!isFirst()) {
+      <button btn="secondary" (click)="previousStep.emit()">
+        {{ 'tour.back' | transloco }}
+      </button>
+    }
+    <button #mainButton btn="primary" (click)="nextStep.emit()">
+      {{ (isLast() ? 'tour.done' : 'tour.next') | transloco }}
+    </button>
+  </footer>
+</div>

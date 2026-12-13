@@ -11,7 +11,7 @@
       </p>
 
       <div #sidebar class="code-city-shell__sidebar">
-        <div class="code-city-shell__panel">
+        <div #listPanel class="code-city-shell__panel">
           <ng-container [ngTemplateOutlet]="state.template()" />
         </div>
 
@@ -29,7 +29,7 @@
           [attr.aria-label]="'analysisResults.codeCity.layout.resizePanels' | transloco"
         ></div>
 
-        <div class="code-city-shell__panel">
+        <div #explorerPanel class="code-city-shell__panel">
           <app-repo-explorer-panel
             [id]="id()"
             [cityNode]="data.cityNode"
@@ -53,7 +53,7 @@
       </div>
 
       <!-- On narrow screens the city is hidden, so it is not even loaded there. -->
-      <div class="code-city-shell__code-city">
+      <div #codeCity class="code-city-shell__code-city">
         @defer (when !isNarrowScreen()) {
           <app-code-city
             [cityNode]="data.cityNode"
@@ -66,7 +66,7 @@
         }
       </div>
 
-      <div class="code-city-shell__searchbar">
+      <div #searchBar class="code-city-shell__searchbar">
         <app-search-bar
           [items]="data.cityItems"
           [(selectedNodePath)]="state.selectedNodePath"

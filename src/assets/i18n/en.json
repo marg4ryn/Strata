@@ -37,6 +37,14 @@
     "deleteAnalysis": "Are you sure you want to delete the {{ repoName }} analysis? This operation cannot be undone."
   },
 
+  "tour": {
+    "counter": "Step {{ current }} of {{ count }}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done"
+  },
+
   "duration": {
     "hoursMinutes": "{{ hours }}h {{ minutes }}m",
     "hoursOnly": "{{ hours }}h",
@@ -226,6 +234,25 @@
       "layout": {
         "resizeSidebar": "Resize the column of panels",
         "resizePanels": "Resize the panels against each other"
+      },
+
+      "tour": {
+        "list": {
+          "title": "Analysis perspective",
+          "text": "Each page shows the project in a different context and colors the city in its own way. This list holds what matters on the open page. Click an item to mark it in the city."
+        },
+        "city": {
+          "title": "The code city",
+          "text": "Each building stands for a file. Its height shows the number of changes, and its width the number of lines of code. The buildings stand on platforms that stand for the folders of the project. Drag with the mouse to turn the city. Use the mouse wheel to move closer or further away. Click a building or a platform to see its details."
+        },
+        "search": {
+          "title": "Search",
+          "text": "Type the name of a file or folder to find it in the city."
+        },
+        "explorer": {
+          "title": "The repository explorer",
+          "text": "Here you can browse the folders and files of the repository. When you pick a folder, this panel shows what it holds, and when you pick a file, it shows its details."
+        }
       },
 
       "search": {

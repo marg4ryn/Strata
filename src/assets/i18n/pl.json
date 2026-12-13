@@ -37,6 +37,14 @@
     "deleteAnalysis": "Czy jesteś pewny, że chcesz usunąć analizę {{ repoName }}? Tej operacji nie można cofnąć."
   },
 
+  "tour": {
+    "counter": "Krok {{ current }} z {{ count }}",
+    "skip": "Pomiń",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "done": "Gotowe"
+  },
+
   "duration": {
     "hoursMinutes": "{{ hours }} godz. {{ minutes }} min",
     "hoursOnly": "{{ hours }} godz.",
@@ -225,6 +233,25 @@
       "layout": {
         "resizeSidebar": "Zmień szerokość kolumny paneli",
         "resizePanels": "Zmień podział wysokości między panelami"
+      },
+
+      "tour": {
+        "list": {
+          "title": "Perspektywa analizy",
+          "text": "Każda strona pokazuje projekt w innym kontekście i na swój sposób koloruje miasto. Ta lista zawiera to, co jest ważne na otwartej stronie. Kliknij pozycję, aby zaznaczyć ją w mieście."
+        },
+        "city": {
+          "title": "Miasto kodu",
+          "text": "Każdy budynek reprezentuje plik. Jego wysokość odpowiada liczbie zmian, a szerokość liczbie linii kodu. Budynki są rozmieszczone na platformach reprezentujących poszczególne foldery projektu. Przeciągnij myszą, aby obrócić widok miasta. Użyj kółka myszy, aby przybliżyć lub oddalić widok. Kliknij budynek lub platformę, aby wyświetlić szczegóły."
+        },
+        "search": {
+          "title": "Wyszukiwarka",
+          "text": "Wpisz nazwę pliku lub folderu, aby znaleźć go w mieście."
+        },
+        "explorer": {
+          "title": "Przeglądarka repozytorium",
+          "text": "Tutaj możesz przeglądać foldery i pliki repozytorium. Po wybraniu folderu w tym panelu wyświetli się jego zawartość, a po wybraniu pliku pojawią się jego szczegóły."
+        }
       },
 
       "search": {

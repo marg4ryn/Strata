@@ -30,6 +30,9 @@ const CITY: CodeCityData = {
   ],
 };
 
+/** Where the shell keeps that the user has been through its tour. */
+const TOUR_SEEN_KEY = 'codeCityTourSeen';
+
 const HOTSPOTS: PathColorData[] = [{ path: 'src/main.ts', color: 0xff0000, intensity: 1 }];
 const CODE_STABILITY: PathColorData[] = [{ path: 'src/app.ts', color: 0x00ff00, intensity: 1 }];
 
@@ -106,6 +109,9 @@ describe('CodeCityShellComponent', () => {
         },
       ],
     });
+
+    // The tour of the first visit has its own tests; elsewhere it would stand in the way.
+    localStorage.setItem(TOUR_SEEN_KEY, 'true');
   });
 
   afterEach(() => {
@@ -420,6 +426,89 @@ describe('CodeCityShellComponent', () => {
       await open();
 
       expect(text('.code-city-shell__sidebar .page-list')).toBe('Hotspots');
+    });
+  });
+
+  describe('the tour of the first visit', () => {
+    beforeEach(() => {
+      localStorage.removeItem(TOUR_SEEN_KEY);
+    });
+
+    function tourStep(): HTMLElement | null {
+      return document.querySelector('app-tour-step [role="dialog"]');
+    }
+
+    function tourTitle(): string | undefined {
+      return tourStep()?.querySelector('h2')?.textContent?.trim();
+    }
+
+    function tourButton(label: string): HTMLButtonElement {
+      return Array.from(tourStep()!.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label,
+      )!;
+    }
+
+    it('presents the list, the city, the search bar and the explorer, one after another', async () => {
+      await open();
+
+      const titles = [tourTitle()];
+      for (let step = 1; step < 4; step++) {
+        tourButton('Next').click();
+        titles.push(tourTitle());
+      }
+
+      expect(titles).toEqual([
+        'Analysis perspective',
+        'The code city',
+        'Search',
+        'The repository explorer',
+      ]);
+    });
+
+    it('is not shown again once it is done', async () => {
+      await open();
+      for (let step = 1; step < 4; step++) tourButton('Next').click();
+
+      tourButton('Done').click();
+      await settle();
+
+      expect(tourStep()).toBeNull();
+      expect(localStorage.getItem(TOUR_SEEN_KEY)).toBe('true');
+    });
+
+    it('is not shown again once it is skipped', async () => {
+      await open();
+
+      tourButton('Skip').click();
+      await settle();
+
+      expect(tourStep()).toBeNull();
+      expect(localStorage.getItem(TOUR_SEEN_KEY)).toBe('true');
+    });
+
+    it('is not shown when the user has already been through it', async () => {
+      localStorage.setItem(TOUR_SEEN_KEY, 'true');
+
+      await open();
+
+      expect(tourStep()).toBeNull();
+    });
+
+    it('is not shown on narrow screens, which have no city', async () => {
+      narrowScreen.next(true);
+
+      await open();
+
+      expect(tourStep()).toBeNull();
+    });
+
+    it('closes with its page and is shown again on the next visit', async () => {
+      await open();
+
+      harness.fixture.destroy();
+
+      expect(tourStep()).toBeNull();
+      expect(localStorage.getItem(TOUR_SEEN_KEY)).toBeNull();
     });
   });
 

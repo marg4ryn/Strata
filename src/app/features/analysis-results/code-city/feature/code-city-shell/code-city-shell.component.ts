@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
   effect,
   inject,
   input,
@@ -14,13 +17,17 @@ import { RouterOutlet } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { map } from 'rxjs';
 
+import { TourService } from '@app/shared/ui';
+import type { TourStep } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
 import { pageResource } from '../../../utils/page-resource/page-resource.utils';
 import { CodeCityStateService } from '../../data-access/code-city-state/code-city-state.service';
 import { CodeCityLayoutStorageService } from '../../data-access/code-city-layout-storage/code-city-layout-storage.service';
+import { CodeCityTourStorageService } from '../../data-access/code-city-tour-storage/code-city-tour-storage.service';
 import { ResizeHandleDirective } from '../../ui/resize-handle/resize-handle.directive';
 import { CodeCityComponent } from '../../ui/code-city/code-city.component';
 import { PausePlayButtonComponent } from '../../ui/pause-play-button/pause-play-button.component';
@@ -67,6 +74,10 @@ export class CodeCityShellComponent {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly facade = inject(AnalysisResultsFacade);
   private readonly layoutStorage = inject(CodeCityLayoutStorageService);
+  private readonly tourStorage = inject(CodeCityTourStorageService);
+  private readonly tour = inject(TourService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   protected readonly state = inject(CodeCityStateService);
 
   protected readonly SIDEBAR_WIDTH = SIDEBAR_WIDTH;
@@ -81,6 +92,12 @@ export class CodeCityShellComponent {
   );
 
   private readonly sidebar = viewChild<ElementRef<HTMLElement>>('sidebar');
+  private readonly listPanel = viewChild<ElementRef<HTMLElement>>('listPanel');
+  private readonly codeCity = viewChild<ElementRef<HTMLElement>>('codeCity');
+  private readonly searchBar = viewChild<ElementRef<HTMLElement>>('searchBar');
+  private readonly explorerPanel = viewChild<ElementRef<HTMLElement>>('explorerPanel');
+  /** Set once the tour has been offered on this visit. */
+  private tourOffered = false;
   /** Turns the pointer's moves into the share of the panels. */
   protected readonly sidebarHeight = signal(0);
 
@@ -121,5 +138,57 @@ export class CodeCityShellComponent {
         untracked(() => this.state.selectedNodePath.set('/'));
       }
     });
+
+    // The first time the city is shown, a short tour presents its parts. Narrow screens have no
+    // city, so they get no tour. It starts after the next render, once the layout is in place.
+    effect(() => {
+      if (!this.sidebar() || this.isNarrowScreen() || this.tourOffered) return;
+      this.tourOffered = true;
+      if (this.tourStorage.wasSeen()) return;
+      afterNextRender(() => void this.startTour(), { injector: this.injector });
+    });
+  }
+
+  private async startTour(): Promise<void> {
+    const steps = this.tourSteps();
+    if (!steps) return;
+    const result = await this.tour.start(steps, this.destroyRef);
+    // Leaving the page in the middle of the tour shows it again next time.
+    if (result !== 'closed') this.tourStorage.markSeen();
+  }
+
+  private tourSteps(): TourStep[] | null {
+    const listPanel = this.listPanel()?.nativeElement;
+    const codeCity = this.codeCity()?.nativeElement;
+    const searchBar = this.searchBar()?.nativeElement;
+    const explorerPanel = this.explorerPanel()?.nativeElement;
+    if (!listPanel || !codeCity || !searchBar || !explorerPanel) return null;
+
+    return [
+      {
+        target: listPanel,
+        titleKey: marker('analysisResults.codeCity.tour.list.title'),
+        textKey: marker('analysisResults.codeCity.tour.list.text'),
+        placement: 'right',
+      },
+      {
+        target: codeCity,
+        titleKey: marker('analysisResults.codeCity.tour.city.title'),
+        textKey: marker('analysisResults.codeCity.tour.city.text'),
+        placement: 'center',
+      },
+      {
+        target: searchBar,
+        titleKey: marker('analysisResults.codeCity.tour.search.title'),
+        textKey: marker('analysisResults.codeCity.tour.search.text'),
+        placement: 'below',
+      },
+      {
+        target: explorerPanel,
+        titleKey: marker('analysisResults.codeCity.tour.explorer.title'),
+        textKey: marker('analysisResults.codeCity.tour.explorer.text'),
+        placement: 'right',
+      },
+    ];
   }
 }
