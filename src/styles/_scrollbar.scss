@@ -1,7 +1,25 @@
-@mixin app-scrollbar($width: 6px) {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+@use 'sass:map';
 
+$scrollbar-width: 8px;
+
+$scrollbar-arrow-points: (
+  up: '3,0 6,4 0,4',
+  down: '0,0 6,0 3,4',
+  left: '0,3 4,0 4,6',
+  right: '0,0 4,3 0,6',
+);
+
+@function scrollbar-arrow($direction, $opacity) {
+  $box: '0 0 4 6';
+  @if $direction == up or $direction == down {
+    $box: '0 0 6 4';
+  }
+
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='#{$box}'%3E%3Cpolygon points='#{map.get($scrollbar-arrow-points, $direction)}' fill='%23ffffff' fill-opacity='#{$opacity}'/%3E%3C/svg%3E");
+}
+
+// The look of a scrollbar. Firefox cannot style its bar, so it gets a thin one.
+@mixin scrollbar-look($width: $scrollbar-width) {
   // Firefox
   @supports not selector(::-webkit-scrollbar) {
     scrollbar-width: thin;
@@ -24,7 +42,95 @@
     border-radius: $width * 0.5;
 
     &:hover {
+      cursor: pointer;
       background: rgba(255, 255, 255, 0.35);
+    }
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@mixin app-scrollbar($width: $scrollbar-width) {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+
+  @include scrollbar-look($width);
+}
+
+// The arrows at both ends of every styled scrollbar. Kept global so the arrow pictures load once;
+// a bar without its own ::-webkit-scrollbar style ignores them.
+@mixin scrollbar-arrows {
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-button:single-button {
+    display: block;
+    background-color: transparent;
+    background-position: center;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar-button:single-button:vertical {
+    width: $scrollbar-width;
+    height: $scrollbar-width * 2;
+    background-size: $scrollbar-width auto;
+  }
+
+  ::-webkit-scrollbar-button:single-button:horizontal {
+    width: $scrollbar-width * 2;
+    height: $scrollbar-width;
+    background-size: auto $scrollbar-width;
+  }
+
+  ::-webkit-scrollbar-button:single-button:vertical:decrement {
+    background-image: scrollbar-arrow(up, 0.45);
+
+    &:hover {
+      background-image: scrollbar-arrow(up, 0.8);
+    }
+
+    &:active {
+      background-image: scrollbar-arrow(up, 1);
+    }
+  }
+
+  ::-webkit-scrollbar-button:single-button:vertical:increment {
+    background-image: scrollbar-arrow(down, 0.45);
+
+    &:hover {
+      background-image: scrollbar-arrow(down, 0.8);
+    }
+
+    &:active {
+      background-image: scrollbar-arrow(down, 1);
+    }
+  }
+
+  ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+    background-image: scrollbar-arrow(left, 0.45);
+
+    &:hover {
+      background-image: scrollbar-arrow(left, 0.8);
+    }
+
+    &:active {
+      background-image: scrollbar-arrow(left, 1);
+    }
+  }
+
+  ::-webkit-scrollbar-button:single-button:horizontal:increment {
+    background-image: scrollbar-arrow(right, 0.45);
+
+    &:hover {
+      background-image: scrollbar-arrow(right, 0.8);
+    }
+
+    &:active {
+      background-image: scrollbar-arrow(right, 1);
     }
   }
 }

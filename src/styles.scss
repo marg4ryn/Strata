@@ -1,3 +1,7 @@
+@use 'scrollbar';
+
+@include scrollbar.scrollbar-arrows;
+
 *,
 *::before,
 *::after {

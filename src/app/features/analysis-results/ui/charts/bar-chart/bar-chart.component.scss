@@ -1,3 +1,5 @@
+@use 'scrollbar' as *;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -21,24 +23,7 @@
     min-width: 0;
     max-width: 100%;
 
-    &::-webkit-scrollbar {
-      height: 6px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 3px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 3px;
-
-      &:hover {
-        cursor: pointer;
-        background: rgba(255, 255, 255, 0.15);
-      }
-    }
+    @include scrollbar-look;
 
     canvas {
       display: block;

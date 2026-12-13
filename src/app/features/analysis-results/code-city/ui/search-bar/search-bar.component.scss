@@ -1,3 +1,5 @@
+@use 'scrollbar' as *;
+
 // Closed, the search is a round button like the pause button next to it: an action whose
 // hover changes the background (ADR 0016). Open, it is a field with its results below.
 .search-bar {
@@ -93,24 +95,7 @@
     background: var(--bg-primary);
     overflow-y: auto;
 
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 3px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 3px;
-
-      &:hover {
-        cursor: pointer;
-        background: rgba(255, 255, 255, 0.15);
-      }
-    }
+    @include scrollbar-look;
   }
 
   &__more,
