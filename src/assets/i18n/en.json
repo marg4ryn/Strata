@@ -246,14 +246,12 @@
         "sections": {
           "size": "Size",
           "activity": "Activity",
-          "ownership": "Who knows this file",
+          "ownership": "Developers",
           "quality": "Code quality"
         },
         "highlights": {
           "label": "File summary",
-          "hotspot": "Hotspot",
-          "codeStability": "Code stability: {{value}}",
-          "ownership": "Ownership: {{value}}"
+          "hotspot": "Hotspot"
         },
         "lines": {
           "code": "Code",
@@ -281,18 +279,14 @@
         },
         "scale": {
           "low": "Low",
-          "high": "High",
-          "repository": "Repository average"
+          "high": "High"
         },
         "ownership": {
           "others": "Others ({{count}})",
-          "commits": "Commits:",
-          "linesAdded": "Lines added:",
           "inactive": "no commits for 6 months",
           "inactiveNote": "Hatched: authors with no commits in the last 6 months of the analysis"
         },
         "quality": {
-          "per100Lines": "{{value}} per 100 lines of code",
           "repository": "Repository average: {{value}}"
         },
         "metrics": {
@@ -333,9 +327,13 @@
             "label": "Complexity",
             "info": "Cyclomatic complexity, measuring the number of independent execution paths in the code. A higher value indicates code that is harder to understand and test."
           },
+          "complexityPer100Lines": {
+            "label": "Complexity per 100 lines",
+            "info": "Cyclomatic complexity is the number of independent execution paths through the program. The higher the result, the harder the code is to understand and test. The value is given per 100 lines of code, which makes it possible to compare files of different lengths. The vertical mark on the scale shows the average complexity of the whole repository."
+          },
           "duplicatedLinesDensity": {
             "label": "Duplicated lines density",
-            "info": "The percentage of duplicated lines in the file. A higher value may indicate code that is more difficult to maintain."
+            "info": "The percentage of duplicated lines in the file. A higher value may indicate code that is more difficult to maintain. The vertical mark on the scale shows the average share of duplicated lines in the whole repository."
           }
         }
       }

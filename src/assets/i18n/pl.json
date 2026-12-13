@@ -245,14 +245,12 @@
         "sections": {
           "size": "Rozmiar",
           "activity": "Aktywność",
-          "ownership": "Kto zna ten plik",
+          "ownership": "Deweloperzy",
           "quality": "Jakość kodu"
         },
         "highlights": {
           "label": "Podsumowanie pliku",
-          "hotspot": "Hotspot",
-          "codeStability": "Stabilność kodu: {{value}}",
-          "ownership": "Własność: {{value}}"
+          "hotspot": "Hotspot"
         },
         "lines": {
           "code": "Kod",
@@ -280,18 +278,14 @@
         },
         "scale": {
           "low": "Niskie",
-          "high": "Wysokie",
-          "repository": "Średnia repozytorium"
+          "high": "Wysokie"
         },
         "ownership": {
           "others": "Pozostali ({{count}})",
-          "commits": "Commity:",
-          "linesAdded": "Dodane linie:",
           "inactive": "bez commitów od 6 mies.",
           "inactiveNote": "Zakreskowano autorów bez commitów w ostatnich 6 miesiącach analizy"
         },
         "quality": {
-          "per100Lines": "{{value}} na 100 linii kodu",
           "repository": "Średnia repozytorium: {{value}}"
         },
         "metrics": {
@@ -332,9 +326,13 @@
             "label": "Złożoność",
             "info": "Złożoność cyklomatyczna, czyli liczba niezależnych ścieżek wykonania w kodzie. Wyższa wartość oznacza kod trudniejszy do zrozumienia i testowania."
           },
+          "complexityPer100Lines": {
+            "label": "Złożoność na 100 linii",
+            "info": "Złożoność cyklomatyczna określa liczbę niezależnych ścieżek wykonania programu. Im wyższy wynik, tym kod jest trudniejszy do zrozumienia i testowania. Wartość podawana jest w przeliczeniu na 100 linii kodu, co umożliwia porównywanie plików o różnej długości. Pionowy znacznik na skali wskazuje średnią złożoność całego repozytorium."
+          },
           "duplicatedLinesDensity": {
             "label": "Gęstość duplikacji linii",
-            "info": "Procent zduplikowanych linii w pliku. Wyższa wartość może oznaczać trudniejsze utrzymanie kodu."
+            "info": "Procent zduplikowanych linii w pliku. Wyższa wartość może oznaczać trudniejsze utrzymanie kodu. Pionowy znacznik na skali wskazuje średni udział zduplikowanych linii w całym repozytorium."
           }
         }
       }

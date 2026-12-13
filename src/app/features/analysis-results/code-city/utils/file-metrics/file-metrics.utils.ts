@@ -73,7 +73,6 @@ export interface ScaleValue {
 /** A short label summing the file up, as the Code City's views would show it. */
 export interface Highlight {
   labelKey: string;
-  valueKey: string | null;
   color: string;
 }
 
@@ -102,6 +101,8 @@ export interface FileActivity {
     olderThan: number | null;
   };
   hotspot: {
+    /** How likely the file is to be a hotspot, in percent. */
+    value: number;
     /** The percentage of files less likely to be a hotspot. */
     above: number;
     scale: ScaleValue;
@@ -115,8 +116,6 @@ export interface Owner {
   percentage: number;
   color: string;
   inactive: boolean;
-  commits: number;
-  linesAdded: number;
 }
 
 export interface FileOwnership {
@@ -190,19 +189,16 @@ export function fileMetrics(details: FileDetails, context: RepositoryContext): F
   if (context.hotspotPaths.has(info.path)) {
     highlights.push({
       labelKey: marker('analysisResults.codeCity.explorer.highlights.hotspot'),
-      valueKey: null,
       color: toHex(HOTSPOT_COLOR),
     });
   }
   highlights.push({
-    labelKey: marker('analysisResults.codeCity.explorer.highlights.codeStability'),
-    valueKey: `analysisResults.codeStability.${activity.codeAge.category}`,
+    labelKey: `analysisResults.codeStability.${activity.codeAge.category}`,
     color: activity.codeAge.color,
   });
   if (knowledge) {
     highlights.push({
-      labelKey: marker('analysisResults.codeCity.explorer.highlights.ownership'),
-      valueKey: knowledgeRiskKey(knowledge.knowledgeRisk),
+      labelKey: knowledgeRiskKey(knowledge.knowledgeRisk),
       color: toHex(knowledgeRiskColor(knowledge.knowledgeRisk)),
     });
   }
@@ -293,6 +289,7 @@ function fileActivity(details: FileDetails, context: RepositoryContext): FileAct
       hotspot === undefined
         ? null
         : {
+            value: hotspot * 100,
             above: percentBelow(context.hotspotValues, hotspot),
             scale: {
               position: percentBelow(context.hotspotValues, hotspot) / 100,
@@ -343,8 +340,6 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
       percentage: contribution.percentage,
       color: toHex(color),
       inactive: context.authorActivity.get(contribution.name) === false,
-      commits: contribution.commits,
-      linesAdded: contribution.linesAdded,
     };
   });
 
@@ -355,8 +350,6 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
       percentage: rest.reduce((sum, c) => sum + c.percentage, 0),
       color: toHex(FALLBACK_DEVELOPER_COLOR),
       inactive: false,
-      commits: rest.reduce((sum, c) => sum + c.commits, 0),
-      linesAdded: rest.reduce((sum, c) => sum + c.linesAdded, 0),
     });
   }
 

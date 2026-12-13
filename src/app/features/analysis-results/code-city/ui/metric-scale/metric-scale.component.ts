@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type MetricScaleTone = 'neutral' | 'risk';
+export type MetricScaleTone = 'neutral' | 'risk' | 'age';
 
 /**
  * A value as a place on a scale, so it can be read as low or high rather than as a bare number.
- * A risk scale goes from safe to risky; a neutral one only from low to high. A reference, such
+ * A risk scale goes from safe to risky; an age scale from long ago to recently, in the blue of
+ * the code age; a neutral one only from low to high. A reference, such
  * as the repository's average, can be marked on it.
  */
 @Component({

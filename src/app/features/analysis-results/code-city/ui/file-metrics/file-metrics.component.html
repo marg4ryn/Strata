@@ -16,10 +16,7 @@
           [style.background]="highlight.color"
           aria-hidden="true"
         ></span>
-        {{
-          highlight.labelKey
-            | transloco: { value: highlight.valueKey ? (highlight.valueKey | transloco) : '' }
-        }}
+        {{ highlight.labelKey | transloco }}
       </li>
     }
   </ul>
@@ -151,21 +148,16 @@
       </div>
       @if (activity.codeAge.olderThan !== null) {
         <app-metric-scale
-          [position]="activity.codeAge.olderThan / 100"
+          tone="age"
+          [position]="1 - activity.codeAge.olderThan / 100"
           [label]="'analysisResults.codeCity.explorer.metrics.codeAgeDays.label' | transloco"
           [valueText]="
             'analysisResults.codeCity.explorer.activity.olderThan'
               | transloco: { percent: (activity.codeAge.olderThan | localizedNumber: '1.0-0') }
           "
-          [startLabel]="'analysisResults.codeCity.explorer.activity.recent' | transloco"
-          [endLabel]="'analysisResults.codeCity.explorer.activity.longAgo' | transloco"
+          [startLabel]="'analysisResults.codeCity.explorer.activity.longAgo' | transloco"
+          [endLabel]="'analysisResults.codeCity.explorer.activity.recent' | transloco"
         />
-        <p class="file-metrics__caption" aria-hidden="true">
-          {{
-            'analysisResults.codeCity.explorer.activity.olderThan'
-              | transloco: { percent: (activity.codeAge.olderThan | localizedNumber: '1.0-0') }
-          }}
-        </p>
       }
     </div>
 
@@ -179,6 +171,9 @@
               [iconSize]="14"
               [width]="300"
             />
+          </span>
+          <span class="file-metrics__metric-value">
+            {{ hotspot.value | localizedNumber: '1.0-1' : 'percent' }}
           </span>
         </div>
         <app-metric-scale
@@ -194,16 +189,6 @@
           [startLabel]="'analysisResults.codeCity.explorer.scale.low' | transloco"
           [endLabel]="'analysisResults.codeCity.explorer.scale.high' | transloco"
         />
-        <p class="file-metrics__caption" aria-hidden="true">
-          {{
-            'analysisResults.codeCity.explorer.hotspot.above'
-              | transloco: { percent: (hotspot.above | localizedNumber: '1.0-0') }
-          }}
-          @if (hotspot.scale.reference !== null) {
-            · <span class="file-metrics__reference-mark" aria-hidden="true"></span>
-            {{ 'analysisResults.codeCity.explorer.hotspot.threshold' | transloco }}
-          }
-        </p>
       </div>
     }
   </section>
@@ -278,47 +263,54 @@
         }
       </dl>
 
-      <!--  t(analysisResults.codeCity.explorer.metrics.complexity.info, analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.info) -->
+      <!--  t(analysisResults.codeCity.explorer.metrics.complexity.info, analysisResults.codeCity.explorer.metrics.complexityPer100Lines.info, analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.info) -->
+      @let density = quality.complexityPer100Lines;
       <div class="file-metrics__metric">
         <div class="file-metrics__metric-head">
-          <span class="file-metrics__metric-label">
-            {{ 'analysisResults.codeCity.explorer.metrics.complexity.label' | transloco }}
-            <app-info-tooltip
-              textKey="analysisResults.codeCity.explorer.metrics.complexity.info"
-              [iconSize]="14"
-            />
-          </span>
-          <span class="file-metrics__metric-value">
-            {{ quality.complexity | localizedNumber }}
-          </span>
-        </div>
-        @if (quality.complexityPer100Lines; as density) {
-          @if (density.scale; as scale) {
-            <app-metric-scale
-              tone="risk"
-              [position]="scale.position"
-              [reference]="scale.reference"
-              [referenceLabel]="'analysisResults.codeCity.explorer.scale.repository' | transloco"
-              [label]="'analysisResults.codeCity.explorer.metrics.complexity.label' | transloco"
-              [valueText]="
-                'analysisResults.codeCity.explorer.quality.per100Lines'
-                  | transloco: { value: (density.value | localizedNumber: '1.0-1') }
-              "
-            />
-          }
-          <p class="file-metrics__caption">
-            {{
-              'analysisResults.codeCity.explorer.quality.per100Lines'
-                | transloco: { value: (density.value | localizedNumber: '1.0-1') }
-            }}
-            @if (density.repository !== null) {
-              · <span class="file-metrics__reference-mark" aria-hidden="true"></span>
+          <!-- A file without lines of code has no complexity per 100 lines, only its total. -->
+          @if (density) {
+            <span class="file-metrics__metric-label">
               {{
-                'analysisResults.codeCity.explorer.quality.repository'
-                  | transloco: { value: (density.repository | localizedNumber: '1.0-1') }
+                'analysisResults.codeCity.explorer.metrics.complexityPer100Lines.label' | transloco
               }}
-            }
-          </p>
+              <app-info-tooltip
+                textKey="analysisResults.codeCity.explorer.metrics.complexityPer100Lines.info"
+                [iconSize]="14"
+                [width]="300"
+              />
+            </span>
+            <span class="file-metrics__metric-value">
+              {{ density.value | localizedNumber: '1.0-1' }}
+            </span>
+          } @else {
+            <span class="file-metrics__metric-label">
+              {{ 'analysisResults.codeCity.explorer.metrics.complexity.label' | transloco }}
+              <app-info-tooltip
+                textKey="analysisResults.codeCity.explorer.metrics.complexity.info"
+                [iconSize]="14"
+              />
+            </span>
+            <span class="file-metrics__metric-value">
+              {{ quality.complexity | localizedNumber }}
+            </span>
+          }
+        </div>
+        @if (density?.scale; as scale) {
+          <app-metric-scale
+            tone="risk"
+            [position]="scale.position"
+            [reference]="scale.reference"
+            [referenceLabel]="
+              'analysisResults.codeCity.explorer.quality.repository'
+                | transloco: { value: (density!.repository | localizedNumber: '1.0-1') }
+            "
+            [label]="
+              'analysisResults.codeCity.explorer.metrics.complexityPer100Lines.label' | transloco
+            "
+            [valueText]="density!.value | localizedNumber: '1.0-1'"
+            [startLabel]="0 | localizedNumber"
+            [endLabel]="(density!.repository! * 2 | localizedNumber: '1.0-1') + '+'"
+          />
         }
       </div>
 
@@ -343,22 +335,18 @@
             tone="risk"
             [position]="scale.position"
             [reference]="scale.reference"
-            [referenceLabel]="'analysisResults.codeCity.explorer.scale.repository' | transloco"
+            [referenceLabel]="
+              'analysisResults.codeCity.explorer.quality.repository'
+                | transloco
+                  : { value: (duplication.repository | localizedNumber: '1.0-1' : 'percent') }
+            "
             [label]="
               'analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.label' | transloco
             "
             [valueText]="duplication.value | localizedNumber: '1.0-1' : 'percent'"
+            [startLabel]="0 | localizedNumber: '1.0-0' : 'percent'"
+            [endLabel]="(duplication.repository! * 2 | localizedNumber: '1.0-1' : 'percent') + '+'"
           />
-        }
-        @if (duplication.repository !== null) {
-          <p class="file-metrics__caption">
-            <span class="file-metrics__reference-mark" aria-hidden="true"></span>
-            {{
-              'analysisResults.codeCity.explorer.quality.repository'
-                | transloco
-                  : { value: (duplication.repository | localizedNumber: '1.0-1' : 'percent') }
-            }}
-          </p>
         }
       </div>
     </section>

@@ -21,7 +21,6 @@
           </svg>
         </button>
       } @else {
-        <!-- The root has nowhere to go back to; a decoration of the same size keeps the name in place. -->
         <span class="repo-explorer-panel__root-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
             <path
@@ -152,7 +151,6 @@
 
                 <span class="repo-explorer-panel__item-name">{{ child.name }}</span>
                 @if (child.type === 'dir') {
-                  <!-- A label followed by the number reads well in any language, with no plural forms. -->
                   <span class="repo-explorer-panel__item-count">
                     <span class="visually-hidden">
                       {{ 'analysisResults.codeCity.explorer.itemCount' | transloco }}

@@ -41,18 +41,15 @@
                 | transloco: { count: owner.othersCount }
             }}
           }
+          <!-- On screen the hatched swatch and the note below say it. -->
+          @if (owner.inactive) {
+            <span class="visually-hidden">
+              · {{ 'analysisResults.codeCity.explorer.ownership.inactive' | transloco }}
+            </span>
+          }
         </span>
         <span class="ownership-figure__share">
           {{ owner.percentage | localizedNumber: '1.0-1' : 'percent' }}
-        </span>
-        <span class="ownership-figure__details">
-          {{ 'analysisResults.codeCity.explorer.ownership.commits' | transloco }}
-          {{ owner.commits | localizedNumber }} ·
-          {{ 'analysisResults.codeCity.explorer.ownership.linesAdded' | transloco }}
-          {{ owner.linesAdded | localizedNumber }}
-          @if (owner.inactive) {
-            · {{ 'analysisResults.codeCity.explorer.ownership.inactive' | transloco }}
-          }
         </span>
       </li>
     }

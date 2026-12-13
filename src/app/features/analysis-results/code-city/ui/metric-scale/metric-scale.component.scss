@@ -11,13 +11,34 @@
     border-radius: 999px;
     background: linear-gradient(to right, var(--border-subtle), var(--text-disabled));
 
+    // From the barely tinted old code to the recently changed one, as the Code City colors it
+    // (CODE_AGE_COLOR).
+    &--age {
+      background: linear-gradient(to right, white, #1e90ff);
+    }
+
+    // Three bands from low to high risk, which read well on the dark background.
     &--risk {
-      background: linear-gradient(
-        to right,
-        color-mix(in srgb, var(--success-primary) 55%, transparent),
-        color-mix(in srgb, var(--warning-primary) 55%, transparent),
-        color-mix(in srgb, var(--danger-primary) 75%, transparent)
-      );
+      display: flex;
+      gap: 3px;
+      background: none;
+    }
+  }
+
+  &__segment {
+    flex: 1;
+    border-radius: 999px;
+
+    &--low {
+      background: #2f8f57;
+    }
+
+    &--mid {
+      background: var(--border-strong);
+    }
+
+    &--high {
+      background: #c0393f;
     }
   }
 

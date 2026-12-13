@@ -13,12 +13,10 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
     highlights: [
       {
         labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
-        valueKey: null,
         color: '#bf1b1b',
       },
       {
-        labelKey: 'analysisResults.codeCity.explorer.highlights.codeStability',
-        valueKey: 'analysisResults.codeStability.young',
+        labelKey: 'analysisResults.codeStability.young',
         color: '#1e90ff',
       },
     ],
@@ -37,7 +35,7 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
       commitsLastYear: 5,
       commitsLastMonth: 1,
       codeAge: { days: 30, category: 'young', color: '#1e90ff', olderThan: 42 },
-      hotspot: { above: 90, scale: { position: 0.9, reference: 0.85 } },
+      hotspot: { value: 64.25, above: 90, scale: { position: 0.9, reference: 0.85 } },
     },
     ownership: {
       owners: [
@@ -47,8 +45,6 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
           percentage: 100,
           color: '#00a8ff',
           inactive: false,
-          commits: 12,
-          linesAdded: 1500,
         },
       ],
       anyInactive: false,
@@ -117,7 +113,7 @@ describe('FileMetricsComponent', () => {
   it('groups the metrics by what they tell', () => {
     render();
 
-    expect(texts('h4')).toEqual(['Size', 'Activity', 'Who knows this file', 'Code quality']);
+    expect(texts('h4')).toEqual(['Size', 'Activity', 'Developers', 'Code quality']);
   });
 
   it('shows the folder of the file', () => {
@@ -130,7 +126,7 @@ describe('FileMetricsComponent', () => {
   it('sums the file up', () => {
     render();
 
-    expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Code stability: Young']);
+    expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Young']);
   });
 
   describe('size', () => {
@@ -193,10 +189,12 @@ describe('FileMetricsComponent', () => {
       const age = metric('Code age (days)');
 
       expect(text(age.querySelector('.file-metrics__metric-value'))).toBe('30');
-      expect(text(age.querySelector('.file-metrics__caption'))).toBe(
-        'Changed longer ago than 42% of files',
-      );
-      expect(age.querySelector('[role="meter"]')!.getAttribute('aria-valuenow')).toBe('42');
+      const meter = age.querySelector('[role="meter"]')!;
+      // The scale runs from long ago to recently.
+      expect(meter.getAttribute('aria-valuenow')).toBe('58');
+      expect(meter.getAttribute('aria-valuetext')).toBe('Changed longer ago than 42% of files');
+      expect(text(age.querySelector('.metric-scale__labels'))).toBe('Long ago Recently');
+      expect(age.querySelector('.metric-scale__track--age')).not.toBeNull();
     });
 
     it('shows the age of the code alone when the other files are unknown', () => {
@@ -214,8 +212,12 @@ describe('FileMetricsComponent', () => {
       render();
       const hotspot = metric('Hotspot risk');
 
-      expect(text(hotspot.querySelector('.file-metrics__caption'))).toBe(
-        'Higher than 90% of files · Hotspot threshold',
+      expect(text(hotspot.querySelector('.file-metrics__metric-value'))).toBe('64.3%');
+      expect(hotspot.querySelector('[role="meter"]')!.getAttribute('aria-valuetext')).toBe(
+        'Higher than 90% of files',
+      );
+      expect(hotspot.querySelector('.metric-scale__reference')!.getAttribute('title')).toBe(
+        'Hotspot threshold',
       );
       expect(hotspot.querySelector('.metric-scale__track--risk')).not.toBeNull();
       expect(hotspot.querySelector<HTMLElement>('.metric-scale__reference')!.style.left).toBe(
@@ -264,7 +266,7 @@ describe('FileMetricsComponent', () => {
     it('is left out without the history of the file', () => {
       render(fileMetrics({ ownership: null }));
 
-      expect(texts('h4')).not.toContain('Who knows this file');
+      expect(texts('h4')).not.toContain('Developers');
       expect(fixture.nativeElement.querySelector('app-ownership-figure')).toBeNull();
     });
   });
@@ -293,13 +295,24 @@ describe('FileMetricsComponent', () => {
     it('compares the complexity and the duplication with the repository', () => {
       render();
 
-      expect(text(metric('Complexity').querySelector('.file-metrics__caption'))).toBe(
-        '2 per 100 lines of code · Repository average: 4',
+      const reference = (label: string) =>
+        metric(label).querySelector('.metric-scale__reference')!.getAttribute('title');
+      expect(reference('Complexity per 100 lines')).toBe('Repository average: 4');
+      expect(reference('Duplicated lines density')).toBe('Repository average: 3%');
+      // The scales run from 0 to twice the repository average.
+      const ends = (label: string) => text(metric(label).querySelector('.metric-scale__labels'));
+      expect(ends('Complexity per 100 lines')).toBe('0 8+');
+      expect(ends('Duplicated lines density')).toBe('0% 6%+');
+      expect(meters()).toEqual(
+        expect.arrayContaining(['Complexity per 100 lines', 'Duplicated lines density']),
       );
-      expect(text(metric('Duplicated lines density').querySelector('.file-metrics__caption'))).toBe(
-        'Repository average: 3%',
-      );
-      expect(meters()).toEqual(expect.arrayContaining(['Complexity', 'Duplicated lines density']));
+    });
+
+    it('shows the complexity per 100 lines', () => {
+      render();
+      const complexity = metric('Complexity per 100 lines');
+
+      expect(text(complexity.querySelector('.file-metrics__metric-value'))).toBe('2');
     });
 
     it('shows the values alone when the repository has nothing to compare with', () => {
@@ -310,11 +323,10 @@ describe('FileMetricsComponent', () => {
       };
       render(fileMetrics({ quality }));
 
-      expect(text(metric('Complexity').querySelector('.file-metrics__caption'))).toBe(
-        '2 per 100 lines of code',
-      );
-      expect(metric('Duplicated lines density').querySelector('.file-metrics__caption')).toBeNull();
-      expect(meters()).not.toContain('Complexity');
+      expect(
+        text(metric('Complexity per 100 lines').querySelector('.file-metrics__metric-value')),
+      ).toBe('2');
+      expect(meters()).not.toContain('Complexity per 100 lines');
       expect(meters()).not.toContain('Duplicated lines density');
     });
 
@@ -322,7 +334,7 @@ describe('FileMetricsComponent', () => {
       render(fileMetrics({ quality: { ...fileMetrics().quality!, complexityPer100Lines: null } }));
 
       expect(text(metric('Complexity').querySelector('.file-metrics__metric-value'))).toBe('18');
-      expect(metric('Complexity').querySelector('.file-metrics__caption')).toBeNull();
+      expect(meters()).not.toContain('Complexity');
     });
 
     it('is left out without a static analysis', () => {

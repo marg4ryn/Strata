@@ -75,7 +75,7 @@ function sources(overrides: Partial<RepositorySources> = {}): RepositorySources 
       { path: 'b.ts', leadAuthor: 'Bob' },
       { path: 'c.ts', leadAuthor: 'Anna' },
     ],
-    hotspots: Array.from({ length: 10 }, (_, i) => ({ path: `f${i}.ts`, normalizedValue: i })),
+    hotspots: Array.from({ length: 10 }, (_, i) => ({ path: `f${i}.ts`, normalizedValue: i / 10 })),
     codeAges: [10, 50, 100, 200, 400].map((codeAgeDays, i) => ({
       path: `f${i}.ts`,
       codeAgeDays,
@@ -133,13 +133,11 @@ describe('fileMetrics', () => {
     it('sum the file up as the views of the Code City show it', () => {
       expect(metrics().highlights).toEqual([
         {
-          labelKey: 'analysisResults.codeCity.explorer.highlights.codeStability',
-          valueKey: 'analysisResults.codeStability.mid',
+          labelKey: 'analysisResults.codeStability.mid',
           color: '#bf1b1b',
         },
         {
-          labelKey: 'analysisResults.codeCity.explorer.highlights.ownership',
-          valueKey: 'analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.singleOwner',
+          labelKey: 'analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.singleOwner',
           color: '#6b9bd1',
         },
       ]);
@@ -150,7 +148,6 @@ describe('fileMetrics', () => {
 
       expect(metrics(file).highlights[0]).toEqual({
         labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
-        valueKey: null,
         color: '#bf1b1b',
       });
     });
@@ -200,6 +197,7 @@ describe('fileMetrics', () => {
 
       // 2 of 10 files are hotspots: f8 and f9.
       expect(metrics(file).activity.hotspot).toEqual({
+        value: expect.closeTo(70),
         above: 70,
         scale: { position: 0.7, reference: 0.8 },
       });
@@ -220,8 +218,6 @@ describe('fileMetrics', () => {
         percentage: 60,
         color: toHex(DEVELOPER_COLORS[1]),
         inactive: false,
-        commits: 6,
-        linesAdded: 600,
       });
       expect(bob).toMatchObject({ name: 'Bob', color: toHex(DEVELOPER_COLORS[0]) });
     });
@@ -271,8 +267,6 @@ describe('fileMetrics', () => {
         percentage: 12,
         color: toHex(FALLBACK_DEVELOPER_COLOR),
         inactive: false,
-        commits: 1.2,
-        linesAdded: 120,
       });
     });
 

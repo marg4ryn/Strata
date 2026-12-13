@@ -57,15 +57,34 @@ describe('MetricScaleComponent', () => {
     expect(scale.querySelector('.metric-scale__reference')).toBeNull();
   });
 
-  it('colors the track from safe to risky only for a risk', () => {
-    const track = () => render({ position: 0.5 }).querySelector('.metric-scale__track')!;
+  it('splits the track into bands from safe to risky only for a risk', () => {
+    const scale = render({ position: 0.5 });
+    const track = () => scale.querySelector('.metric-scale__track')!;
+    const bands = () =>
+      Array.from(track().querySelectorAll('.metric-scale__segment'), (band) =>
+        band.className.replace('metric-scale__segment ', ''),
+      );
     expect(track().classList).not.toContain('metric-scale__track--risk');
+    expect(bands()).toEqual([]);
 
     fixture.componentRef.setInput('tone', 'risk');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.metric-scale__track').classList).toContain(
-      'metric-scale__track--risk',
-    );
+    expect(track().classList).toContain('metric-scale__track--risk');
+    expect(bands()).toEqual([
+      'metric-scale__segment--low',
+      'metric-scale__segment--mid',
+      'metric-scale__segment--high',
+    ]);
+  });
+
+  it('colors the track in the blue of the code age for an age', () => {
+    const scale = render({ position: 0.5 });
+    fixture.componentRef.setInput('tone', 'age');
+    fixture.detectChanges();
+
+    const track = scale.querySelector('.metric-scale__track')!;
+    expect(track.classList).toContain('metric-scale__track--age');
+    expect(track.querySelector('.metric-scale__segment')).toBeNull();
   });
 
   it('names its ends, when they are given', () => {

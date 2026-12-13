@@ -12,8 +12,6 @@ function owner(name: string | null, percentage: number, overrides: Partial<Owner
     percentage,
     color: '#00a8ff',
     inactive: false,
-    commits: 3,
-    linesAdded: 1200,
     ...overrides,
   };
 }
@@ -55,10 +53,10 @@ describe('OwnershipFigureComponent', () => {
     expect(bob.style.width).toBe('25%');
   });
 
-  it('lists the owners with their share, commits and lines', () => {
+  it('lists the owners with their share', () => {
     render([owner('Anna', 75)]);
 
-    expect(text(owners()[0])).toBe('Anna 75% Commits: 3 · Lines added: 1,200');
+    expect(text(owners()[0])).toBe('Anna 75%');
   });
 
   it('names the owners taken together by their number', () => {
@@ -72,7 +70,9 @@ describe('OwnershipFigureComponent', () => {
 
     expect(rects()[1].classList).toContain('ownership-figure__rect--inactive');
     expect(rects()[0].classList).not.toContain('ownership-figure__rect--inactive');
-    expect(text(owners()[1])).toContain('no commits for 6 months');
+    const status = owners()[1].querySelector('.visually-hidden');
+    expect(text(status!)).toBe('· no commits for 6 months');
+    expect(owners()[0].querySelector('.visually-hidden')).toBeNull();
     expect(fixture.nativeElement.querySelector('.ownership-figure__note')).not.toBeNull();
   });
 

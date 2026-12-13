@@ -3,9 +3,10 @@
 }
 
 .file-metrics {
-  --line-code: var(--info-primary);
-  --line-comment: var(--accent-primary);
-  --line-blank: var(--border-strong);
+  // The same colors as the chart of lines on the summary page.
+  --line-code: #2563eb;
+  --line-comment: #22c55e;
+  --line-blank: #e2e8f0;
 
   &__directory {
     margin: 0 0 0.5rem;
@@ -18,7 +19,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    margin: 0 0 0.25rem;
+    margin: 0 0 0.875rem;
     padding: 0;
     list-style: none;
   }
@@ -47,7 +48,7 @@
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.875rem 0;
-    border-bottom: 1px solid var(--border-subtle);
+    border-top: 1px solid var(--border-subtle);
 
     &:last-child {
       border-bottom: none;
@@ -173,44 +174,49 @@
     font-size: 0.65rem;
   }
 
+  // One tile under another: the label on the left, the count on the right.
   &__tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
     margin: 0;
   }
 
   &__tile {
     display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.1rem;
-    padding: 0.4rem 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem;
     border: 1px solid var(--border-subtle);
     border-radius: 6px;
 
     dd {
+      flex-shrink: 0;
       margin: 0;
       color: var(--text-primary);
-      font-size: 1rem;
+      font-size: 0.9rem;
       font-variant-numeric: tabular-nums;
     }
 
+    // The label may wrap, with the info icon following its last word.
     dt {
-      display: flex;
-      align-items: center;
-      gap: 0.2rem;
       min-width: 0;
-      color: var(--text-disabled);
-      font-size: 0.65rem;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
 
       app-info-tooltip {
-        display: flex;
+        display: inline-flex;
+        margin-left: 0.25rem;
+        vertical-align: middle;
       }
     }
 
+    // Nothing was found, so the count stays quiet.
     &--none dd {
-      color: var(--success-primary);
+      color: var(--text-secondary);
     }
 
     &--warning dd {
@@ -218,7 +224,7 @@
     }
 
     &--danger dd {
-      color: var(--danger-primary);
+      color: #c0393f;
     }
   }
 
@@ -251,24 +257,5 @@
     color: var(--text-primary);
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
-  }
-
-  &__caption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
-    margin: 0;
-    color: var(--text-disabled);
-    font-size: 0.7rem;
-  }
-
-  // The reference on a scale, as the legend of the caption shows it.
-  &__reference-mark {
-    display: inline-block;
-    width: 2px;
-    height: 0.7rem;
-    border-radius: 1px;
-    background: var(--text-secondary);
   }
 }

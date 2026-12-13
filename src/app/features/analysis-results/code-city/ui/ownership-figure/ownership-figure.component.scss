@@ -85,12 +85,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  &__details {
-    grid-column: 2 / -1;
-    color: var(--text-disabled);
-    font-size: 0.7rem;
-  }
-
   &__note {
     display: flex;
     align-items: center;

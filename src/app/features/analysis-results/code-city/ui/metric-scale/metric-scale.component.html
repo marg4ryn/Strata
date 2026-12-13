@@ -7,7 +7,16 @@
   [attr.aria-valuetext]="valueText()"
   [attr.aria-label]="label()"
 >
-  <div class="metric-scale__track" [class.metric-scale__track--risk]="tone() === 'risk'">
+  <div
+    class="metric-scale__track"
+    [class.metric-scale__track--risk]="tone() === 'risk'"
+    [class.metric-scale__track--age]="tone() === 'age'"
+  >
+    @if (tone() === 'risk') {
+      <span class="metric-scale__segment metric-scale__segment--low"></span>
+      <span class="metric-scale__segment metric-scale__segment--mid"></span>
+      <span class="metric-scale__segment metric-scale__segment--high"></span>
+    }
     @if (referencePercent() !== null) {
       <span
         class="metric-scale__reference"
