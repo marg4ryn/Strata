@@ -10,6 +10,9 @@ import {
   effect,
   untracked,
 } from '@angular/core';
+import { NavigationStart, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { CdkPortal } from '@angular/cdk/portal';
 import { Overlay } from '@angular/cdk/overlay';
 import { FocusTrapFactory } from '@angular/cdk/a11y';
@@ -39,6 +42,17 @@ export class PanelTriggerComponent implements AfterViewInit, OnDestroy {
   private readonly injector = inject(Injector);
   private readonly coordinator = inject(PanelCoordinatorService);
   private controller!: PanelOverlayController;
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.facade().showPanel()) this.facade().closePanel();
+      });
+  }
 
   ngAfterViewInit(): void {
     this.coordinator.register(this.facade());

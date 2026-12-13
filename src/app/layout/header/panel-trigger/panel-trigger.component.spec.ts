@@ -3,6 +3,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { A11yModule, InteractivityChecker } from '@angular/cdk/a11y';
+import { Router, provideRouter } from '@angular/router';
 
 import { PanelCoordinatorService } from '../panel-coordinator/panel-coordinator.service';
 import type { PanelFacade } from '../panel-coordinator/panel-coordinator.service';
@@ -57,6 +58,7 @@ describe('PanelTriggerComponent', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([{ path: '**', children: [] }]),
         // jsdom has no layout, so CDK would consider every element non-focusable.
         {
           provide: InteractivityChecker,
@@ -244,6 +246,24 @@ describe('PanelTriggerComponent', () => {
       await click(panel('first')!.querySelector<HTMLElement>('.inside')!);
 
       expect(panel('first')).not.toBeNull();
+    });
+
+    it('closes the panel when the user goes to another page', async () => {
+      await TestBed.inject(Router).navigateByUrl('/other-page');
+      await render();
+
+      expect(panel('first')).toBeNull();
+      expect(trigger('First panel').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('leaves closed panels alone when the user goes to another page', async () => {
+      // Opening the first panel has already closed the second one.
+      host.second.closePanel.mockClear();
+
+      await TestBed.inject(Router).navigateByUrl('/other-page');
+      await render();
+
+      expect(host.second.closePanel).not.toHaveBeenCalled();
     });
   });
 
