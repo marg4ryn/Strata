@@ -115,7 +115,6 @@
             "coverageExclude": ["**/*-testing/**"],
             "exclude": [
               "app/features/analysis-results/code-city/feature/repo-explorer-panel/repo-explorer-panel.component.spec.ts",
-              "app/features/analysis-results/code-city/feature/views/abandoned-code/abandoned-code.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/file-types/file-types.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/knowledge-risks/knowledge-risks.component.spec.ts",
               "app/features/analysis-results/code-city/feature/views/lead-authors/lead-authors.component.spec.ts"
