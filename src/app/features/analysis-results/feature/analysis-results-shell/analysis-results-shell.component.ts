@@ -3,12 +3,16 @@ import {
   Component,
   viewChild,
   computed,
+  DestroyRef,
+  effect,
   inject,
   input,
 } from '@angular/core';
 import type { TemplateRef } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
+
+import { PageTitleService } from '@app/core/page-title';
 
 import { pageResource } from '../../utils/page-resource/page-resource.utils';
 import { AnalysisResultsFacade } from '../../analysis-results.facade';
@@ -45,6 +49,12 @@ export class AnalysisResultsShellComponent {
     const info = this.resource.value().details.info;
     return `${info.repositoryOwner}/${info.repositoryName}`;
   });
+
+  constructor() {
+    const pageTitle = inject(PageTitleService);
+    effect(() => pageTitle.setRepoName(this.repoName()));
+    inject(DestroyRef).onDestroy(() => pageTitle.setRepoName(null));
+  }
 
   dateRange = computed<DateRange | null>(() => {
     if (!this.resource.hasValue()) return null;

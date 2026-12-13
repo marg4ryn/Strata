@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import { AnalysisRunPageComponent } from './features/analysis-run';
 import { AboutPageComponent } from './features/about';
@@ -11,6 +12,7 @@ export const routes: Routes = [
   {
     path: 'about',
     component: AboutPageComponent,
+    title: marker('footer.about.title'),
   },
   {
     path: 'analysis/:id',

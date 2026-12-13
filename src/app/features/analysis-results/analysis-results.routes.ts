@@ -7,6 +7,7 @@ import { DeveloperRelationshipsComponent } from './feature/views/developer-relat
 import { RecentChangesComponent } from './feature/views/recent-changes/recent-changes.component';
 import { DevelopersComponent } from './feature/views/developers/developers.component';
 import { provideAnalysisCharts } from './ui/charts/charts.providers';
+import { ANALYSIS_VIEWS } from './analysis-results-views.config';
 
 export const analysisResultsRoutes: Routes = [
   {
@@ -15,11 +16,27 @@ export const analysisResultsRoutes: Routes = [
     providers: [provideAnalysisCharts()],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'overview' },
-      { path: 'overview', component: OverviewComponent },
-      { path: 'summary', component: RepositoryDetailsComponent },
-      { path: 'recent-changes', component: RecentChangesComponent },
-      { path: 'developers', component: DevelopersComponent },
-      { path: 'developer-relationships', component: DeveloperRelationshipsComponent },
+      { path: 'overview', component: OverviewComponent, title: ANALYSIS_VIEWS.overview.labelKey },
+      {
+        path: 'summary',
+        component: RepositoryDetailsComponent,
+        title: ANALYSIS_VIEWS.summary.labelKey,
+      },
+      {
+        path: 'recent-changes',
+        component: RecentChangesComponent,
+        title: ANALYSIS_VIEWS.recentChanges.labelKey,
+      },
+      {
+        path: 'developers',
+        component: DevelopersComponent,
+        title: ANALYSIS_VIEWS.developers.labelKey,
+      },
+      {
+        path: 'developer-relationships',
+        component: DeveloperRelationshipsComponent,
+        title: ANALYSIS_VIEWS.developerRelationships.labelKey,
+      },
       {
         path: 'code-city',
         loadChildren: () => import('./code-city/code-city.routes').then((m) => m.codeCityRoutes),

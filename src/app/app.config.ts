@@ -1,6 +1,11 @@
 import type { ApplicationConfig } from '@angular/core';
 import { provideBrowserGlobalErrorListeners, provideAppInitializer, inject } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  TitleStrategy,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+} from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { registerLocaleData } from '@angular/common';
 import localeEn from '@angular/common/locales/en';
@@ -11,6 +16,7 @@ import { routes } from './app.routes';
 import { translocoConfig } from './core/transloco/transloco.config';
 import { TranslocoLoaderService } from './core/transloco/transloco-loader/transloco-loader.service';
 import { LanguageFacade } from './core/language/language.facade';
+import { PageTitleStrategy } from './core/page-title';
 import { NotificationsFacade } from './features/notifications/notifications.facade';
 import { AnalysisHistoryFacade } from './features/analysis-history/analysis-history.facade';
 import { AnalysisRunFacade } from './features/analysis-run/analysis-run.facade';
@@ -44,6 +50,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(),
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
 
     // Integrations
     provideTransloco({
