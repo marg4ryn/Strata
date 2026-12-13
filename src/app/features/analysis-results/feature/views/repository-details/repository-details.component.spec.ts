@@ -241,6 +241,14 @@ describe('RepositoryDetailsComponent', () => {
     ]);
   });
 
+  it('shows the whole name of each section on hover, as it can be cut', async () => {
+    const element = await open();
+
+    const labels = Array.from(element.querySelectorAll('.section-title__label'));
+    expect(labels).toHaveLength(9);
+    expect(labels.map((label) => label.getAttribute('title'))).toEqual(labels.map(text));
+  });
+
   it('shows that there is no data in the trend charts of an analysis without trends', async () => {
     const element = await open({ ...SUMMARY, trends: [] });
 
