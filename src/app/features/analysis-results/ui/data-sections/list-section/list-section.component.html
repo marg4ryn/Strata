@@ -8,7 +8,7 @@
   <ng-container slot="content">
     <dl class="list-section__list">
       @for (item of items(); track item.labelKey) {
-        <div>
+        <div [class.list-section__row--stacked]="item.stacked">
           <dt>
             {{ item.labelKey | transloco }}
             @if (item.tooltipKey) {

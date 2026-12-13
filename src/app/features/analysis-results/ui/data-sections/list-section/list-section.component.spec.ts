@@ -104,4 +104,15 @@ describe('ListSectionComponent', () => {
   it.each([null, undefined, ''])('shows that there is no data for %j', async (itemValue) => {
     expect(await value('text', itemValue)).toBe('No data to display');
   });
+
+  it('puts the value of a stacked item under its label and the others beside it', async () => {
+    const element = await render([
+      { labelKey: COMMITS, value: '65f1c0d2a4b3e9f8c7d6e5f4', valueType: 'text', stacked: true },
+      { labelKey: BUGS, value: 3, valueType: 'number' },
+    ]);
+
+    const [stacked, beside] = Array.from(element.querySelectorAll('.list-section__list > div'));
+    expect(stacked.classList).toContain('list-section__row--stacked');
+    expect(beside.classList).not.toContain('list-section__row--stacked');
+  });
 });

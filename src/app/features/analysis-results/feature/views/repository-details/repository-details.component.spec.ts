@@ -169,7 +169,8 @@ describe('RepositoryDetailsComponent', () => {
         title: 'example/repository GitHub',
         rows: [
           ['Analysis ID', 'analysis-1'],
-          ['Analysis date range', 'Jan 1, 2026 – Jan 31, 2026'],
+          ['Analysis range: from', 'Jan 1, 2026'],
+          ['Analysis range: to', 'Jan 31, 2026'],
           ['Analysis started', 'Feb 1, 2026, 10:00:00 AM'],
           ['Analysis completed', 'Feb 1, 2026, 10:01:00 AM'],
           ['Analysis duration', '1m 0s'],
@@ -250,5 +251,24 @@ describe('RepositoryDetailsComponent', () => {
       ['Change dynamics', true],
       ['Code churn', true],
     ]);
+  });
+
+  it('ends with a button that goes back to the top and moves the focus to the repository link', async () => {
+    const element = await open();
+    vi.stubGlobal('scrollTo', vi.fn());
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    );
+    const backToTop = element.querySelector<HTMLButtonElement>(
+      '.repository-details-footer button',
+    )!;
+
+    backToTop.click();
+
+    expect(text(backToTop)).toBe('Back to top');
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    expect(document.activeElement).toBe(element.querySelector('.section-title__link'));
+    vi.unstubAllGlobals();
   });
 });

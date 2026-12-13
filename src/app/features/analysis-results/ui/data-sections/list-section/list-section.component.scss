@@ -1,37 +1,64 @@
 .list-section {
+  // One row under another: the label on the left, the value on the right.
   &__list {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    margin: 0;
 
     div {
       display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.6rem 0;
+      border-top: 1px solid var(--border-subtle);
+
+      &:first-child {
+        border-top: none;
+        padding-top: 0;
+      }
     }
 
+    // The label may wrap, with the info icon following its last word.
     dt {
-      display: flex;
-      align-items: center;
-      line-height: 1;
-      gap: 0.25em;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+      min-width: 0;
+      font-size: 0.875rem;
+      line-height: 1.3;
       color: var(--text-secondary);
 
       app-info-tooltip {
         display: inline-flex;
-        align-items: center;
-        line-height: 1;
+        margin-left: 0.25rem;
+        vertical-align: middle;
       }
     }
 
     dd {
+      flex-shrink: 0;
+      max-width: 60%;
       margin: 0;
       font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      overflow-wrap: anywhere;
       color: var(--text-primary);
+    }
+  }
+
+  // The value fills the row on one line; the font gets smaller only when even that is too narrow.
+  // A monospaced character is about 0.6em wide, so 36 characters (a UUID) fit in 22em.
+  &__list &__row--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+    container-type: inline-size;
+
+    dd {
+      max-width: none;
+      text-align: left;
+      white-space: nowrap;
       font-family: 'SFMono-Regular', Consolas, monospace;
+      font-size: min(0.875rem, 100cqi / 22);
     }
   }
 

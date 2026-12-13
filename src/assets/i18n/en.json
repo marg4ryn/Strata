@@ -423,7 +423,8 @@
       "analysis": {
         "linkTitle": "Open repository {{owner}}/{{name}}",
         "id": { "label": "Analysis ID" },
-        "dateRange": { "label": "Analysis date range" },
+        "rangeStart": { "label": "Analysis range: from" },
+        "rangeEnd": { "label": "Analysis range: to" },
         "started": { "label": "Analysis started" },
         "completed": { "label": "Analysis completed" },
         "duration": { "label": "Analysis duration" }

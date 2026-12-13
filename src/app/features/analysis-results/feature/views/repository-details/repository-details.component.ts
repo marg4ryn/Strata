@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, input, computed } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  computed,
+  viewChild,
+} from '@angular/core';
+import type { ElementRef } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { InfoTooltipComponent } from '@app/shared/ui';
+import { InfoTooltipComponent, ScrollToTopComponent } from '@app/shared/ui';
 import { pageResource } from '../../../utils/page-resource/page-resource.utils';
 import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
@@ -25,6 +33,7 @@ import type { RepositoryTrends } from '../../../models/repository-summary.model'
     BarChartSectionComponent,
     TableSectionComponent,
     InfoTooltipComponent,
+    ScrollToTopComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './repository-details.component.html',
@@ -34,6 +43,9 @@ export class RepositoryDetailsComponent {
   private readonly facade = inject(AnalysisResultsFacade);
 
   id = input.required<string>();
+
+  /** The first thing on the page that can take focus: the link to the repository. */
+  private readonly repositoryLink = viewChild<ElementRef<HTMLElement>>('repositoryLink');
 
   resource = pageResource(
     () => this.facade.getRepositorySummary(this.id()),
@@ -67,6 +79,11 @@ export class RepositoryDetailsComponent {
       linesDeleted: series((day) => -day.linesDeleted),
     };
   });
+
+  /** After scrolling back to the top, the focus goes there too. */
+  focusRepositoryLink(): void {
+    this.repositoryLink()?.nativeElement.focus({ preventScroll: true });
+  }
 
   readonly fileTypesRows = computed<TableRows[]>(() =>
     this.summary().details.statistics.fileTypeStatistics.map((type) => [

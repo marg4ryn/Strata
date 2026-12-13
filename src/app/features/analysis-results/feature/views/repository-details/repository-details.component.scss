@@ -108,6 +108,12 @@ $sections:
   }
 }
 
+.repository-details-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
 .section-title {
   display: flex;
   align-items: center;
@@ -127,18 +133,32 @@ $sections:
     justify-content: center;
   }
 
+  // The platform badge stays in the top right corner however many lines the name takes.
+  &--repository {
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  // Repository names are case-sensitive, so they keep their own letter case.
   &__link {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-transform: none;
+    letter-spacing: normal;
     color: var(--text-primary);
     text-decoration: none;
+    transition: color 0.15s ease;
 
     &:hover,
     &:focus-visible {
-      text-decoration: underline;
+      color: var(--accent-primary);
     }
+  }
+
+  &__link-icon {
+    margin-left: 0.3rem;
+    vertical-align: -0.1em;
   }
 
   &__badge {

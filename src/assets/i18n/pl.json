@@ -422,7 +422,8 @@
       "analysis": {
         "linkTitle": "Otwórz repozytorium {{owner}}/{{name}}",
         "id": { "label": "ID analizy" },
-        "dateRange": { "label": "Zakres analizy" },
+        "rangeStart": { "label": "Zakres analizy: od" },
+        "rangeEnd": { "label": "Zakres analizy: do" },
         "started": { "label": "Rozpoczęcie analizy" },
         "completed": { "label": "Zakończenie analizy" },
         "duration": { "label": "Czas trwania" }
