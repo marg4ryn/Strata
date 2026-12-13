@@ -41,7 +41,10 @@
               [routerLink]="link.path"
               [class.navbar__dropdown-link--active]="rla.isActive"
             >
-              {{ link.labelKey | transloco }}
+              @if (link.image) {
+                <img class="navbar__dropdown-image" [src]="link.image" alt="" />
+              }
+              <span>{{ link.labelKey | transloco }}</span>
             </a>
           }
         </div>

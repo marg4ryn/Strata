@@ -28,7 +28,11 @@ class ShellComponent {
       icon: this.icon(),
       labelKey: 'analysisResults.navbar.repository',
       links: [
-        { labelKey: 'analysisResults.navbar.summary', path: 'summary' },
+        {
+          labelKey: 'analysisResults.navbar.summary',
+          path: 'summary',
+          image: 'images/summary.svg',
+        },
         { labelKey: 'analysisResults.navbar.fileTypes', path: 'code-city/file-types' },
       ],
     },
@@ -145,6 +149,17 @@ describe('NavbarComponent', () => {
       ['Summary', '/analysis/a/summary'],
       ['File types', '/analysis/a/code-city/file-types'],
     ]);
+  });
+
+  it('shows the illustration of a page that has one next to its link', async () => {
+    await open('/analysis/a/code-city/hotspots');
+
+    pointer(buttons()[0], 'pointerenter');
+
+    const images = menuLinks().map((link) => link.querySelector('img'));
+    expect(images[0]!.getAttribute('src')).toBe('images/summary.svg');
+    expect(images[0]!.getAttribute('alt')).toBe('');
+    expect(images[1]).toBeNull();
   });
 
   it('marks the current page in the menu', async () => {

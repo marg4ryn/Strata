@@ -21,6 +21,8 @@ export interface NavLinkGroup {
 export interface NavLink {
   labelKey: string;
   path: string;
+  /** The page's illustration, as the overview shows it. */
+  image?: string;
 }
 
 @Component({

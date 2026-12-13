@@ -1,7 +1,6 @@
 .navbar {
   display: flex;
   flex-direction: row;
-  gap: 0.5rem;
   outline: 1px solid var(--bg-primary);
   border-bottom: solid 1px var(--border-subtle);
   padding: 0 15px;
@@ -39,23 +38,73 @@
     display: flex;
     align-items: center;
     justify-content: start;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    background-color: var(--bg-primary);
+    gap: 0.65rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    color: var(--text-secondary);
     font-size: 0.8125rem;
-    font-weight: 300;
-    min-width: 150px;
+    font-weight: 400;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
 
     &--active {
+      background-color: color-mix(in srgb, var(--accent-primary) 16%, transparent);
+      color: var(--text-primary);
       font-weight: 600;
-      border-left: 3px solid var(--accent-primary);
     }
+  }
+
+  // The page's illustration from the overview, so the page is recognized by it in both places.
+  &__dropdown-image {
+    flex-shrink: 0;
+    width: 40px;
+    height: 30px;
+    border-radius: 4px;
+    background-color: var(--bg-primary);
+    opacity: 0.75;
+    transition: opacity 0.15s ease;
+  }
+
+  &__dropdown-link:hover &__dropdown-image,
+  &__dropdown-link:focus-visible &__dropdown-image,
+  &__dropdown-link--active &__dropdown-image {
+    opacity: 1;
   }
 }
 
 .dropdown__panel-wrapper {
-  background-color: var(--bg-primary);
-  width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 230px;
+  padding: 6px;
+  background-color: var(--bg-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 55%);
+  animation: dropdown-open 0.16s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes dropdown-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
