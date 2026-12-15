@@ -164,6 +164,7 @@ export interface FileMetrics {
 export function repositoryContext(sources: RepositorySources, lang: string): RepositoryContext {
   const { summary, leadAuthors, hotspots, codeAges } = sources;
   const top = topHotspots(hotspots ?? [], lang);
+  const staticAnalysis = summary?.details.staticAnalysis ?? null;
 
   return {
     analysisRange: summary ? analysisRange(summary) : null,
@@ -174,10 +175,11 @@ export function repositoryContext(sources: RepositorySources, lang: string): Rep
     hotspotByPath: new Map(hotspots?.map((item) => [item.path, item.normalizedValue])),
     hotspotPaths: new Set(top.map((item) => item.path)),
     hotspotThreshold: top.at(-1)?.normalizedValue ?? null,
-    complexityPer100Lines: summary
-      ? per100Lines(summary.details.staticAnalysis.complexity, summary.details.statistics.codeLines)
-      : null,
-    duplicatedLinesDensity: summary?.details.staticAnalysis.duplicatedLinesDensity ?? null,
+    complexityPer100Lines:
+      summary && staticAnalysis
+        ? per100Lines(staticAnalysis.complexity, summary.details.statistics.codeLines)
+        : null,
+    duplicatedLinesDensity: staticAnalysis?.duplicatedLinesDensity ?? null,
   };
 }
 

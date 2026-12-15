@@ -53,7 +53,7 @@ export interface RepositoryTrends {
 export interface RepositoryDetails {
   info: RepositoryInfo;
   statistics: RepositoryStatistics;
-  staticAnalysis: RepositoryStaticAnalysis;
+  staticAnalysis: RepositoryStaticAnalysis | null;
 }
 
 export interface RepositorySummary {

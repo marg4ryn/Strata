@@ -324,6 +324,19 @@ describe('fileMetrics', () => {
       expect(quality.duplicatedLinesDensity).toEqual({ value: 6, repository: null, scale: null });
     });
 
+    it('shows the values without a scale when the repository has no static analysis', () => {
+      const withNull = summary();
+      withNull.details.staticAnalysis = null;
+      const missing = summary();
+      delete (missing.details as Partial<typeof missing.details>).staticAnalysis;
+
+      for (const from of [withNull, missing]) {
+        const quality = metrics(details(), sources({ summary: from })).quality!;
+        expect(quality.complexityPer100Lines).toEqual({ value: 20, repository: null, scale: null });
+        expect(quality.duplicatedLinesDensity).toEqual({ value: 6, repository: null, scale: null });
+      }
+    });
+
     it('has no complexity per line for a file without lines of code', () => {
       const file = details({ info: { ...details().info, codeLines: 0 } });
 
