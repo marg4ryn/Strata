@@ -24,8 +24,7 @@
 // A column is never narrower than the width of a list section.
 $column-min-width: 18.75rem;
 $gap: 1.5rem;
-$sections:
-  analysis, statistics, quality, lines, authors, commits, dynamics, churn, file-types;
+$sections: analysis, statistics, quality, lines, authors, commits, dynamics, churn, file-types;
 
 /** The narrowest container in which the given number of columns fits. */
 @function columns-min-width($columns) {

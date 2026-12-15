@@ -1,4 +1,8 @@
-<table class="table" [class.table--compact]="compact()">
+<table
+  class="table"
+  [class.table--compact]="compact()"
+  [class.table--sticky-first-column]="stickyFirstColumn()"
+>
   <thead>
     <tr class="table__row">
       @for (col of columns(); track $index) {

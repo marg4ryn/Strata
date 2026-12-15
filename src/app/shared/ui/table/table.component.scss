@@ -97,6 +97,29 @@
     }
   }
 
+  // The first cell of each row stays at the left edge, over the cells scrolled under it.
+  &--sticky-first-column {
+    .table__header-cell:first-child,
+    .table__cell:first-child {
+      position: sticky;
+      left: 0;
+      background: var(--bg-primary);
+      box-shadow: inset -1px 0 0 var(--border-subtle);
+    }
+
+    // Over the other headers too, which stay at the top.
+    .table__header-cell:first-child {
+      z-index: 2;
+    }
+
+    .table__row--selected,
+    .table__row--focused {
+      .table__cell:first-child {
+        background: var(--bg-hover);
+      }
+    }
+  }
+
   &__cell {
     padding: 0.5rem 0.85rem;
     color: var(--text-primary);

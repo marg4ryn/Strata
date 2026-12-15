@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  model,
+  output,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { InfoTooltipComponent } from '../info-tooltip/info-tooltip.component';
@@ -21,7 +29,12 @@ export type TableRows = TableRow[];
 
 export type TableRowKey = string | number;
 
-type SortDirection = 'asc' | 'desc';
+export type SortDirection = 'asc' | 'desc';
+
+export interface TableSort {
+  columnIndex: number;
+  direction: SortDirection;
+}
 
 @Component({
   selector: 'app-table',
@@ -36,12 +49,16 @@ export class TableComponent {
   clickable = input<boolean>(false);
   compact = input<boolean>(false);
   sortable = input<boolean>(true);
+  initialSort = input<TableSort | null>(null);
+  stickyFirstColumn = input<boolean>(false);
 
   selectedRowKey = model<TableRowKey | null>(null);
   focusedRowKey = model<TableRowKey | null>(null);
+  /** A clickable row clicked, or chosen with Enter or Space, by its first cell. */
+  readonly rowClick = output<TableRowKey>();
 
-  sortColumnIndex = signal<number | null>(null);
-  sortDirection = signal<SortDirection>('desc');
+  sortColumnIndex = linkedSignal<number | null>(() => this.initialSort()?.columnIndex ?? null);
+  sortDirection = linkedSignal<SortDirection>(() => this.initialSort()?.direction ?? 'desc');
 
   sortedRows = computed(() => {
     const colIndex = this.sortColumnIndex();
@@ -92,6 +109,7 @@ export class TableComponent {
     if (this.clickable()) {
       const key = this.rowKey(row);
       this.selectedRowKey.set(this.selectedRowKey() === key ? null : key);
+      this.rowClick.emit(key);
     }
   }
 }

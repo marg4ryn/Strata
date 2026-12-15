@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { TableComponent } from './table.component';
-import type { TableColumn, TableRowKey, TableRows } from './table.component';
+import type { TableColumn, TableRowKey, TableRows, TableSort } from './table.component';
 
 const NAME = 0;
 const COUNT = 1;
@@ -43,8 +43,11 @@ const ROWS: TableRows[] = [
       [clickable]="clickable()"
       [compact]="compact()"
       [sortable]="sortable()"
+      [initialSort]="initialSort()"
+      [stickyFirstColumn]="stickyFirstColumn()"
       [(selectedRowKey)]="selected"
       [(focusedRowKey)]="focused"
+      (rowClick)="clicked.push($event)"
     />
   `,
 })
@@ -54,8 +57,11 @@ class HostComponent {
   readonly clickable = signal(false);
   readonly compact = signal(false);
   readonly sortable = signal(true);
+  readonly initialSort = signal<TableSort | null>(null);
+  readonly stickyFirstColumn = signal(false);
   readonly selected = signal<TableRowKey | null>(null);
   readonly focused = signal<TableRowKey | null>(null);
+  readonly clicked: TableRowKey[] = [];
 }
 
 describe('TableComponent', () => {
@@ -135,6 +141,16 @@ describe('TableComponent', () => {
       expect(rows()[0].cells).toHaveLength(0);
     });
 
+    it('keeps the first column in view only when asked', () => {
+      const table = () => fixture.nativeElement.querySelector('table') as HTMLTableElement;
+      expect(table().classList).not.toContain('table--sticky-first-column');
+
+      host.stickyFirstColumn.set(true);
+      fixture.detectChanges();
+
+      expect(table().classList).toContain('table--sticky-first-column');
+    });
+
     it('switches to the compact layout', () => {
       host.compact.set(true);
       fixture.detectChanges();
@@ -151,6 +167,26 @@ describe('TableComponent', () => {
         'none',
         'none',
       ]);
+    });
+
+    it('starts sorted as asked, with the column marked', () => {
+      host.initialSort.set({ columnIndex: COUNT, direction: 'desc' });
+      fixture.detectChanges();
+
+      expect(column(COUNT)).toEqual(['1,234', '5', '1']);
+      expect(headers()[COUNT].getAttribute('aria-sort')).toBe('descending');
+      expect(headers()[COUNT].querySelector('.table__sort-icon')).not.toBeNull();
+    });
+
+    it('lets the starting order be changed like any other', () => {
+      host.initialSort.set({ columnIndex: COUNT, direction: 'desc' });
+      fixture.detectChanges();
+
+      click(headers()[COUNT]);
+      expect(column(COUNT)).toEqual(['1', '5', '1,234']);
+
+      click(headers()[NAME]);
+      expect(column(NAME)).toEqual(['Cherry', 'Banana', 'Apple']);
     });
 
     it('makes headers keyboard-focusable', () => {
@@ -262,6 +298,15 @@ describe('TableComponent', () => {
       expect(host.selected()).toBeNull();
     });
 
+    it('reports every click on a row, and Enter and Space on it', () => {
+      click(rows()[0]);
+      click(rows()[0]);
+      press(rows()[1], 'Enter');
+      press(rows()[2], ' ');
+
+      expect(host.clicked).toEqual(['Banana', 'Banana', 'Apple', 'Cherry']);
+    });
+
     it('moves the selection to another clicked row', () => {
       click(rows()[0]);
       click(rows()[2]);
@@ -309,6 +354,7 @@ describe('TableComponent', () => {
 
       expect(host.focused()).toBeNull();
       expect(host.selected()).toBeNull();
+      expect(host.clicked).toEqual([]);
     });
   });
 });

@@ -259,30 +259,29 @@
         </div>
       </app-bar-chart-section>
 
-      <!-- t(analysisResults.tables.fileTypes.fileType.label, analysisResults.tables.fileTypes.files.label, analysisResults.tables.fileTypes.files.tooltip, analysisResults.tables.fileTypes.code.label, analysisResults.tables.fileTypes.code.tooltip, analysisResults.tables.fileTypes.blank.label, analysisResults.tables.fileTypes.blank.tooltip,analysisResults.tables.fileTypes.comments.label, analysisResults.tables.fileTypes.comments.tooltip) -->
+      <!-- t(analysisResults.tables.fileTypes.fileType.label, analysisResults.tables.fileTypes.files.label, analysisResults.tables.fileTypes.code.label, analysisResults.tables.fileTypes.blank.label, analysisResults.tables.fileTypes.comments.label) -->
       <app-table-section
         class="repository-details__file-types"
         [rows]="fileTypesRows()"
+        [initialSort]="{ columnIndex: 1, direction: 'desc' }"
+        [clickable]="true"
+        (rowClick)="openFileType($event)"
         [columns]="[
           { headerKey: 'analysisResults.tables.fileTypes.fileType.label', valueType: 'text' },
           {
             headerKey: 'analysisResults.tables.fileTypes.files.label',
-            tooltipKey: 'analysisResults.tables.fileTypes.files.tooltip',
             valueType: 'number',
           },
           {
             headerKey: 'analysisResults.tables.fileTypes.code.label',
-            tooltipKey: 'analysisResults.tables.fileTypes.code.tooltip',
             valueType: 'number',
           },
           {
             headerKey: 'analysisResults.tables.fileTypes.blank.label',
-            tooltipKey: 'analysisResults.tables.fileTypes.blank.tooltip',
             valueType: 'number',
           },
           {
             headerKey: 'analysisResults.tables.fileTypes.comments.label',
-            tooltipKey: 'analysisResults.tables.fileTypes.comments.tooltip',
             valueType: 'number',
           },
         ]"

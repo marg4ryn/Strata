@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import type { ComponentFixture } from '@angular/core/testing';
 import { Chart } from 'chart.js';
 
@@ -95,6 +96,7 @@ describe('RepositoryDetailsComponent', () => {
       providers: [
         { provide: AnalysisResultsFacade, useValue: { getRepositorySummary } },
         provideAnalysisCharts(),
+        provideRouter([]),
       ],
     });
   });
@@ -237,13 +239,46 @@ describe('RepositoryDetailsComponent', () => {
     expect(tables(element)).toEqual([
       {
         title: 'File Types',
-        headers: ['File Type', 'Files', 'Code', 'Blank', 'Comments'],
+        headers: [
+          'File Type',
+          '▲ Number of files',
+          'Lines of code',
+          'Blank lines',
+          'Comment lines',
+        ],
         rows: [
           ['TypeScript', '5', '70', '5', '15'],
           ['HTML', '3', '30', '5', '5'],
         ],
       },
     ]);
+  });
+
+  it('lists the file types with the most files first', async () => {
+    const [typeScript, html] = SUMMARY.details.statistics.fileTypeStatistics;
+    const element = await open({
+      ...SUMMARY,
+      details: {
+        ...SUMMARY.details,
+        statistics: { ...SUMMARY.details.statistics, fileTypeStatistics: [html, typeScript] },
+      },
+    });
+
+    const [fileTypes] = tables(element);
+    expect(fileTypes.rows.map(([type]) => type)).toEqual(['TypeScript', 'HTML']);
+    expect(element.querySelectorAll('th')[1].getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('opens the file types in the code city with the clicked type highlighted', async () => {
+    const element = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    element.querySelector<HTMLElement>('.repository-details__file-types tbody tr')!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['../code-city/file-types'], {
+      relativeTo: expect.anything(),
+      queryParams: { type: 'TypeScript' },
+    });
   });
 
   it('shows the whole name of each section on hover, as it can be cut', async () => {

@@ -6,6 +6,7 @@ import {
   computed,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { InfoTooltipComponent, ScrollToTopComponent } from '@app/shared/ui';
@@ -19,7 +20,10 @@ import { LineChartSectionComponent } from '../../../ui/data-sections/line-chart-
 import { BarChartSectionComponent } from '../../../ui/data-sections/bar-chart-section/bar-chart-section.component';
 import { TableSectionComponent } from '../../../ui/data-sections/table-section/table-section.component';
 import type { ChartDataPoint } from '../../../utils/aggregation/aggregation.utils';
-import type { TableRows } from '../../../ui/data-sections/table-section/table-section.component';
+import type {
+  TableRowKey,
+  TableRows,
+} from '../../../ui/data-sections/table-section/table-section.component';
 import type { RepositoryTrends } from '../../../models/repository-summary.model';
 
 @Component({
@@ -42,6 +46,8 @@ import type { RepositoryTrends } from '../../../models/repository-summary.model'
 })
 export class RepositoryDetailsComponent {
   private readonly facade = inject(AnalysisResultsFacade);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   id = input.required<string>();
 
@@ -80,6 +86,14 @@ export class RepositoryDetailsComponent {
       linesDeleted: series((day) => -day.linesDeleted),
     };
   });
+
+  /** Opens the file types in the code city, with the files of the given type highlighted. */
+  openFileType(type: TableRowKey): void {
+    this.router.navigate(['../code-city/file-types'], {
+      relativeTo: this.route,
+      queryParams: { type },
+    });
+  }
 
   /** After scrolling back to the top, the focus goes there too. */
   focusRepositoryLink(): void {

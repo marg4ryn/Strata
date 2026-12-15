@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -34,11 +35,16 @@ export class FileTypesComponent {
 
   readonly titleKey = marker('analysisResults.fileTypes.title');
 
-  /** The type clicked, and the type hovered, whose files the city highlights. */
-  readonly selectedGroup = signal<string | null>(null);
-  readonly hoveredGroup = signal<string | null>(null);
-
   id = input.required<string>();
+  /** The type to start with, from the `type` query parameter, such as from the summary. */
+  readonly type = input<string>();
+
+  /**
+   * The type clicked, and the type hovered, whose files the city highlights. The list scrolls to
+   * the clicked type, so one given in the address is in view as soon as the list loads.
+   */
+  readonly selectedGroup = linkedSignal<string | null>(() => this.type() ?? null);
+  readonly hoveredGroup = signal<string | null>(null);
 
   resource = pageResource(
     () => this.facade.getFileExtensions(this.id()),

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
@@ -22,11 +22,12 @@ const FILES: FileExtension[] = [
   imports: [FileTypesComponent, NgTemplateOutlet],
   providers: [CodeCityStateService],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-file-types id="analysis-1" />
+  template: `<app-file-types id="analysis-1" [type]="type()" />
     <div class="sidebar"><ng-container [ngTemplateOutlet]="state.template()" /></div>`,
 })
 class ShellComponent {
   readonly state = inject(CodeCityStateService);
+  readonly type = signal<string | undefined>(undefined);
 }
 
 /**
@@ -125,6 +126,34 @@ describe('FileTypesComponent', () => {
     expect(coloredPaths()).toEqual(['src/a.css']);
 
     types()[2].click();
+    await settle();
+
+    expect(coloredPaths()).toHaveLength(5);
+  });
+
+  it('starts with the type given in the address selected, highlighted and scrolled to', async () => {
+    const scrolled: Element[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this);
+    });
+
+    fixture.componentInstance.type.set('CSS');
+    await settle();
+
+    const css = types().find((type) => type.dataset['key'] === 'CSS')!;
+    expect(css.getAttribute('aria-pressed')).toBe('true');
+    expect(coloredPaths()).toEqual(['src/a.css']);
+    expect(scrolled).toContain(css);
+    vi.restoreAllMocks();
+  });
+
+  it('lets the type from the address be clicked off like any other', async () => {
+    fixture.componentInstance.type.set('CSS');
+    await settle();
+
+    types()
+      .find((type) => type.dataset['key'] === 'CSS')!
+      .click();
     await settle();
 
     expect(coloredPaths()).toHaveLength(5);

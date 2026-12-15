@@ -679,13 +679,10 @@
       "fileTypes": {
         "title": "Typy plików",
         "fileType": { "label": "Typ pliku" },
-        "files": { "label": "Pliki", "tooltip": "Liczba plików o danym typie." },
-        "code": { "label": "Kod", "tooltip": "Liczba linii kodu w plikach o danym typie." },
-        "blank": { "label": "Puste", "tooltip": "Liczba linii pustych w plikach o danym typie." },
-        "comments": {
-          "label": "Komentarze",
-          "tooltip": "Liczba linii komentarzy w plikach o danym typie."
-        }
+        "files": { "label": "Liczba plików" },
+        "code": { "label": "Linie kodu" },
+        "blank": { "label": "Linie puste" },
+        "comments": { "label": "Linie komentarzy" }
       }
     },
 

@@ -8,7 +8,14 @@
   <ng-container slot="content">
     @if (columns().length > 0) {
       <div class="table-section__scroll">
-        <app-table [columns]="columns()" [rows]="rows()" />
+        <app-table
+          [columns]="columns()"
+          [rows]="rows()"
+          [initialSort]="initialSort()"
+          [stickyFirstColumn]="true"
+          [clickable]="clickable()"
+          (rowClick)="rowClick.emit($event)"
+        />
       </div>
     } @else {
       <span class="table-section__no-data">
