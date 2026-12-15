@@ -1,0 +1,105 @@
+<app-data-section class="analysis-section">
+  <ng-container slot="header">
+    <ng-content />
+  </ng-container>
+
+  <ng-container slot="content">
+    @let analysis = info();
+    <dl class="analysis-section__facts">
+      <div class="analysis-section__fact">
+        <dt>{{ 'analysisResults.repositoryDetails.analysis.repository.label' | transloco }}</dt>
+        <dd class="analysis-section__repository">
+          @if (hasValue(analysis.repositoryOwner) && hasValue(analysis.repositoryName)) {
+            <span class="analysis-section__repository-name"
+              >{{ analysis.repositoryOwner }}/{{ analysis.repositoryName }}</span
+            >
+          } @else {
+            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+          }
+          @if (hasValue(analysis.repositoryUrl) && hasValue(analysis.repositoryPlatform)) {
+            <a
+              #repositoryLink
+              class="analysis-section__platform"
+              [class]="platformClass()"
+              [href]="analysis.repositoryUrl"
+              [title]="
+                'analysisResults.repositoryDetails.analysis.linkTitle'
+                  | transloco: { owner: analysis.repositoryOwner, name: analysis.repositoryName }
+              "
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ analysis.repositoryPlatform }}
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <path d="M15 3h6v6" />
+                <path d="M10 14 21 3" />
+              </svg>
+            </a>
+          }
+        </dd>
+      </div>
+
+      <div class="analysis-section__fact">
+        <dt>{{ 'analysisResults.repositoryDetails.analysis.range.label' | transloco }}</dt>
+        <dd>
+          @if (
+            hasValue(analysis.analysisRangeStartDate) && hasValue(analysis.analysisRangeEndDate)
+          ) {
+            <!-- The dates break only between each other, never inside one. -->
+            <span class="analysis-section__nowrap">{{
+              analysis.analysisRangeStartDate | localizedDate
+            }}</span>
+            –
+            <span class="analysis-section__nowrap">{{
+              analysis.analysisRangeEndDate | localizedDate
+            }}</span>
+          } @else {
+            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+          }
+        </dd>
+      </div>
+
+      <!-- The end is left out: it follows from the start and the duration. -->
+      <div class="analysis-section__fact">
+        <dt>{{ 'analysisResults.repositoryDetails.analysis.started.label' | transloco }}</dt>
+        <dd>
+          @if (hasValue(analysis.analysisStartedAt)) {
+            <span class="analysis-section__nowrap">{{
+              analysis.analysisStartedAt | localizedDate: { timeStyle: 'medium' }
+            }}</span>
+          } @else {
+            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+          }
+          @if (hasValue(analysis.analysisTimeInSeconds)) {
+            <span class="analysis-section__duration">{{
+              'analysisResults.repositoryDetails.analysis.duration.value'
+                | transloco: { duration: analysis.analysisTimeInSeconds | localizedDuration }
+            }}</span>
+          }
+        </dd>
+      </div>
+
+      <div class="analysis-section__fact analysis-section__fact--id">
+        <dt>{{ 'analysisResults.repositoryDetails.analysis.id.label' | transloco }}</dt>
+        @if (hasValue(analysis.id)) {
+          <dd class="analysis-section__id">{{ analysis.id }}</dd>
+        } @else {
+          <dd>
+            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+          </dd>
+        }
+      </div>
+    </dl>
+  </ng-container>
+</app-data-section>

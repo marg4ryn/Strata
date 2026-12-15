@@ -6,7 +6,6 @@ import {
   computed,
   viewChild,
 } from '@angular/core';
-import type { ElementRef } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { InfoTooltipComponent, ScrollToTopComponent } from '@app/shared/ui';
@@ -14,6 +13,7 @@ import { pageResource } from '../../../utils/page-resource/page-resource.utils';
 import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import { ListSectionComponent } from '../../../ui/data-sections/list-section/list-section.component';
+import { AnalysisSectionComponent } from '../../../ui/data-sections/analysis-section/analysis-section.component';
 import { DoughnutChartSectionComponent } from '../../../ui/data-sections/doughnut-chart-section/doughnut-chart-section.component';
 import { LineChartSectionComponent } from '../../../ui/data-sections/line-chart-section/line-chart-section.component';
 import { BarChartSectionComponent } from '../../../ui/data-sections/bar-chart-section/bar-chart-section.component';
@@ -27,6 +27,7 @@ import type { RepositoryTrends } from '../../../models/repository-summary.model'
   imports: [
     ResourcePageComponent,
     TranslocoPipe,
+    AnalysisSectionComponent,
     ListSectionComponent,
     DoughnutChartSectionComponent,
     LineChartSectionComponent,
@@ -44,8 +45,8 @@ export class RepositoryDetailsComponent {
 
   id = input.required<string>();
 
-  /** The first thing on the page that can take focus: the link to the repository. */
-  private readonly repositoryLink = viewChild<ElementRef<HTMLElement>>('repositoryLink');
+  /** Holds the first thing on the page that can take focus: the link to the repository. */
+  private readonly analysisSection = viewChild(AnalysisSectionComponent);
 
   resource = pageResource(
     () => this.facade.getRepositorySummary(this.id()),
@@ -82,7 +83,7 @@ export class RepositoryDetailsComponent {
 
   /** After scrolling back to the top, the focus goes there too. */
   focusRepositoryLink(): void {
-    this.repositoryLink()?.nativeElement.focus({ preventScroll: true });
+    this.analysisSection()?.focusRepositoryLink();
   }
 
   readonly fileTypesRows = computed<TableRows[]>(() =>

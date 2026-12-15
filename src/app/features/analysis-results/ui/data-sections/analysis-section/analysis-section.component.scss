@@ -1,0 +1,119 @@
+.analysis-section {
+  // The facts under one another, spread over the height of the section.
+  &__facts {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    gap: 1rem;
+    margin: 0;
+  }
+
+  // Two sizes, as in the lists beside: the labels smaller and dimmer than the values.
+  &__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+
+    dt {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    // The ID fills the width on one line; the font gets smaller only when even that is too
+    // narrow. A monospaced character is about 0.6em wide, so 36 characters (a UUID) fit in 22em.
+    &--id {
+      container-type: inline-size;
+    }
+  }
+
+  // The name, and beside it the platform, which moves under it when there is no room.
+  &__fact &__repository {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+  }
+
+  // Repository names are case-sensitive and matter whole, so they wrap anywhere.
+  &__repository-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  // The link to the repository, on the platform that hosts it.
+  &__platform {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: var(--accent-fill);
+    color: var(--text-primary);
+    transition: filter 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      filter: brightness(0.85);
+    }
+
+    // In the colours of the platform, as its mark looks on a dark background.
+    &--github {
+      background: #f0f6fc;
+      color: #1f2328;
+    }
+
+    &--gitlab {
+      background: #fc6d26;
+      color: #171321;
+    }
+
+    &--bitbucket {
+      background: #0052cc;
+      color: #fff;
+    }
+  }
+
+  &__nowrap {
+    white-space: nowrap;
+  }
+
+  // Under the start, as it matters less.
+  &__duration {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+
+  // Selected whole with one click, to be copied. As specific as the values' size, to replace it.
+  &__fact &__id {
+    display: block;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: min(0.875rem, 100cqi / 22);
+    white-space: nowrap;
+    user-select: all;
+    color: var(--text-primary);
+  }
+
+  &__no-value {
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-style: italic;
+    color: var(--text-disabled);
+  }
+}

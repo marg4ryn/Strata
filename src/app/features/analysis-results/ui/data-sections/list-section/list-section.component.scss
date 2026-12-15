@@ -45,23 +45,6 @@
     }
   }
 
-  // The value fills the row on one line; the font gets smaller only when even that is too narrow.
-  // A monospaced character is about 0.6em wide, so 36 characters (a UUID) fit in 22em.
-  &__list &__row--stacked {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-    container-type: inline-size;
-
-    dd {
-      max-width: none;
-      text-align: left;
-      white-space: nowrap;
-      font-family: 'SFMono-Regular', Consolas, monospace;
-      font-size: min(0.875rem, 100cqi / 22);
-    }
-  }
-
   // Short and on one line: wrapped text leaves the value's box wider than its lines.
   &__no-data {
     white-space: nowrap;

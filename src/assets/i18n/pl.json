@@ -452,13 +452,13 @@
 
     "repositoryDetails": {
       "analysis": {
+        "title": "Informacje o analizie",
         "linkTitle": "Otwórz repozytorium {{owner}}/{{name}}",
-        "id": { "label": "ID analizy" },
-        "rangeStart": { "label": "Zakres analizy: od" },
-        "rangeEnd": { "label": "Zakres analizy: do" },
-        "started": { "label": "Rozpoczęcie analizy" },
-        "completed": { "label": "Zakończenie analizy" },
-        "duration": { "label": "Czas trwania" }
+        "repository": { "label": "Repozytorium" },
+        "range": { "label": "Analizowany okres" },
+        "started": { "label": "Rozpoczęcie" },
+        "duration": { "value": "Trwała {{duration}}" },
+        "id": { "label": "ID analizy" }
       },
 
       "statistics": {

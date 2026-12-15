@@ -453,13 +453,13 @@
 
     "repositoryDetails": {
       "analysis": {
+        "title": "About the analysis",
         "linkTitle": "Open repository {{owner}}/{{name}}",
-        "id": { "label": "Analysis ID" },
-        "rangeStart": { "label": "Analysis range: from" },
-        "rangeEnd": { "label": "Analysis range: to" },
-        "started": { "label": "Analysis started" },
-        "completed": { "label": "Analysis completed" },
-        "duration": { "label": "Analysis duration" }
+        "repository": { "label": "Repository" },
+        "range": { "label": "Analysed period" },
+        "started": { "label": "Started" },
+        "duration": { "value": "Took {{duration}}" },
+        "id": { "label": "Analysis ID" }
       },
 
       "statistics": {

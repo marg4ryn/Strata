@@ -2,77 +2,15 @@
   <ng-template #content let-data>
     <div class="repository-details">
       @let info = data?.details?.info;
-      <!-- t(analysisResults.repositoryDetails.analysis.id.label, analysisResults.repositoryDetails.analysis.rangeStart.label, analysisResults.repositoryDetails.analysis.rangeEnd.label, analysisResults.repositoryDetails.analysis.started.label, analysisResults.repositoryDetails.analysis.completed.label, analysisResults.repositoryDetails.analysis.duration.label) -->
-      <app-list-section
-        class="repository-details__analysis"
-        [items]="[
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.id.label',
-            value: info.id,
-            valueType: 'text',
-            stacked: true,
-          },
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.rangeStart.label',
-            value: info.analysisRangeStartDate,
-            valueType: 'date',
-          },
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.rangeEnd.label',
-            value: info.analysisRangeEndDate,
-            valueType: 'date',
-          },
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.started.label',
-            value: info.analysisStartedAt,
-            valueType: 'dateTime',
-          },
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.completed.label',
-            value: info.analysisFinishedAt,
-            valueType: 'dateTime',
-          },
-          {
-            labelKey: 'analysisResults.repositoryDetails.analysis.duration.label',
-            value: info.analysisTimeInSeconds,
-            valueType: 'duration',
-          },
-        ]"
-      >
-        <!-- The name matters, so it wraps onto more lines instead of being cut. -->
-        <div class="section-title section-title--repository">
-          <a
-            #repositoryLink
-            class="section-title__link"
-            [href]="info.repositoryUrl"
-            [title]="
-              'analysisResults.repositoryDetails.analysis.linkTitle'
-                | transloco: { owner: info.repositoryOwner, name: info.repositoryName }
-            "
-            target="_blank"
-            rel="noopener noreferrer"
+      <app-analysis-section class="repository-details__analysis" [info]="info">
+        <div class="section-title">
+          <span
+            class="section-title__label"
+            [title]="'analysisResults.repositoryDetails.analysis.title' | transloco"
+            >{{ 'analysisResults.repositoryDetails.analysis.title' | transloco }}</span
           >
-            {{ info.repositoryOwner }}/{{ info.repositoryName }}
-            <svg
-              class="section-title__link-icon"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <path d="M15 3h6v6" />
-              <path d="M10 14 21 3" />
-            </svg>
-          </a>
-          <span class="section-title__badge">{{ info.repositoryPlatform }}</span>
         </div>
-      </app-list-section>
+      </app-analysis-section>
 
       @let statistics = data?.details?.statistics;
       <!-- t(analysisResults.repositoryDetails.statistics.uniqueAuthors.label, analysisResults.repositoryDetails.statistics.uniqueAuthors.info, analysisResults.repositoryDetails.statistics.activeAuthors.label, analysisResults.repositoryDetails.statistics.activeAuthors.info, analysisResults.repositoryDetails.statistics.commits.label, analysisResults.repositoryDetails.statistics.commits.info, analysisResults.repositoryDetails.statistics.files.label, analysisResults.repositoryDetails.statistics.fileTypes.label) -->

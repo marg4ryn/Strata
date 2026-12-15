@@ -164,18 +164,28 @@ describe('RepositoryDetailsComponent', () => {
   it('shows the analysis, the statistics and the code quality of the repository', async () => {
     const element = await open();
 
+    const analysis = element.querySelector('app-analysis-section')!;
+    expect(text(analysis.querySelector('h2')!)).toBe('About the analysis');
+    // The pieces of a value are shown apart, so their text is joined by spaces.
+    const pieces = (element: Element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const found: string[] = [];
+      while (walker.nextNode()) found.push(walker.currentNode.textContent!);
+      return found.join(' ').replace(/\s+/g, ' ').trim();
+    };
+    expect(
+      Array.from(analysis.querySelectorAll('.analysis-section__fact'), (fact) => [
+        text(fact.querySelector('dt')!),
+        pieces(fact.querySelector('dd')!),
+      ]),
+    ).toEqual([
+      ['Repository', 'example/repository GitHub'],
+      ['Analysed period', 'Jan 1, 2026 – Jan 31, 2026'],
+      ['Started', 'Feb 1, 2026, 10:00:00 AM Took 1m 0s'],
+      ['Analysis ID', 'analysis-1'],
+    ]);
+
     expect(lists(element)).toEqual([
-      {
-        title: 'example/repository GitHub',
-        rows: [
-          ['Analysis ID', 'analysis-1'],
-          ['Analysis range: from', 'Jan 1, 2026'],
-          ['Analysis range: to', 'Jan 31, 2026'],
-          ['Analysis started', 'Feb 1, 2026, 10:00:00 AM'],
-          ['Analysis completed', 'Feb 1, 2026, 10:01:00 AM'],
-          ['Analysis duration', '1m 0s'],
-        ],
-      },
       {
         title: 'Repository statistics',
         rows: [
@@ -198,7 +208,7 @@ describe('RepositoryDetailsComponent', () => {
       },
     ]);
 
-    const link = element.querySelector<HTMLAnchorElement>('.section-title__link')!;
+    const link = element.querySelector<HTMLAnchorElement>('.analysis-section__platform')!;
     expect(link.href).toBe('https://github.com/example/repository');
     expect(link.title).toBe('Open repository example/repository');
   });
@@ -245,7 +255,7 @@ describe('RepositoryDetailsComponent', () => {
     const element = await open();
 
     const labels = Array.from(element.querySelectorAll('.section-title__label'));
-    expect(labels).toHaveLength(9);
+    expect(labels).toHaveLength(10);
     expect(labels.map((label) => label.getAttribute('title'))).toEqual(labels.map(text));
   });
 
@@ -276,7 +286,7 @@ describe('RepositoryDetailsComponent', () => {
 
     expect(text(backToTop)).toBe('Back to top');
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
-    expect(document.activeElement).toBe(element.querySelector('.section-title__link'));
+    expect(document.activeElement).toBe(element.querySelector('.analysis-section__platform'));
     vi.unstubAllGlobals();
   });
 });
