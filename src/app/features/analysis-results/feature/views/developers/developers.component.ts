@@ -6,6 +6,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { map } from 'rxjs';
 
+import { UI_VARIANTS_TOKEN } from '@app/core/ui-variants';
 import { DropdownComponent, LocalizedDatePipe, LocalizedNumberPipe } from '@app/shared/ui';
 import type { DropdownOption } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
@@ -46,6 +47,9 @@ export class DevelopersComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly breakpointObserver = inject(BreakpointObserver);
+
+  /** The look of the list under study: 'a' rows, 'b' cards in a grid. */
+  protected readonly variant = inject(UI_VARIANTS_TOKEN).developerList;
 
   readonly id = input.required<string>();
   /** The name of the selected developer, from the `developer` query parameter. */
@@ -109,6 +113,14 @@ export class DevelopersComponent {
 
   protected share(commits: number): number {
     return commitShare(commits, this.totalCommits());
+  }
+
+  /** Up to two letters for the card: of the first and last word, or the first two of one word. */
+  protected initials(name: string): string {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    const letters =
+      words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '').slice(0, 2);
+    return letters.toUpperCase();
   }
 
   protected onQueryInput(event: Event): void {

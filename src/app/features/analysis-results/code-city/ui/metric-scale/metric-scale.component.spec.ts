@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
+import { UI_VARIANTS } from '@app/core/ui-variants';
+
 import { MetricScaleComponent } from './metric-scale.component';
 
 describe('MetricScaleComponent', () => {
@@ -58,7 +60,7 @@ describe('MetricScaleComponent', () => {
   });
 
   it('splits the track into bands from safe to risky only for a risk', () => {
-    const scale = render({ position: 0.5 });
+    const scale = render({ position: 0.5, variant: 'a' });
     const track = () => scale.querySelector('.metric-scale__track')!;
     const bands = () =>
       Array.from(track().querySelectorAll('.metric-scale__segment'), (band) =>
@@ -75,6 +77,20 @@ describe('MetricScaleComponent', () => {
       'metric-scale__segment--mid',
       'metric-scale__segment--high',
     ]);
+  });
+
+  it('draws a risk as one gradient instead of bands in variants B and C', () => {
+    const scale = render({ position: 0.5, tone: 'risk', variant: 'b' });
+    const track = () => scale.querySelector('.metric-scale__track')!;
+    expect(track().classList).toContain('metric-scale__track--risk-edges');
+    expect(track().classList).not.toContain('metric-scale__track--risk');
+    expect(track().querySelector('.metric-scale__segment')).toBeNull();
+
+    fixture.componentRef.setInput('variant', 'c');
+    fixture.detectChanges();
+    expect(track().classList).toContain('metric-scale__track--risk-gradient-gray');
+    expect(track().classList).not.toContain('metric-scale__track--risk-edges');
+    expect(track().querySelector('.metric-scale__segment')).toBeNull();
   });
 
   it('colors the track in the blue of the code age for an age', () => {
@@ -94,5 +110,18 @@ describe('MetricScaleComponent', () => {
     scale = render({ position: 0.5, startLabel: 'Low', endLabel: 'High' });
     const labels = scale.querySelectorAll('.metric-scale__labels span');
     expect(Array.from(labels, (label) => label.textContent)).toEqual(['Low', 'High']);
+  });
+
+  it('shows the variant set for the study, unless given another', () => {
+    const scale = render({ position: 0.5 });
+    expect(scale.classList).toContain(`metric-scale--variant-${UI_VARIANTS.metricScale}`);
+
+    const other = (['a', 'b', 'c'] as const).find(
+      (variant) => variant !== UI_VARIANTS.metricScale,
+    )!;
+    fixture.componentRef.setInput('variant', other);
+    fixture.detectChanges();
+    expect(scale.classList).toContain(`metric-scale--variant-${other}`);
+    expect(scale.classList).not.toContain(`metric-scale--variant-${UI_VARIANTS.metricScale}`);
   });
 });

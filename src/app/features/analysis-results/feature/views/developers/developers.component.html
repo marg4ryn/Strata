@@ -63,7 +63,47 @@
           </p>
 
           <div class="developers__list">
-            @if (shown().length > 0) {
+            @if (shown().length > 0 && variant === 'b') {
+              <ul class="developer-cards">
+                @for (item of shown(); track item.name) {
+                  <li>
+                    <button
+                      type="button"
+                      class="developer-card"
+                      [class.developer-card--selected]="item.name === developer()"
+                      [class.developer-card--inactive]="!item.isActive"
+                      [attr.aria-current]="item.name === developer() ? 'true' : null"
+                      (click)="select(item.name)"
+                    >
+                      <span class="developer-card__avatar" aria-hidden="true">{{
+                        initials(item.name)
+                      }}</span>
+                      <span class="developer-card__name">{{ item.name }}</span>
+                      @if (!item.isActive) {
+                        <span class="developer-card__badge">{{
+                          'analysisResults.developers.status.inactive' | transloco
+                        }}</span>
+                      }
+                      <span class="developer-card__commits">{{
+                        'analysisResults.developers.commits'
+                          | transloco: { count: item.commits | localizedNumber }
+                      }}</span>
+                      <span class="developer-card__share">
+                        <span class="developer-card__share-bar" aria-hidden="true">
+                          <span
+                            class="developer-card__share-fill"
+                            [style.width.%]="share(item.commits)"
+                          ></span>
+                        </span>
+                        <span class="developer-card__share-value">{{
+                          share(item.commits) | localizedNumber: '1.0-0' : 'percent'
+                        }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else if (shown().length > 0) {
               <ul class="developers__items">
                 @for (item of shown(); track item.name) {
                   <li>

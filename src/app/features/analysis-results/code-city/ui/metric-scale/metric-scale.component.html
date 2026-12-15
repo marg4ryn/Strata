@@ -9,10 +9,12 @@
 >
   <div
     class="metric-scale__track"
-    [class.metric-scale__track--risk]="tone() === 'risk'"
+    [class.metric-scale__track--risk]="tone() === 'risk' && variant() === 'a'"
+    [class.metric-scale__track--risk-edges]="tone() === 'risk' && variant() === 'b'"
+    [class.metric-scale__track--risk-gradient-gray]="tone() === 'risk' && variant() === 'c'"
     [class.metric-scale__track--age]="tone() === 'age'"
   >
-    @if (tone() === 'risk') {
+    @if (tone() === 'risk' && variant() === 'a') {
       <span class="metric-scale__segment metric-scale__segment--low"></span>
       <span class="metric-scale__segment metric-scale__segment--mid"></span>
       <span class="metric-scale__segment metric-scale__segment--high"></span>

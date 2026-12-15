@@ -23,6 +23,22 @@
       gap: 3px;
       background: none;
     }
+
+    // Variant B of the risk: a gray scale whose ends fade into safe green and risky red.
+    &--risk-edges {
+      background: linear-gradient(
+        to right,
+        #2f8f57,
+        var(--border-strong) 25%,
+        var(--border-strong) 75%,
+        #c0393f
+      );
+    }
+
+    // Variant C of the risk: one gradient from safe through neutral to risky.
+    &--risk-gradient-gray {
+      background: linear-gradient(to right, #2f8f57, var(--border-strong), #c0393f);
+    }
   }
 
   &__segment {
