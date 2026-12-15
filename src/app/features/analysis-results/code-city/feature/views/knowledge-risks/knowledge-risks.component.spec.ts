@@ -93,8 +93,31 @@ describe('KnowledgeRisksComponent', () => {
       ['No clear owner', '1'],
       ['Abandoned', '0'],
       ['Balanced', '0'],
-      ['Unknown', '0'],
     ]);
+  });
+
+  it('lists the unknown risk, once, only when some file has a risk the app does not know', async () => {
+    fixture.destroy();
+    getKnowledgeRisksDetails.mockResolvedValue([
+      ...FILES,
+      file('src/d.ts', 'UNKNOWN'),
+      file('src/e.ts', 'NEW_RISK' as KnowledgeRisksDetails['knowledgeRisk']),
+      file('src/f.ts', null as unknown as KnowledgeRisksDetails['knowledgeRisk']),
+    ]);
+    fixture = TestBed.createComponent(ShellComponent);
+    state = fixture.componentInstance.state;
+    await settle();
+
+    const unknown = risks().filter(
+      (risk) => text(risk.querySelector('.feature-list__name')) === 'Unknown',
+    );
+    expect(unknown).toHaveLength(1);
+    expect(text(unknown[0].querySelector('.feature-list__value'))).toBe('3');
+
+    unknown[0].dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+
+    expect(coloredPaths()).toEqual(['src/d.ts', 'src/e.ts', 'src/f.ts']);
   });
 
   it('colors every file in the city by its risk', () => {

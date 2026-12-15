@@ -61,21 +61,25 @@ export class KnowledgeRisksComponent {
     groupColorData(
       (this.resource.hasValue() ? this.resource.value() : []).map((item) => ({
         path: item.path,
-        group: item.knowledgeRisk ?? '-',
+        group: riskGroup(item.knowledgeRisk),
         color: knowledgeRiskColor(item.knowledgeRisk),
       })),
       this.hoveredGroup() ?? this.selectedGroup(),
     ),
   );
 
-  /** Every risk, also those of no file, the most common first. */
+  /**
+   * Every known risk, also those of no file, the most common first. The unknown one is listed
+   * only when some file has it.
+   */
   knowledgeRiskItems = computed<CodeCityGroupItem[]>(() => {
     if (!this.resource.hasValue()) return [];
 
-    const counts = new Map<KnowledgeRisk, number>(KNOWLEDGE_RISKS.map((risk) => [risk, 0]));
+    const counts = new Map<KnowledgeRisk, number>(ALWAYS_LISTED.map((risk) => [risk, 0]));
 
     for (const item of this.resource.value()) {
-      counts.set(item.knowledgeRisk ?? '-', (counts.get(item.knowledgeRisk ?? '-') ?? 0) + 1);
+      const group = riskGroup(item.knowledgeRisk);
+      counts.set(group, (counts.get(group) ?? 0) + 1);
     }
 
     return Array.from(counts, ([risk, count]) => ({
@@ -93,4 +97,15 @@ export class KnowledgeRisksComponent {
       onCleanup(() => this.state.colorData.set([]));
     });
   }
+}
+
+/** The risks listed even when no file has them: all but the unknown one. */
+const ALWAYS_LISTED = KNOWLEDGE_RISKS.filter((risk) => risk !== 'UNKNOWN');
+
+/**
+ * The group of a file's risk. A risk the app does not know, or none, is unknown, so all such
+ * files are in one group, which the list and the city both use.
+ */
+function riskGroup(risk: string | null | undefined): KnowledgeRisk {
+  return KNOWLEDGE_RISKS.find((known) => known === risk) ?? 'UNKNOWN';
 }
