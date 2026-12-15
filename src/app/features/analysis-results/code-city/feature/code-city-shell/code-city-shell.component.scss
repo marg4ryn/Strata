@@ -12,70 +12,19 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  // Never more than half the window, so the city keeps room however wide the column was set.
-  --sidebar-column: min(var(--sidebar-width, 330px), 50vw);
 
   &__mobile-notice {
     display: none;
   }
 
-  &__sidebar {
+  &__main {
     position: absolute;
-    z-index: 1;
-    inset: 0 auto 0 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    // The middle row is the gap between the panels, which holds the handle.
-    grid-template-rows:
-      minmax(0, var(--upper-panel-rows, 1fr))
-      1rem
-      minmax(0, var(--lower-panel-rows, 1fr));
-    width: var(--sidebar-column);
-    padding: 1rem;
-    border-right: 1px solid var(--border-subtle);
-    background: var(--bg-primary);
-  }
-
-  // The city takes the whole width.
-  &--sidebar-closed {
-    --sidebar-column: 0px;
-  }
-
-  &--sidebar-closed &__sidebar {
-    display: none;
-  }
-
-  // A tab on the left edge, halfway down, that slides the column out again.
-  &__open-sidebar {
-    position: absolute;
-    z-index: 1;
-    top: 50%;
-    left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 3rem;
-    padding: 0;
-    transform: translateY(-50%);
-    border: 1px solid var(--border-subtle);
-    border-left: none;
-    border-radius: 0 0.5rem 0.5rem 0;
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: color 0.15s ease;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--accent-primary);
-    }
+    inset: 0;
   }
 
   &__code-city {
     position: absolute;
     inset: 0;
-    inset-inline-start: var(--sidebar-column);
     overflow: hidden;
   }
 
@@ -89,113 +38,6 @@
     position: absolute;
     bottom: 1rem;
     right: 1rem;
-  }
-
-  &__resize-handle {
-    display: block;
-    position: relative;
-    z-index: 2;
-    outline: none;
-    touch-action: none;
-
-    // The line along the handle, and the grip in its middle that shows it can be dragged.
-    &::after,
-    &::before {
-      content: '';
-      position: absolute;
-      transition: background-color 0.15s ease;
-    }
-
-    &::after {
-      border-radius: 1px;
-    }
-
-    &::before {
-      z-index: 1;
-      border-radius: 999px;
-      background: var(--text-disabled);
-    }
-
-    &:hover,
-    &:focus-visible,
-    &.resize-handle--dragging {
-      &::after,
-      &::before {
-        background: var(--accent-primary);
-      }
-    }
-
-    &--panels {
-      cursor: row-resize;
-
-      &::after {
-        inset: calc(50% - 0.5px) 0;
-        background: var(--border-subtle);
-      }
-
-      &::before {
-        top: calc(50% - 2px);
-        left: calc(50% - 14px);
-        width: 28px;
-        height: 4px;
-      }
-    }
-
-    // Over the right edge of the column, along its whole height; the column's border is the
-    // line until the handle is used.
-    &--sidebar {
-      position: absolute;
-      top: 0;
-      right: -5px;
-      bottom: 0;
-      width: 9px;
-      cursor: col-resize;
-
-      &::after {
-        inset: 0 3px;
-        background: transparent;
-      }
-
-      &::before {
-        top: calc(50% - 14px);
-        left: calc(50% - 2px);
-        width: 4px;
-        height: 28px;
-      }
-    }
-  }
-
-  // The pages' lists and the explorer size themselves with these variables.
-  &__panel {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
-    height: 100%;
-    --code-city-panel-height: 100%;
-    --code-city-panel-min-height: 0;
-    --code-city-panel-max-height: none;
-  }
-
-  // Leaves the layout to the panel. It wraps the content, because the shell's styles do not
-  // reach the elements of a page's template.
-  &__panel-content {
-    display: contents;
-
-    &--hidden {
-      display: none;
-    }
-  }
-
-  // Written like the heading of a panel.
-  &__panel-name {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-transform: uppercase;
   }
 }
 
@@ -216,30 +58,7 @@
       text-align: center;
     }
 
-    &__sidebar {
-      position: relative;
-      inset: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-      width: auto;
-      padding: 1.5rem 2rem 2rem 2rem;
-      border-right: none;
-      background: none;
-    }
-
-    &__panel {
-      height: auto;
-      flex: none;
-      --code-city-panel-height: auto;
-      --code-city-panel-min-height: 300px;
-      --code-city-panel-max-height: 600px;
-    }
-
-    &__code-city,
-    &__searchbar,
-    &__pause-play-button,
-    &__resize-handle {
+    &__main {
       display: none;
     }
   }

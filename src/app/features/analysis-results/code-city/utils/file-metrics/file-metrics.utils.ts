@@ -13,7 +13,7 @@ import {
   countLeadAuthors,
   developerColors,
   FALLBACK_DEVELOPER_COLOR,
-} from '../developer-colors/developer-colors.utils';
+} from '../../../utils/developer-colors/developer-colors.utils';
 import { knowledgeRiskColor, knowledgeRiskKey } from '../knowledge-risk/knowledge-risk.utils';
 import { HOTSPOT_COLOR, topHotspots } from '../top-hotspots/top-hotspots.utils';
 

@@ -1,0 +1,18 @@
+<section class="panel-section">
+  <div class="panel-section__heading">
+    <!-- The title may be cut, so it is also shown in full on hover. -->
+    <h3 class="panel-section__heading-label" [title]="titleKey() | transloco">
+      {{ titleKey() | transloco }}
+    </h3>
+    @if (infoKey(); as key) {
+      <app-info-tooltip
+        class="panel-section__heading-tooltip"
+        [textKey]="key"
+        [iconSize]="20"
+        [position]="'bottom'"
+      />
+    }
+  </div>
+
+  <ng-content />
+</section>

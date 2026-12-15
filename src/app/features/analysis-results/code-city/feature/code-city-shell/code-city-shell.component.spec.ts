@@ -206,7 +206,7 @@ describe('CodeCityShellComponent', () => {
     it('shows the sidebar of the open page and colors the city with its colors', async () => {
       await open();
 
-      expect(text('.code-city-shell__sidebar .page-list')).toBe('Hotspots');
+      expect(text('.split-pane__sidebar .page-list')).toBe('Hotspots');
       expect(city()!.colorData()).toEqual(HOTSPOTS);
     });
 
@@ -228,7 +228,7 @@ describe('CodeCityShellComponent', () => {
       await harness.navigateByUrl('/analysis/analysis-1/code-city/code-stability');
       harness.detectChanges();
 
-      expect(text('.code-city-shell__sidebar .page-list')).toBe('Code stability');
+      expect(text('.split-pane__sidebar .page-list')).toBe('Code stability');
       expect(city()).toBe(shownCity);
       expect(city()!.colorData()).toEqual(CODE_STABILITY);
       expect(city()!.selectedNodePath()).toBe('src/main.ts');
@@ -261,100 +261,32 @@ describe('CodeCityShellComponent', () => {
     });
   });
 
-  describe('sizing the column of panels', () => {
-    function shell(): HTMLElement {
-      return element().querySelector('.code-city-shell')!;
-    }
-
-    function handle(kind: 'sidebar' | 'panels'): HTMLElement {
-      return element().querySelector(`.code-city-shell__resize-handle--${kind}`)!;
-    }
-
+  describe('the column of panels', () => {
     function press(kind: 'sidebar' | 'panels', key: string): void {
-      handle(kind).dispatchEvent(new KeyboardEvent('keydown', { key }));
+      element()
+        .querySelector(`.split-pane__resize-handle--${kind}`)!
+        .dispatchEvent(new KeyboardEvent('keydown', { key }));
       harness.detectChanges();
     }
 
-    function layout(): { width: string; upper: string; lower: string } {
-      const style = shell().style;
-      return {
-        width: style.getPropertyValue('--sidebar-width'),
-        upper: style.getPropertyValue('--upper-panel-rows'),
-        lower: style.getPropertyValue('--lower-panel-rows'),
-      };
-    }
-
-    it('starts with the default width and halves the height between the panels', async () => {
-      await open();
-
-      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
-      expect(handle('sidebar').getAttribute('aria-label')).toBe(
-        'Resize the column of panels, or close it',
-      );
-      expect(handle('panels').getAttribute('aria-label')).toBe(
-        'Resize the panels against each other, or close one of them',
-      );
-    });
-
-    it('sets the width and the share of the panels with the handles, and remembers them', async () => {
-      await open();
-
-      press('sidebar', 'ArrowRight');
-      press('panels', 'ArrowUp');
-
-      expect(layout()).toEqual({ width: '350px', upper: '45fr', lower: '55fr' });
-      expect(JSON.parse(localStorage.getItem('codeCityLayout')!)).toEqual({
-        sidebarWidth: 350,
-        upperPanelShare: 45,
-      });
-    });
-
-    it('starts with the remembered layout, kept within the limits', async () => {
-      localStorage.setItem(
-        'codeCityLayout',
-        JSON.stringify({ sidebarWidth: 9999, upperPanelShare: 30 }),
-      );
-
-      await open();
-
-      expect(layout()).toEqual({ width: '560px', upper: '30fr', lower: '70fr' });
-    });
-
-    it('ignores a remembered layout it cannot read', async () => {
-      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 'wide' }));
-
-      await open();
-
-      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
-    });
-
     function panelNames(): string[] {
-      return Array.from(element().querySelectorAll('.code-city-shell__panel-name'), (name) =>
+      return Array.from(element().querySelectorAll('.split-pane__panel-name'), (name) =>
         name.textContent!.trim(),
       );
     }
 
-    function closedPanels(): number {
-      return element().querySelectorAll('.code-city-shell__panel-content--hidden').length;
-    }
-
-    /** Whether an element is in the page but hidden by the shell's styles. */
+    /** Whether an element is in the page but hidden by the column. */
     function hidden(selector: string): boolean {
       const shown = element().querySelector(selector)!;
-      return getComputedStyle(shown.closest('.code-city-shell__panel-content')!).display === 'none';
+      return getComputedStyle(shown.closest('.split-pane__panel-content')!).display === 'none';
     }
 
     it('closes the upper panel down to the name of the page, hiding its list', async () => {
       await open();
-      expect(hidden('.page-list')).toBe(false);
 
       press('panels', 'Home');
 
-      expect(layout()).toEqual({ width: '330px', upper: 'auto', lower: '1fr' });
       expect(panelNames()).toEqual(['Hotspots']);
-      expect(element().querySelector('.code-city-shell__panel-name')!.getAttribute('title')).toBe(
-        'Hotspots',
-      );
       expect(hidden('.page-list')).toBe(true);
       expect(hidden('app-repo-explorer-panel')).toBe(false);
     });
@@ -364,92 +296,29 @@ describe('CodeCityShellComponent', () => {
 
       press('panels', 'End');
 
-      expect(layout()).toEqual({ width: '330px', upper: '1fr', lower: 'auto' });
       expect(panelNames()).toEqual(['Repository explorer']);
       expect(hidden('app-repo-explorer-panel')).toBe(true);
-      expect(hidden('.page-list')).toBe(false);
     });
 
-    it('closes a panel made smaller than its least size, and opens it when made larger', async () => {
-      localStorage.setItem(
-        'codeCityLayout',
-        JSON.stringify({ sidebarWidth: 300, upperPanelShare: 20 }),
-      );
+    it('remembers its layout apart from other columns of panels', async () => {
       await open();
 
-      press('panels', 'ArrowUp');
-      expect(closedPanels()).toBe(1);
+      press('sidebar', 'ArrowRight');
 
-      press('panels', 'ArrowDown');
-      expect(closedPanels()).toBe(0);
-      expect(layout()).toEqual({ width: '300px', upper: '20fr', lower: '80fr' });
+      expect(JSON.parse(localStorage.getItem('codeCityLayout')!)).toEqual({
+        sidebarWidth: 350,
+        upperPanelShare: 50,
+      });
     });
 
-    it('opens a closed panel when the panels are set back to halves', async () => {
-      await open();
-      press('panels', 'End');
-
-      press('panels', 'Enter');
-
-      expect(panelNames()).toEqual([]);
-      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
-    });
-
-    it('remembers a closed panel', async () => {
-      localStorage.setItem('codeCityLayout', JSON.stringify({ upperPanelShare: 0 }));
-
-      await open();
-
-      expect(panelNames()).toEqual(['Hotspots']);
-    });
-
-    function openSidebarButton(): HTMLButtonElement | null {
-      return element().querySelector('.code-city-shell__open-sidebar');
-    }
-
-    function sidebarShown(): boolean {
-      const sidebar = element().querySelector('.code-city-shell__sidebar')!;
-      return getComputedStyle(sidebar).display !== 'none';
-    }
-
-    it('shows the column without the button that slides it out', async () => {
-      await open();
-
-      expect(sidebarShown()).toBe(true);
-      expect(openSidebarButton()).toBeNull();
-    });
-
-    it('closes the column made narrower than its least width, keeping its panels', async () => {
-      await open();
-
-      press('sidebar', 'Home');
-
-      expect(sidebarShown()).toBe(false);
-      expect(element().querySelector('.page-list')).not.toBeNull();
-      expect(openSidebarButton()!.getAttribute('aria-label')).toBe('Show the column of panels');
-    });
-
-    it('slides the closed column out as wide as at first with the button', async () => {
-      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 0 }));
-      await open();
-      expect(sidebarShown()).toBe(false);
-
-      openSidebarButton()!.click();
-      harness.detectChanges();
-
-      expect(sidebarShown()).toBe(true);
-      expect(openSidebarButton()).toBeNull();
-      expect(layout().width).toBe('330px');
-    });
-
-    it('never closes the column on narrow screens', async () => {
+    it('never closes on narrow screens', async () => {
       localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 0 }));
       narrowScreen.next(true);
 
       await open();
 
-      expect(sidebarShown()).toBe(true);
-      expect(openSidebarButton()).toBeNull();
+      expect(element().querySelector('.split-pane__open-sidebar')).toBeNull();
+      expect(text('.split-pane__sidebar .page-list')).toBe('Hotspots');
     });
   });
 
@@ -552,7 +421,7 @@ describe('CodeCityShellComponent', () => {
     it('still shows the sidebar of the open page', async () => {
       await open();
 
-      expect(text('.code-city-shell__sidebar .page-list')).toBe('Hotspots');
+      expect(text('.split-pane__sidebar .page-list')).toBe('Hotspots');
     });
   });
 
@@ -619,6 +488,18 @@ describe('CodeCityShellComponent', () => {
       await open();
 
       expect(tourStep()).toBeNull();
+    });
+
+    it('waits while the column of panels is closed', async () => {
+      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 0 }));
+
+      await open();
+      expect(tourStep()).toBeNull();
+
+      element().querySelector<HTMLButtonElement>('.split-pane__open-sidebar')!.click();
+      await settle();
+
+      expect(tourTitle()).toBe('Analysis perspective');
     });
 
     it('is not shown on narrow screens, which have no city', async () => {

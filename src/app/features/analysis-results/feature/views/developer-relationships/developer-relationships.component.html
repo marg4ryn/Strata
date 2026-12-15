@@ -1,75 +1,70 @@
 <app-resource-page [data]="resource">
-  <ng-template #content let-data>
-    <div class="developer-relationships">
-      @if (data?.length > 0) {
-        <app-chord-diagram
-          [data]="authors()"
-          [(hoveredAuthor)]="hoveredAuthor"
-          [(selectedAuthor)]="selectedAuthor"
-        />
-        <aside class="developer-lists">
-          <!--  t(analysisResults.developerRelationships.developers.tooltip) -->
-          <section class="developer-list">
-            <div class="developer-list-title">
-              <span class="developer-list-title__label">{{
-                'analysisResults.developerRelationships.developers.title' | transloco
-              }}</span>
-              <app-info-tooltip
-                class="developer-list-title__tooltip"
-                [textKey]="'analysisResults.developerRelationships.developers.tooltip'"
-                [iconSize]="18"
-              />
-            </div>
+  <ng-template #content>
+    @if (authors().length > 0) {
+      <app-split-pane
+        class="developer-relationships"
+        storageKey="developerRelationshipsLayout"
+        [defaultSidebarWidth]="570"
+        [maxSidebarWidth]="650"
+        [upperNameKey]="AUTHORS_TITLE_KEY"
+        [lowerNameKey]="RELATED_AUTHORS_TITLE_KEY"
+        [stacked]="isNarrowScreen()"
+      >
+        <app-panel-section
+          splitPaneUpper
+          [titleKey]="AUTHORS_TITLE_KEY"
+          [infoKey]="AUTHORS_INFO_KEY"
+        >
+          <div class="developer-list__table-wrapper">
+            <app-table
+              [columns]="developerColumns"
+              [rows]="authorRows()"
+              [initialSort]="AUTHORS_SORT"
+              [clickable]="true"
+              [stickyFirstColumn]="true"
+              [sortable]="true"
+              [(focusedRowKey)]="hoveredAuthor"
+              [(selectedRowKey)]="selectedAuthor"
+            />
+          </div>
+        </app-panel-section>
+
+        <app-panel-section
+          splitPaneLower
+          [titleKey]="RELATED_AUTHORS_TITLE_KEY"
+          [infoKey]="RELATED_AUTHORS_INFO_KEY"
+        >
+          @if (relatedAuthors().length > 0) {
             <div class="developer-list__table-wrapper">
               <app-table
-                [columns]="developerColumns"
-                [rows]="authorRows()"
+                [columns]="relatedDeveloperColumns"
+                [rows]="relatedAuthorRows()"
                 [clickable]="true"
-                [compact]="true"
+                [stickyFirstColumn]="true"
                 [sortable]="true"
                 [(focusedRowKey)]="hoveredAuthor"
                 [(selectedRowKey)]="selectedAuthor"
               />
             </div>
-          </section>
+          } @else {
+            <span class="developer-list__empty">{{
+              'analysisResults.developerRelationships.relatedDevelopers.selectDeveloper' | transloco
+            }}</span>
+          }
+        </app-panel-section>
 
-          <!--  t(analysisResults.developerRelationships.relatedDevelopers.tooltip) -->
-          <section class="developer-list">
-            <div class="developer-list-title">
-              <span class="developer-list-title__label">{{
-                'analysisResults.developerRelationships.relatedDevelopers.title' | transloco
-              }}</span>
-              <app-info-tooltip
-                class="developer-list-title__tooltip"
-                [textKey]="'analysisResults.developerRelationships.relatedDevelopers.tooltip'"
-                [iconSize]="18"
-              />
-            </div>
-            @if (relatedAuthors().length > 0) {
-              <div class="developer-list__table-wrapper">
-                <app-table
-                  [columns]="relatedDeveloperColumns"
-                  [rows]="relatedAuthorRows()"
-                  [clickable]="true"
-                  [compact]="true"
-                  [sortable]="true"
-                  [(focusedRowKey)]="hoveredAuthor"
-                  [(selectedRowKey)]="selectedAuthor"
-                />
-              </div>
-            } @else {
-              <span class="developer-list__empty">{{
-                'analysisResults.developerRelationships.relatedDevelopers.selectDeveloper'
-                  | transloco
-              }}</span>
-            }
-          </section>
-        </aside>
-      } @else {
-        <span class="developer-relationships__no-data">
-          {{ 'common.noData' | transloco }}
-        </span>
-      }
-    </div>
+        <app-chord-diagram
+          splitPaneMain
+          [data]="authors()"
+          [colors]="colors()"
+          [(hoveredAuthor)]="hoveredAuthor"
+          [(selectedAuthor)]="selectedAuthor"
+        />
+      </app-split-pane>
+    } @else {
+      <span class="developer-relationships__no-data">
+        {{ 'common.noData' | transloco }}
+      </span>
+    }
   </ng-template>
 </app-resource-page>

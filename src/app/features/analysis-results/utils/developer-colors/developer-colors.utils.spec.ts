@@ -4,7 +4,7 @@ import {
   DEVELOPER_COLORS,
   NO_AUTHOR,
 } from './developer-colors.utils';
-import type { LeadAuthorsDetails } from '../../../models/lead-authors.model';
+import type { LeadAuthorsDetails } from '../../models/lead-authors.model';
 
 function led(path: string, leadAuthor: string | null): LeadAuthorsDetails {
   return { path, leadAuthor } as LeadAuthorsDetails;

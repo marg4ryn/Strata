@@ -226,6 +226,12 @@
       "selectFile": "Select a file from the first list to see its couplings"
     },
 
+    "splitPane": {
+      "resizeSidebar": "Resize the column of panels, or close it",
+      "openSidebar": "Show the column of panels",
+      "resizePanels": "Resize the panels against each other, or close one of them"
+    },
+
     "codeCity": {
       "renderError": "The code city could not be rendered.",
       "mobileUnavailable": "The code city visualization is not available on mobile devices.",
@@ -233,9 +239,6 @@
       "play": "Play",
 
       "layout": {
-        "resizeSidebar": "Resize the column of panels, or close it",
-        "openSidebar": "Show the column of panels",
-        "resizePanels": "Resize the panels against each other, or close one of them",
         "explorer": "Repository explorer"
       },
 

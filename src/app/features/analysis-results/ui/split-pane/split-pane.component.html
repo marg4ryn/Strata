@@ -1,0 +1,88 @@
+<!-- A closed column stays in the page, hidden, so its panels keep their state. -->
+@if (sidebarClosed()) {
+  <button
+    type="button"
+    class="split-pane__open-sidebar"
+    [title]="'analysisResults.splitPane.openSidebar' | transloco"
+    [attr.aria-label]="'analysisResults.splitPane.openSidebar' | transloco"
+    (click)="openSidebar()"
+  >
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M6 4L10 8L6 12"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+}
+
+<div #sidebar class="split-pane__sidebar">
+  <!-- A closed panel stays in the page, hidden behind its name, so it keeps its state. -->
+  <div #upperPanel class="split-pane__panel">
+    @if (closedPanel() === 'upper') {
+      <ng-container
+        [ngTemplateOutlet]="panelName"
+        [ngTemplateOutletContext]="{ $implicit: upperNameKey() }"
+      />
+    }
+    <div
+      class="split-pane__panel-content"
+      [class.split-pane__panel-content--hidden]="closedPanel() === 'upper'"
+    >
+      <ng-content select="[splitPaneUpper]" />
+    </div>
+  </div>
+
+  <!-- The handles show only when the panels stand in a column beside the main content. -->
+  <div
+    class="split-pane__resize-handle split-pane__resize-handle--panels"
+    appResizeHandle
+    orientation="horizontal"
+    [(value)]="upperPanelShare"
+    [min]="UPPER_PANEL_SHARE.min"
+    [max]="UPPER_PANEL_SHARE.max"
+    [defaultValue]="UPPER_PANEL_SHARE.default"
+    [step]="5"
+    [pixelsPerUnit]="sidebarHeight() / 100 || 1"
+    [attr.aria-label]="'analysisResults.splitPane.resizePanels' | transloco"
+  ></div>
+
+  <div #lowerPanel class="split-pane__panel">
+    @if (closedPanel() === 'lower') {
+      <ng-container
+        [ngTemplateOutlet]="panelName"
+        [ngTemplateOutletContext]="{ $implicit: lowerNameKey() }"
+      />
+    }
+    <div
+      class="split-pane__panel-content"
+      [class.split-pane__panel-content--hidden]="closedPanel() === 'lower'"
+    >
+      <ng-content select="[splitPaneLower]" />
+    </div>
+  </div>
+
+  <div
+    class="split-pane__resize-handle split-pane__resize-handle--sidebar"
+    appResizeHandle
+    orientation="vertical"
+    [(value)]="sidebarWidth"
+    [min]="SIDEBAR_WIDTH.min"
+    [max]="maxSidebarWidth()"
+    [defaultValue]="defaultSidebarWidth()"
+    [step]="20"
+    [attr.aria-label]="'analysisResults.splitPane.resizeSidebar' | transloco"
+  ></div>
+</div>
+
+<div class="split-pane__main">
+  <ng-content select="[splitPaneMain]" />
+</div>
+
+<ng-template #panelName let-nameKey>
+  @let name = nameKey ? (nameKey | transloco) : '';
+  <p class="split-pane__panel-name" [title]="name">{{ name }}</p>
+</ng-template>

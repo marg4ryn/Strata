@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  height: var(--code-city-panel-height, auto);
+  height: var(--split-pane-panel-height, auto);
   min-height: 0;
 }
 
@@ -10,9 +10,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: var(--code-city-panel-height, auto);
-  min-height: var(--code-city-panel-min-height, 300px);
-  max-height: var(--code-city-panel-max-height, 600px);
+  height: var(--split-pane-panel-height, auto);
+  min-height: var(--split-pane-panel-min-height, 300px);
+  max-height: var(--split-pane-panel-max-height, 600px);
   flex: 1;
   padding: 1rem;
   background: var(--bg-primary);

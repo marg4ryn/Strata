@@ -3,7 +3,7 @@ import type { RepositorySummary } from '../../../models/repository-summary.model
 import {
   DEVELOPER_COLORS,
   FALLBACK_DEVELOPER_COLOR,
-} from '../developer-colors/developer-colors.utils';
+} from '../../../utils/developer-colors/developer-colors.utils';
 import { toHex } from '../color/color.utils';
 import { fileMetrics, MAX_OWNERS, NO_CONTEXT, repositoryContext } from './file-metrics.utils';
 import type { RepositorySources } from './file-metrics.utils';

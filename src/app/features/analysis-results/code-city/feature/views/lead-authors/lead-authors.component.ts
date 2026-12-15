@@ -24,7 +24,7 @@ import {
   developerColors,
   FALLBACK_DEVELOPER_COLOR,
   NO_AUTHOR,
-} from '../../../utils/developer-colors/developer-colors.utils';
+} from '../../../../utils/developer-colors/developer-colors.utils';
 import { groupColorData } from '../../../utils/group-highlight/group-highlight.utils';
 
 @Component({

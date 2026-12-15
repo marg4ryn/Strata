@@ -1,6 +1,6 @@
 :host {
   display: block;
-  height: var(--code-city-panel-height, auto);
+  height: var(--split-pane-panel-height, auto);
   min-height: 0;
 }
 
@@ -9,14 +9,14 @@
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  height: var(--code-city-panel-height, auto);
-  min-height: var(--code-city-panel-min-height, 300px);
-  max-height: var(--code-city-panel-max-height, 600px);
+  height: var(--split-pane-panel-height, auto);
+  min-height: var(--split-pane-panel-min-height, 300px);
+  max-height: var(--split-pane-panel-max-height, 600px);
 
   app-code-city-list {
-    --code-city-panel-height: 100%;
-    --code-city-panel-min-height: 0;
-    --code-city-panel-max-height: none;
+    --split-pane-panel-height: 100%;
+    --split-pane-panel-min-height: 0;
+    --split-pane-panel-max-height: none;
 
     flex: 1 1 0;
   }

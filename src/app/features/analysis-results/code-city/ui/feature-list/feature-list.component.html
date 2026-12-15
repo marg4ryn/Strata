@@ -1,18 +1,4 @@
-<aside class="feature-list">
-  <div class="feature-list__heading">
-    <h3 class="feature-list__heading-label" [title]="titleKey() | transloco">
-      {{ titleKey() | transloco }}
-    </h3>
-    @if (infoKey(); as key) {
-      <app-info-tooltip
-        class="feature-list__heading-tooltip"
-        [textKey]="key"
-        [iconSize]="20"
-        [position]="'bottom'"
-      />
-    }
-  </div>
-
+<app-panel-section [titleKey]="titleKey()" [infoKey]="infoKey()">
   <app-sidebar-resource [data]="data()">
     <ul class="feature-list__list">
       @for (item of items(); track item.key) {
@@ -55,4 +41,4 @@
       }
     </ul>
   </app-sidebar-resource>
-</aside>
+</app-panel-section>

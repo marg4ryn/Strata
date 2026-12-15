@@ -1,4 +1,4 @@
-import type { LeadAuthorsDetails } from '../../../models/lead-authors.model';
+import type { LeadAuthorsDetails } from '../../models/lead-authors.model';
 
 export const DEVELOPER_COLORS: readonly number[] = [
   0x00a8ff, // Light blue

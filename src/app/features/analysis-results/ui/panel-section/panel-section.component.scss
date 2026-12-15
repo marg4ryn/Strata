@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  height: var(--split-pane-panel-height, auto);
+  min-height: 0;
+}
+
+// No padding on the right, so the content's scrollbar runs along the edge of the frame.
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: var(--split-pane-panel-height, auto);
+  min-height: var(--split-pane-panel-min-height, 300px);
+  max-height: var(--split-pane-panel-max-height, 600px);
+  padding: 1rem 0 1rem 1rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-width: 0;
+    margin: 0 1rem 0.75rem 0;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    &-tooltip {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+    }
+  }
+}

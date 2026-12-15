@@ -225,6 +225,12 @@
       "selectFile": "Wybierz plik z pierwszej listy, aby zobaczyć powiązania"
     },
 
+    "splitPane": {
+      "resizeSidebar": "Zmień szerokość kolumny paneli albo ją zamknij",
+      "openSidebar": "Pokaż kolumnę paneli",
+      "resizePanels": "Zmień podział wysokości między panelami albo zamknij jeden z nich"
+    },
+
     "codeCity": {
       "renderError": "Nie udało się wyświetlić miasta kodu.",
       "mobileUnavailable": "Wizualizacja miasta kodu nie jest dostępna na urządzeniach mobilnych.",
@@ -232,9 +238,6 @@
       "play": "Odtwórz",
 
       "layout": {
-        "resizeSidebar": "Zmień szerokość kolumny paneli albo ją zamknij",
-        "openSidebar": "Pokaż kolumnę paneli",
-        "resizePanels": "Zmień podział wysokości między panelami albo zamknij jeden z nich",
         "explorer": "Przeglądarka repozytorium"
       },
 

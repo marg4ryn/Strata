@@ -11,15 +11,17 @@ import type { ElementRef, OnDestroy } from '@angular/core';
 import * as d3 from 'd3';
 
 import type { AuthorCoupling } from '../../../models/author-coupling.model';
+import { FALLBACK_DEVELOPER_COLOR } from '../../../utils/developer-colors/developer-colors.utils';
 
 type ChordGroupWithAngle = d3.ChordGroup & { angle: number };
 
 type SvgGroup = d3.Selection<SVGGElement, unknown, null, undefined>;
 
-/** What is drawn now, so the diagram is redrawn only when its data or size changes. */
+/** What is drawn now, so the diagram is redrawn only when its data, colors or size change. */
 interface DrawnDiagram {
   svg: SvgGroup;
   data: AuthorCoupling[];
+  colors: ReadonlyMap<string, number>;
   width: number;
   height: number;
   authors: string[];
@@ -48,12 +50,13 @@ const RIBBON_TRANSPARENCY_DISABLED = 0.1;
 })
 export class ChordDiagramComponent implements OnDestroy {
   data = input<AuthorCoupling[] | null>(null);
+  /** The color (0xRRGGBB) of each developer; a developer without one is drawn in the fallback. */
+  colors = input<ReadonlyMap<string, number>>(new Map());
   hoveredAuthor = model<string | null>(null);
   selectedAuthor = model<string | null>(null);
 
   private readonly containerRef = viewChild.required<ElementRef<HTMLDivElement>>('container');
 
-  private readonly colors = d3.schemeCategory10.concat(d3.schemePaired);
   private readonly resizeObserver = new ResizeObserver(() => this.scheduleDraw());
   private drawFrame: number | null = null;
   private drawn: DrawnDiagram | null = null;
@@ -62,6 +65,7 @@ export class ChordDiagramComponent implements OnDestroy {
   constructor() {
     effect(() => {
       this.data();
+      this.colors();
       this.scheduleDraw();
     });
 
@@ -92,6 +96,7 @@ export class ChordDiagramComponent implements OnDestroy {
   private draw(): void {
     const container = this.containerRef().nativeElement;
     const data = this.data() ?? [];
+    const colors = this.colors();
     const width = container.clientWidth;
     const height = container.clientHeight;
 
@@ -101,7 +106,13 @@ export class ChordDiagramComponent implements OnDestroy {
     }
 
     const drawn = this.drawn;
-    if (drawn?.data === data && drawn.width === width && drawn.height === height) return;
+    if (
+      drawn?.data === data &&
+      drawn.colors === colors &&
+      drawn.width === width &&
+      drawn.height === height
+    )
+      return;
 
     this.clear(container);
 
@@ -112,7 +123,7 @@ export class ChordDiagramComponent implements OnDestroy {
     const { authors, matrix } = this.buildAdjacencyMatrix(data);
     const chords = this.computeChords(matrix, this.getArcGapSize(authors.length));
     const svg = this.createSvgRoot(container, width, height);
-    this.drawn = { svg, data, width, height, authors, chords };
+    this.drawn = { svg, data, colors, width, height, authors, chords };
 
     const arcGroups = this.renderArcGroups(svg, chords.groups);
     this.renderArcs(arcGroups, innerRadius, outerRadius, authors);
@@ -193,13 +204,8 @@ export class ChordDiagramComponent implements OnDestroy {
     groups
       .append('path')
       .attr('class', 'arc')
-      .style('fill', (d) => this.colors[d.index % this.colors.length])
-      .style('stroke', (d) =>
-        d3
-          .rgb(this.colors[d.index % this.colors.length])
-          .darker()
-          .toString(),
-      )
+      .style('fill', (d) => this.color(authors[d.index]).toString())
+      .style('stroke', (d) => this.color(authors[d.index]).darker().toString())
       .attr('d', arc)
       .style('cursor', 'pointer')
       .on('mouseover', (_event, d) => this.hover(authors[d.index], null))
@@ -224,13 +230,8 @@ export class ChordDiagramComponent implements OnDestroy {
       .append('path')
       .attr('class', 'chord')
       .attr('d', ribbon)
-      .style('fill', (d) => this.colors[d.source.index % this.colors.length])
-      .style('stroke', (d) =>
-        d3
-          .rgb(this.colors[d.source.index % this.colors.length])
-          .darker()
-          .toString(),
-      )
+      .style('fill', (d) => this.color(authors[d.source.index]).toString())
+      .style('stroke', (d) => this.color(authors[d.source.index]).darker().toString())
       .style('opacity', RIBBON_TRANSPARENCY_NORMAL)
       .style('cursor', 'pointer')
       .on('mouseover', (_event, d) => this.hover(authors[d.source.index], d))
@@ -268,7 +269,7 @@ export class ChordDiagramComponent implements OnDestroy {
       })
       .text((d) => authors[d.index])
       .style('font-size', `${Math.max(10, minDimension * 0.03)}px`)
-      .style('fill', (d) => this.colors[d.index % this.colors.length])
+      .style('fill', (d) => this.color(authors[d.index]).toString())
       .style('font-weight', 'bold')
       .style('pointer-events', 'none')
       .style('text-shadow', '0 0 4px rgba(0,0,0,0.8), 0 0 8px rgba(0,0,0,0.6)');
@@ -354,6 +355,12 @@ export class ChordDiagramComponent implements OnDestroy {
       );
 
     drawn.svg.selectAll<SVGPathElement, d3.Chord>('.chord').style('opacity', ribbonOpacity);
+  }
+
+  /** The developer's color, as the Code City paints them. */
+  private color(author: string): d3.RGBColor {
+    const color = this.colors().get(author) ?? FALLBACK_DEVELOPER_COLOR;
+    return d3.rgb(color >> 16, (color >> 8) & 0xff, color & 0xff);
   }
 
   private toggleSelectedAuthor(author: string): void {

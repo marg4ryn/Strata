@@ -11,7 +11,8 @@ import type { ResourceRef } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
-import { InfoTooltipComponent, LocalizedNumberPipe } from '@app/shared/ui';
+import { LocalizedNumberPipe } from '@app/shared/ui';
+import { PanelSectionComponent } from '../../../ui/panel-section/panel-section.component';
 import { SidebarResourceComponent } from '../sidebar-resource/sidebar-resource.component';
 
 export interface FeatureListItem {
@@ -32,13 +33,13 @@ export interface FeatureListEnter {
 }
 
 /**
- * The look of a list in the sidebar of the code city: a title, items with a value and a color,
- * and what to show while the data loads. It only reports what is done to its items; the list
+ * The look of a list in the sidebar of the code city: a section with items with a value and a
+ * color, and what to show while the data loads. It only reports what is done to its items; the list
  * that uses it decides what they mean.
  */
 @Component({
   selector: 'app-feature-list',
-  imports: [InfoTooltipComponent, LocalizedNumberPipe, SidebarResourceComponent, TranslocoPipe],
+  imports: [LocalizedNumberPipe, PanelSectionComponent, SidebarResourceComponent, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feature-list.component.html',
   styleUrl: './feature-list.component.scss',

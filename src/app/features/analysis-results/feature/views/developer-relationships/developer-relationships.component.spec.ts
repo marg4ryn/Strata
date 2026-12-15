@@ -5,6 +5,8 @@ import { By } from '@angular/platform-browser';
 import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import type { AuthorCoupling } from '../../../models/author-coupling.model';
+import type { LeadAuthorsDetails } from '../../../models/lead-authors.model';
+import { DEVELOPER_COLORS } from '../../../utils/developer-colors/developer-colors.utils';
 import { ChordDiagramComponent } from '../../../ui/charts/chord-diagram/chord-diagram.component';
 import { DeveloperRelationshipsComponent } from './developer-relationships.component';
 
@@ -21,7 +23,7 @@ const RELATIONSHIPS: AuthorCoupling[] = [
     totalChanges: 10,
     coupledAuthors: [
       { name: 'Grace', percentage: 50, sharedChanges: 3, sharedFilesChanged: 2 },
-      { name: 'Linus', percentage: 30, sharedChanges: 2, sharedFilesChanged: 1 },
+      { name: 'Linus', percentage: 29.6, sharedChanges: 2, sharedFilesChanged: 1 },
     ],
   },
   {
@@ -31,6 +33,13 @@ const RELATIONSHIPS: AuthorCoupling[] = [
     coupledAuthors: [{ name: 'Ada', percentage: 75, sharedChanges: 5, sharedFilesChanged: 3 }],
   },
   { name: 'Linus', filesChanged: 2, totalChanges: 4, coupledAuthors: [] },
+];
+
+/** Grace leads two files and Ada one, so Grace takes the first color of the Code City. */
+const LEAD_AUTHORS: LeadAuthorsDetails[] = [
+  { path: 'a.ts', leadAuthor: 'Grace' },
+  { path: 'b.ts', leadAuthor: 'Grace' },
+  { path: 'c.ts', leadAuthor: 'Ada' },
 ];
 
 /**
@@ -43,14 +52,27 @@ describe('DeveloperRelationshipsComponent', () => {
   let getDeveloperRelationships: ReturnType<
     typeof vi.fn<(id: string) => Promise<AuthorCoupling[]>>
   >;
+  let getLeadAuthorsDetails: ReturnType<
+    typeof vi.fn<(id: string) => Promise<LeadAuthorsDetails[]>>
+  >;
 
   beforeEach(() => {
     getDeveloperRelationships = vi.fn(async () => RELATIONSHIPS);
+    getLeadAuthorsDetails = vi.fn(async () => LEAD_AUTHORS);
 
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
-      providers: [{ provide: AnalysisResultsFacade, useValue: { getDeveloperRelationships } }],
+      providers: [
+        {
+          provide: AnalysisResultsFacade,
+          useValue: { getDeveloperRelationships, getLeadAuthorsDetails },
+        },
+      ],
     });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   /** Opens the page and waits until the relationships are shown. */
@@ -62,7 +84,9 @@ describe('DeveloperRelationshipsComponent', () => {
 
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('.developer-relationships')).not.toBeNull();
+      expect(
+        element.querySelector('.developer-relationships, .developer-relationships__no-data'),
+      ).not.toBeNull();
     });
     return element;
   }
@@ -72,7 +96,7 @@ describe('DeveloperRelationshipsComponent', () => {
   }
 
   function sections(): HTMLElement[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('.developer-list'));
+    return Array.from(fixture.nativeElement.querySelectorAll('app-panel-section'));
   }
 
   function rows(section: HTMLElement): HTMLTableRowElement[] {
@@ -126,12 +150,62 @@ describe('DeveloperRelationshipsComponent', () => {
     expect(diagram().data()).toEqual(RELATIONSHIPS);
   });
 
+  it('gives the diagram the colors the developers have in the Code City', async () => {
+    await open();
+
+    expect(getLeadAuthorsDetails).toHaveBeenCalledWith('analysis-1');
+    expect(diagram().colors()).toEqual(
+      new Map([
+        ['Grace', DEVELOPER_COLORS[0]],
+        ['Ada', DEVELOPER_COLORS[1]],
+      ]),
+    );
+  });
+
+  it('shows the lists in a column of panels on the left and the diagram beside them', async () => {
+    const element = await open();
+
+    const panels = Array.from(element.querySelectorAll('.split-pane__panel'), (panel) =>
+      text(panel.querySelector('.panel-section__heading-label')!),
+    );
+    expect(panels).toEqual(['Authors', 'Related authors']);
+    expect(element.querySelector('.split-pane__main app-chord-diagram')).not.toBeNull();
+  });
+
+  it('closes the lists down to their names, and remembers the layout apart from the Code City', async () => {
+    const element = await open();
+    const press = (kind: string, key: string) => {
+      element
+        .querySelector(`.split-pane__resize-handle--${kind}`)!
+        .dispatchEvent(new KeyboardEvent('keydown', { key }));
+      fixture.detectChanges();
+    };
+
+    press('panels', 'End');
+    expect(text(element.querySelector('.split-pane__panel-name')!)).toBe('Related authors');
+
+    press('panels', 'Home');
+    expect(text(element.querySelector('.split-pane__panel-name')!)).toBe('Authors');
+
+    expect(JSON.parse(localStorage.getItem('developerRelationshipsLayout')!)).toEqual({
+      sidebarWidth: 570,
+      upperPanelShare: 0,
+    });
+    expect(localStorage.getItem('codeCityLayout')).toBeNull();
+  });
+
+  it('lists first the authors with the most relationships', async () => {
+    await open([...RELATIONSHIPS].reverse());
+
+    expect(shown().authors.rows.map(([name]) => name)).toEqual(['Ada', 'Grace', 'Linus']);
+  });
+
   it('lists the authors and asks to select one to see the related authors', async () => {
     await open();
 
     expect(shown()).toEqual({
       authors: {
-        headers: ['Author', 'Relationships', 'Changes', 'Files'],
+        headers: ['Author', '▲ Relationships', 'Changes', 'Files'],
         rows: [
           ['Ada', '2', '10', '4'],
           ['Grace', '1', '8', '3'],
@@ -199,6 +273,29 @@ describe('DeveloperRelationshipsComponent', () => {
       expect(marked('table__row--focused')).toEqual([[], []]);
     },
   );
+
+  it('clears the selection on a click beside every author', async () => {
+    const element = await open();
+    act(row(0, 'Ada'), 'click');
+
+    const click = (target: Element) => {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+    };
+
+    click(element.querySelector('th')!);
+    click(element.querySelector('.split-pane__resize-handle--sidebar')!);
+    expect(diagram().selectedAuthor()).toBe('Ada');
+
+    click(element.querySelector('.panel-section__heading-label')!);
+    expect(diagram().selectedAuthor()).toBeNull();
+    expect(marked('table__row--selected')).toEqual([[], []]);
+    expect(shown().related).toBe('Select an author');
+
+    act(row(0, 'Grace'), 'click');
+    click(element.querySelector('app-chord-diagram')!);
+    expect(diagram().selectedAuthor()).toBeNull();
+  });
 
   it('highlights the author hovered in the diagram in the tables', async () => {
     await open();

@@ -1,128 +1,58 @@
 <app-resource-page [data]="resource">
   <ng-template #content let-data>
-    <div
-      class="code-city-shell"
-      [class.code-city-shell--sidebar-closed]="sidebarClosed()"
-      [style.--sidebar-width]="sidebarWidth() + 'px'"
-      [style.--upper-panel-rows]="panelRows().upper"
-      [style.--lower-panel-rows]="panelRows().lower"
-    >
+    <div class="code-city-shell">
       <p class="code-city-shell__mobile-notice">
         {{ 'analysisResults.codeCity.mobileUnavailable' | transloco }}
       </p>
 
-      <!-- A closed column stays in the page, hidden, so its panels keep their state. -->
-      @if (sidebarClosed()) {
-        <button
-          type="button"
-          class="code-city-shell__open-sidebar"
-          [title]="'analysisResults.codeCity.layout.openSidebar' | transloco"
-          [attr.aria-label]="'analysisResults.codeCity.layout.openSidebar' | transloco"
-          (click)="openSidebar()"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M6 4L10 8L6 12"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-      }
+      <app-split-pane
+        storageKey="codeCityLayout"
+        [upperNameKey]="pageTitleKey()"
+        [lowerNameKey]="EXPLORER_NAME_KEY"
+        [stacked]="isNarrowScreen()"
+      >
+        <ng-container ngProjectAs="[splitPaneUpper]">
+          <ng-container [ngTemplateOutlet]="state.template()" />
+        </ng-container>
 
-      <div #sidebar class="code-city-shell__sidebar">
-        <!-- A closed panel stays in the page, hidden behind its name, so it keeps its state. -->
-        <div #listPanel class="code-city-shell__panel">
-          @if (closedPanel() === 'upper') {
-            <ng-container
-              [ngTemplateOutlet]="panelName"
-              [ngTemplateOutletContext]="{ $implicit: pageTitleKey() }"
-            />
-          }
-          <div
-            class="code-city-shell__panel-content"
-            [class.code-city-shell__panel-content--hidden]="closedPanel() === 'upper'"
-          >
-            <ng-container [ngTemplateOutlet]="state.template()" />
+        <app-repo-explorer-panel
+          splitPaneLower
+          [id]="id()"
+          [cityNode]="data.cityNode"
+          [(selectedNodePath)]="state.selectedNodePath"
+          [(hoveredNodePath)]="state.hoveredNodePath"
+          [(keyboardNavigationActive)]="state.keyboardNavigationActive"
+        />
+
+        <div splitPaneMain class="code-city-shell__main">
+          <!-- On narrow screens the city is hidden, so it is not even loaded there. -->
+          <div #codeCity class="code-city-shell__code-city">
+            @defer (when !isNarrowScreen()) {
+              <app-code-city
+                [cityNode]="data.cityNode"
+                [autoRotate]="autoRotate()"
+                [colorData]="state.colorData()"
+                [(selectedNodePath)]="state.selectedNodePath"
+                [(hoveredNodePath)]="state.hoveredNodePath"
+                [(keyboardNavigationActive)]="state.keyboardNavigationActive"
+              />
+            }
           </div>
-        </div>
 
-        <!-- The handles show only when the panels stand in a column beside the city. -->
-        <div
-          class="code-city-shell__resize-handle code-city-shell__resize-handle--panels"
-          appResizeHandle
-          orientation="horizontal"
-          [(value)]="upperPanelShare"
-          [min]="UPPER_PANEL_SHARE.min"
-          [max]="UPPER_PANEL_SHARE.max"
-          [defaultValue]="UPPER_PANEL_SHARE.default"
-          [step]="5"
-          [pixelsPerUnit]="sidebarHeight() / 100 || 1"
-          [attr.aria-label]="'analysisResults.codeCity.layout.resizePanels' | transloco"
-        ></div>
-
-        <div #explorerPanel class="code-city-shell__panel">
-          @if (closedPanel() === 'lower') {
-            <ng-container
-              [ngTemplateOutlet]="panelName"
-              [ngTemplateOutletContext]="{ $implicit: EXPLORER_NAME_KEY }"
-            />
-          }
-          <div
-            class="code-city-shell__panel-content"
-            [class.code-city-shell__panel-content--hidden]="closedPanel() === 'lower'"
-          >
-            <app-repo-explorer-panel
-              [id]="id()"
-              [cityNode]="data.cityNode"
+          <div #searchBar class="code-city-shell__searchbar">
+            <app-search-bar
+              [items]="data.cityItems"
               [(selectedNodePath)]="state.selectedNodePath"
               [(hoveredNodePath)]="state.hoveredNodePath"
               [(keyboardNavigationActive)]="state.keyboardNavigationActive"
             />
           </div>
+
+          <div class="code-city-shell__pause-play-button">
+            <app-pause-play-button [(play)]="autoRotate" />
+          </div>
         </div>
-
-        <div
-          class="code-city-shell__resize-handle code-city-shell__resize-handle--sidebar"
-          appResizeHandle
-          orientation="vertical"
-          [(value)]="sidebarWidth"
-          [min]="SIDEBAR_WIDTH.min"
-          [max]="SIDEBAR_WIDTH.max"
-          [defaultValue]="SIDEBAR_WIDTH.default"
-          [step]="20"
-          [attr.aria-label]="'analysisResults.codeCity.layout.resizeSidebar' | transloco"
-        ></div>
-      </div>
-
-      <!-- On narrow screens the city is hidden, so it is not even loaded there. -->
-      <div #codeCity class="code-city-shell__code-city">
-        @defer (when !isNarrowScreen()) {
-          <app-code-city
-            [cityNode]="data.cityNode"
-            [autoRotate]="autoRotate()"
-            [colorData]="state.colorData()"
-            [(selectedNodePath)]="state.selectedNodePath"
-            [(hoveredNodePath)]="state.hoveredNodePath"
-            [(keyboardNavigationActive)]="state.keyboardNavigationActive"
-          />
-        }
-      </div>
-
-      <div #searchBar class="code-city-shell__searchbar">
-        <app-search-bar
-          [items]="data.cityItems"
-          [(selectedNodePath)]="state.selectedNodePath"
-          [(hoveredNodePath)]="state.hoveredNodePath"
-          [(keyboardNavigationActive)]="state.keyboardNavigationActive"
-        />
-      </div>
-
-      <div class="code-city-shell__pause-play-button">
-        <app-pause-play-button [(play)]="autoRotate" />
-      </div>
+      </app-split-pane>
 
       <div class="code-city-shell__page-content">
         <router-outlet />
@@ -130,8 +60,3 @@
     </div>
   </ng-template>
 </app-resource-page>
-
-<ng-template #panelName let-nameKey>
-  @let name = nameKey ? (nameKey | transloco) : '';
-  <p class="code-city-shell__panel-name" [title]="name">{{ name }}</p>
-</ng-template>

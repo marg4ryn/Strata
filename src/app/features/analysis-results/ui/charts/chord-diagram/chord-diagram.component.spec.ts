@@ -169,6 +169,41 @@ describe('ChordDiagramComponent', () => {
       expect(ribbons()).toHaveLength(2);
     });
 
+    it('paints each author, their ribbons and label in their color, or in the fallback', async () => {
+      fixture.componentRef.setInput(
+        'colors',
+        new Map([
+          ['Ada', 0x00a8ff],
+          ['Grace', 0x4cd137],
+        ]),
+      );
+      await render();
+
+      const fill = (element: Element) => (element as SVGElement).style.fill;
+      expect(arcs().map(fill)).toEqual([
+        'rgb(0, 168, 255)',
+        'rgb(76, 209, 55)',
+        'rgb(128, 128, 128)',
+      ]);
+      expect(Array.from(container().querySelectorAll('text.label'), fill)).toEqual(
+        arcs().map(fill),
+      );
+      expect([ribbon(ADA_GRACE), ribbon(GRACE_LINUS)].map(fill)).toEqual([
+        'rgb(0, 168, 255)',
+        'rgb(76, 209, 55)',
+      ]);
+    });
+
+    it('repaints when the colors change', async () => {
+      await render();
+      expect(arcs()[0].style.fill).toBe('rgb(128, 128, 128)');
+
+      fixture.componentRef.setInput('colors', new Map([['Ada', 0xff4757]]));
+      await update();
+
+      expect(arcs()[0].style.fill).toBe('rgb(255, 71, 87)');
+    });
+
     it('fills its container', async () => {
       await render();
 

@@ -7,7 +7,7 @@ import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
 import type { LeadAuthorsDetails } from '../../../../models/lead-authors.model';
 import { CodeCityStateService } from '../../../data-access/code-city-state/code-city-state.service';
-import { DEVELOPER_COLORS } from '../../../utils/developer-colors/developer-colors.utils';
+import { DEVELOPER_COLORS } from '../../../../utils/developer-colors/developer-colors.utils';
 import { LeadAuthorsComponent } from './lead-authors.component';
 
 const FILES: LeadAuthorsDetails[] = [
