@@ -118,7 +118,7 @@ describe('AnalysisHistoryItemComponent', () => {
         range: { startDate: '2024-01-01', endDate: '2024-01-31', timezone: 'Europe/Warsaw' },
       });
 
-      expect(text('.history-item__range')).toBe('Jan 1, 2024 – Jan 31, 2024');
+      expect(text('.history-item__range')).toBe('1/1/24 – 1/31/24');
     });
 
     it('shows no date range when the whole history was analysed', () => {
