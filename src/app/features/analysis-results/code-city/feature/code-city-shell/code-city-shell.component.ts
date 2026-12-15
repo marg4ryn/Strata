@@ -4,6 +4,7 @@ import {
   DestroyRef,
   Injector,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
@@ -13,12 +14,12 @@ import {
 } from '@angular/core';
 import type { ElementRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
-import { map } from 'rxjs';
+import { filter, map, startWith } from 'rxjs';
 
 import { TourService } from '@app/shared/ui';
 import type { TourStep } from '@app/shared/ui';
@@ -37,10 +38,19 @@ import { RepoExplorerPanelComponent } from '../repo-explorer-panel/repo-explorer
 /** Must match the narrow-screen media query in the stylesheet. */
 const NARROW_SCREEN = '(max-width: 600px)';
 
-/** The width of the column of panels, in pixels. The stylesheet also keeps it under half the window. */
-export const SIDEBAR_WIDTH = { default: 300, min: 240, max: 560 };
-/** The upper panel's share of the column's height, in percent. */
-export const UPPER_PANEL_SHARE = { default: 50, min: 20, max: 80 };
+/**
+ * The width of the column of panels, in pixels. The stylesheet also keeps it under half the
+ * window. Below `open.min` the column is closed.
+ */
+export const SIDEBAR_WIDTH = { default: 330, min: 0, max: 560, open: { min: 240 } };
+/**
+ * The upper panel's share of the column's height, in percent. Below `open.min` the upper panel
+ * is closed, and above `open.max` the lower one.
+ */
+export const UPPER_PANEL_SHARE = { default: 50, min: 0, max: 100, open: { min: 20, max: 80 } };
+
+/** A panel of the column closed down to its name. */
+export type ClosedPanel = 'upper' | 'lower';
 
 function clamp(value: unknown, range: { default: number; min: number; max: number }): number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -76,12 +86,15 @@ export class CodeCityShellComponent {
   private readonly layoutStorage = inject(CodeCityLayoutStorageService);
   private readonly tourStorage = inject(CodeCityTourStorageService);
   private readonly tour = inject(TourService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly state = inject(CodeCityStateService);
 
   protected readonly SIDEBAR_WIDTH = SIDEBAR_WIDTH;
   protected readonly UPPER_PANEL_SHARE = UPPER_PANEL_SHARE;
+  protected readonly EXPLORER_NAME_KEY = marker('analysisResults.codeCity.layout.explorer');
 
   private readonly savedLayout = this.layoutStorage.getLayout();
   /** Set by dragging the edge of the column of panels; the same for every analysis. */
@@ -108,6 +121,43 @@ export class CodeCityShellComponent {
   protected readonly isNarrowScreen = toSignal(
     this.breakpointObserver.observe(NARROW_SCREEN).pipe(map(({ matches }) => matches)),
     { requireSync: true },
+  );
+
+  /** On narrow screens the panels stand one under the other, so none is closed there. */
+  protected readonly closedPanel = computed((): ClosedPanel | null => {
+    if (this.isNarrowScreen()) return null;
+    const share = this.upperPanelShare();
+    if (share < UPPER_PANEL_SHARE.open.min) return 'upper';
+    if (share > UPPER_PANEL_SHARE.open.max) return 'lower';
+    return null;
+  });
+
+  /** On narrow screens the column stands above the page, so it is not closed there. */
+  protected readonly sidebarClosed = computed(
+    () => !this.isNarrowScreen() && this.sidebarWidth() < SIDEBAR_WIDTH.open.min,
+  );
+
+  /** A closed panel takes only the height of its name, and the other one takes the rest. */
+  protected readonly panelRows = computed(() => {
+    const share = this.upperPanelShare();
+    switch (this.closedPanel()) {
+      case 'upper':
+        return { upper: 'auto', lower: '1fr' };
+      case 'lower':
+        return { upper: '1fr', lower: 'auto' };
+      default:
+        return { upper: share + 'fr', lower: 100 - share + 'fr' };
+    }
+  });
+
+  /** The name of the open page, which also names the upper panel when it is closed. */
+  protected readonly pageTitleKey = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.route.snapshot.firstChild?.title ?? null),
+    ),
+    { initialValue: null },
   );
 
   protected readonly resource = pageResource(
@@ -142,11 +192,19 @@ export class CodeCityShellComponent {
     // The first time the city is shown, a short tour presents its parts. Narrow screens have no
     // city, so they get no tour. It starts after the next render, once the layout is in place.
     effect(() => {
-      if (!this.sidebar() || this.isNarrowScreen() || this.tourOffered) return;
+      // A closed column hides most of what the tour shows, so it waits until the column opens.
+      if (!this.sidebar() || this.isNarrowScreen() || this.sidebarClosed() || this.tourOffered) {
+        return;
+      }
       this.tourOffered = true;
       if (this.tourStorage.wasSeen()) return;
       afterNextRender(() => void this.startTour(), { injector: this.injector });
     });
+  }
+
+  /** Slides the closed column out again, as wide as at first. */
+  protected openSidebar(): void {
+    this.sidebarWidth.set(SIDEBAR_WIDTH.default);
   }
 
   private async startTour(): Promise<void> {

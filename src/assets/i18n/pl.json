@@ -232,8 +232,10 @@
       "play": "Odtwórz",
 
       "layout": {
-        "resizeSidebar": "Zmień szerokość kolumny paneli",
-        "resizePanels": "Zmień podział wysokości między panelami"
+        "resizeSidebar": "Zmień szerokość kolumny paneli albo ją zamknij",
+        "openSidebar": "Pokaż kolumnę paneli",
+        "resizePanels": "Zmień podział wysokości między panelami albo zamknij jeden z nich",
+        "explorer": "Przeglądarka repozytorium"
       },
 
       "tour": {

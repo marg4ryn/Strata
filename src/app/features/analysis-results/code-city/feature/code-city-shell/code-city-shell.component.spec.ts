@@ -86,6 +86,7 @@ describe('CodeCityShellComponent', () => {
                 {
                   path: 'hotspots',
                   component: PageComponent,
+                  title: 'analysisResults.navbar.hotspots',
                   data: { name: 'Hotspots', colors: HOTSPOTS },
                 },
                 {
@@ -286,10 +287,12 @@ describe('CodeCityShellComponent', () => {
     it('starts with the default width and halves the height between the panels', async () => {
       await open();
 
-      expect(layout()).toEqual({ width: '300px', upper: '50fr', lower: '50fr' });
-      expect(handle('sidebar').getAttribute('aria-label')).toBe('Resize the column of panels');
+      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
+      expect(handle('sidebar').getAttribute('aria-label')).toBe(
+        'Resize the column of panels, or close it',
+      );
       expect(handle('panels').getAttribute('aria-label')).toBe(
-        'Resize the panels against each other',
+        'Resize the panels against each other, or close one of them',
       );
     });
 
@@ -299,9 +302,9 @@ describe('CodeCityShellComponent', () => {
       press('sidebar', 'ArrowRight');
       press('panels', 'ArrowUp');
 
-      expect(layout()).toEqual({ width: '320px', upper: '45fr', lower: '55fr' });
+      expect(layout()).toEqual({ width: '350px', upper: '45fr', lower: '55fr' });
       expect(JSON.parse(localStorage.getItem('codeCityLayout')!)).toEqual({
-        sidebarWidth: 320,
+        sidebarWidth: 350,
         upperPanelShare: 45,
       });
     });
@@ -322,7 +325,131 @@ describe('CodeCityShellComponent', () => {
 
       await open();
 
-      expect(layout()).toEqual({ width: '300px', upper: '50fr', lower: '50fr' });
+      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
+    });
+
+    function panelNames(): string[] {
+      return Array.from(element().querySelectorAll('.code-city-shell__panel-name'), (name) =>
+        name.textContent!.trim(),
+      );
+    }
+
+    function closedPanels(): number {
+      return element().querySelectorAll('.code-city-shell__panel-content--hidden').length;
+    }
+
+    /** Whether an element is in the page but hidden by the shell's styles. */
+    function hidden(selector: string): boolean {
+      const shown = element().querySelector(selector)!;
+      return getComputedStyle(shown.closest('.code-city-shell__panel-content')!).display === 'none';
+    }
+
+    it('closes the upper panel down to the name of the page, hiding its list', async () => {
+      await open();
+      expect(hidden('.page-list')).toBe(false);
+
+      press('panels', 'Home');
+
+      expect(layout()).toEqual({ width: '330px', upper: 'auto', lower: '1fr' });
+      expect(panelNames()).toEqual(['Hotspots']);
+      expect(element().querySelector('.code-city-shell__panel-name')!.getAttribute('title')).toBe(
+        'Hotspots',
+      );
+      expect(hidden('.page-list')).toBe(true);
+      expect(hidden('app-repo-explorer-panel')).toBe(false);
+    });
+
+    it('closes the explorer down to its name', async () => {
+      await open();
+
+      press('panels', 'End');
+
+      expect(layout()).toEqual({ width: '330px', upper: '1fr', lower: 'auto' });
+      expect(panelNames()).toEqual(['Repository explorer']);
+      expect(hidden('app-repo-explorer-panel')).toBe(true);
+      expect(hidden('.page-list')).toBe(false);
+    });
+
+    it('closes a panel made smaller than its least size, and opens it when made larger', async () => {
+      localStorage.setItem(
+        'codeCityLayout',
+        JSON.stringify({ sidebarWidth: 300, upperPanelShare: 20 }),
+      );
+      await open();
+
+      press('panels', 'ArrowUp');
+      expect(closedPanels()).toBe(1);
+
+      press('panels', 'ArrowDown');
+      expect(closedPanels()).toBe(0);
+      expect(layout()).toEqual({ width: '300px', upper: '20fr', lower: '80fr' });
+    });
+
+    it('opens a closed panel when the panels are set back to halves', async () => {
+      await open();
+      press('panels', 'End');
+
+      press('panels', 'Enter');
+
+      expect(panelNames()).toEqual([]);
+      expect(layout()).toEqual({ width: '330px', upper: '50fr', lower: '50fr' });
+    });
+
+    it('remembers a closed panel', async () => {
+      localStorage.setItem('codeCityLayout', JSON.stringify({ upperPanelShare: 0 }));
+
+      await open();
+
+      expect(panelNames()).toEqual(['Hotspots']);
+    });
+
+    function openSidebarButton(): HTMLButtonElement | null {
+      return element().querySelector('.code-city-shell__open-sidebar');
+    }
+
+    function sidebarShown(): boolean {
+      const sidebar = element().querySelector('.code-city-shell__sidebar')!;
+      return getComputedStyle(sidebar).display !== 'none';
+    }
+
+    it('shows the column without the button that slides it out', async () => {
+      await open();
+
+      expect(sidebarShown()).toBe(true);
+      expect(openSidebarButton()).toBeNull();
+    });
+
+    it('closes the column made narrower than its least width, keeping its panels', async () => {
+      await open();
+
+      press('sidebar', 'Home');
+
+      expect(sidebarShown()).toBe(false);
+      expect(element().querySelector('.page-list')).not.toBeNull();
+      expect(openSidebarButton()!.getAttribute('aria-label')).toBe('Show the column of panels');
+    });
+
+    it('slides the closed column out as wide as at first with the button', async () => {
+      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 0 }));
+      await open();
+      expect(sidebarShown()).toBe(false);
+
+      openSidebarButton()!.click();
+      harness.detectChanges();
+
+      expect(sidebarShown()).toBe(true);
+      expect(openSidebarButton()).toBeNull();
+      expect(layout().width).toBe('330px');
+    });
+
+    it('never closes the column on narrow screens', async () => {
+      localStorage.setItem('codeCityLayout', JSON.stringify({ sidebarWidth: 0 }));
+      narrowScreen.next(true);
+
+      await open();
+
+      expect(sidebarShown()).toBe(true);
+      expect(openSidebarButton()).toBeNull();
     });
   });
 

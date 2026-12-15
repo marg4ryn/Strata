@@ -233,8 +233,10 @@
       "play": "Play",
 
       "layout": {
-        "resizeSidebar": "Resize the column of panels",
-        "resizePanels": "Resize the panels against each other"
+        "resizeSidebar": "Resize the column of panels, or close it",
+        "openSidebar": "Show the column of panels",
+        "resizePanels": "Resize the panels against each other, or close one of them",
+        "explorer": "Repository explorer"
       },
 
       "tour": {

@@ -6,7 +6,10 @@ import { StorageService } from '@app/core/storage';
 export interface CodeCityLayout {
   /** In pixels. */
   sidebarWidth: number;
-  /** The upper panel's share of the column's height, in percent. */
+  /**
+   * The upper panel's share of the column's height, in percent. Near 0 or 100, one of the panels
+   * is closed.
+   */
   upperPanelShare: number;
 }
 

@@ -1,6 +1,8 @@
 <aside class="feature-list">
   <div class="feature-list__heading">
-    <h3 class="feature-list__heading-label">{{ titleKey() | transloco }}</h3>
+    <h3 class="feature-list__heading-label" [title]="titleKey() | transloco">
+      {{ titleKey() | transloco }}
+    </h3>
     @if (infoKey(); as key) {
       <app-info-tooltip
         class="feature-list__heading-tooltip"

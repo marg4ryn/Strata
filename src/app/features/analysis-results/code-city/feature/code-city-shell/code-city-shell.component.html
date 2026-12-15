@@ -2,17 +2,51 @@
   <ng-template #content let-data>
     <div
       class="code-city-shell"
+      [class.code-city-shell--sidebar-closed]="sidebarClosed()"
       [style.--sidebar-width]="sidebarWidth() + 'px'"
-      [style.--upper-panel-rows]="upperPanelShare() + 'fr'"
-      [style.--lower-panel-rows]="100 - upperPanelShare() + 'fr'"
+      [style.--upper-panel-rows]="panelRows().upper"
+      [style.--lower-panel-rows]="panelRows().lower"
     >
       <p class="code-city-shell__mobile-notice">
         {{ 'analysisResults.codeCity.mobileUnavailable' | transloco }}
       </p>
 
+      <!-- A closed column stays in the page, hidden, so its panels keep their state. -->
+      @if (sidebarClosed()) {
+        <button
+          type="button"
+          class="code-city-shell__open-sidebar"
+          [title]="'analysisResults.codeCity.layout.openSidebar' | transloco"
+          [attr.aria-label]="'analysisResults.codeCity.layout.openSidebar' | transloco"
+          (click)="openSidebar()"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M6 4L10 8L6 12"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      }
+
       <div #sidebar class="code-city-shell__sidebar">
+        <!-- A closed panel stays in the page, hidden behind its name, so it keeps its state. -->
         <div #listPanel class="code-city-shell__panel">
-          <ng-container [ngTemplateOutlet]="state.template()" />
+          @if (closedPanel() === 'upper') {
+            <ng-container
+              [ngTemplateOutlet]="panelName"
+              [ngTemplateOutletContext]="{ $implicit: pageTitleKey() }"
+            />
+          }
+          <div
+            class="code-city-shell__panel-content"
+            [class.code-city-shell__panel-content--hidden]="closedPanel() === 'upper'"
+          >
+            <ng-container [ngTemplateOutlet]="state.template()" />
+          </div>
         </div>
 
         <!-- The handles show only when the panels stand in a column beside the city. -->
@@ -30,13 +64,24 @@
         ></div>
 
         <div #explorerPanel class="code-city-shell__panel">
-          <app-repo-explorer-panel
-            [id]="id()"
-            [cityNode]="data.cityNode"
-            [(selectedNodePath)]="state.selectedNodePath"
-            [(hoveredNodePath)]="state.hoveredNodePath"
-            [(keyboardNavigationActive)]="state.keyboardNavigationActive"
-          />
+          @if (closedPanel() === 'lower') {
+            <ng-container
+              [ngTemplateOutlet]="panelName"
+              [ngTemplateOutletContext]="{ $implicit: EXPLORER_NAME_KEY }"
+            />
+          }
+          <div
+            class="code-city-shell__panel-content"
+            [class.code-city-shell__panel-content--hidden]="closedPanel() === 'lower'"
+          >
+            <app-repo-explorer-panel
+              [id]="id()"
+              [cityNode]="data.cityNode"
+              [(selectedNodePath)]="state.selectedNodePath"
+              [(hoveredNodePath)]="state.hoveredNodePath"
+              [(keyboardNavigationActive)]="state.keyboardNavigationActive"
+            />
+          </div>
         </div>
 
         <div
@@ -85,3 +130,8 @@
     </div>
   </ng-template>
 </app-resource-page>
+
+<ng-template #panelName let-nameKey>
+  @let name = nameKey ? (nameKey | transloco) : '';
+  <p class="code-city-shell__panel-name" [title]="name">{{ name }}</p>
+</ng-template>
