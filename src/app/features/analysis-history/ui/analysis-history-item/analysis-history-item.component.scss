@@ -70,9 +70,6 @@
   font-weight: 500;
 }
 
-.history-item__range {
-  &::before {
-    content: '·';
-    margin-right: 0.375rem;
-  }
+.history-item__time:has(+ .history-item__range)::after {
+  content: ';';
 }

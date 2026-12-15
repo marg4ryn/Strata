@@ -11,8 +11,8 @@
       }}</span>
       @if (historyEntry().target?.limitRange) {
         <span class="history-item__range">
-          {{ historyEntry().target?.range?.startDate | localizedDate }} –
-          {{ historyEntry().target?.range?.endDate | localizedDate }}
+          {{ historyEntry().target?.range?.startDate | localizedDate: { dateStyle: 'short' } }} –
+          {{ historyEntry().target?.range?.endDate | localizedDate: { dateStyle: 'short' } }}
         </span>
       }
     </span>
