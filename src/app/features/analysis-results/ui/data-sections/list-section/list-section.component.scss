@@ -62,7 +62,9 @@
     }
   }
 
+  // Short and on one line: wrapped text leaves the value's box wider than its lines.
   &__no-data {
+    white-space: nowrap;
     color: var(--text-disabled);
     font-size: 0.875rem;
     font-style: italic;

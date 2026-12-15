@@ -5,6 +5,7 @@
     "close": "Zamknij",
     "loading": "Ładowanie",
     "noData": "Brak danych do wyświetlenia",
+    "noValue": "Brak danych",
     "scrollToTop": "Wróć na górę",
     "ariaLabel": {
       "moreInfo": "Więcej informacji",

@@ -102,7 +102,7 @@ describe('ListSectionComponent', () => {
   });
 
   it.each([null, undefined, ''])('shows that there is no data for %j', async (itemValue) => {
-    expect(await value('text', itemValue)).toBe('No data to display');
+    expect(await value('text', itemValue)).toBe('No data');
   });
 
   it('puts the value of a stacked item under its label and the others beside it', async () => {
