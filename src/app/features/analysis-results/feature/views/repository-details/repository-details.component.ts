@@ -95,14 +95,4 @@ export class RepositoryDetailsComponent {
       { value: type.commentLines, valueType: 'number' },
     ]),
   );
-
-  readonly authorsRows = computed<TableRows[]>(() =>
-    this.summary().authors.map((author) => [
-      { value: author.name, valueType: 'text' },
-      { value: author.commits, valueType: 'number' },
-      { value: author.filesAsLeadAuthor, valueType: 'number' },
-      { value: author.linesAdded, valueType: 'number' },
-      { value: author.linesDeleted, valueType: 'number' },
-    ]),
-  );
 }

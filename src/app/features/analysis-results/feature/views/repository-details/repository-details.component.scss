@@ -20,12 +20,12 @@
   }
 }
 
-// The page always shows the same ten sections, so each column count has its own layout.
+// The page always shows the same nine sections, so each column count has its own layout.
 // A column is never narrower than the width of a list section.
 $column-min-width: 18.75rem;
 $gap: 1.5rem;
 $sections:
-  analysis, statistics, quality, lines, authors, commits, dynamics, churn, file-types, authors-table;
+  analysis, statistics, quality, lines, authors, commits, dynamics, churn, file-types;
 
 /** The narrowest container in which the given number of columns fits. */
 @function columns-min-width($columns) {
@@ -47,52 +47,49 @@ $sections:
     'commits'
     'dynamics'
     'churn'
-    'file-types'
-    'authors-table';
+    'file-types';
 
   @container (min-width: #{columns-min-width(2)}) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      'analysis      statistics'
-      'quality       lines'
-      'authors       authors'
-      'commits       commits'
-      'dynamics      dynamics'
-      'churn         churn'
-      'file-types    file-types'
-      'authors-table authors-table';
+      'analysis   statistics'
+      'quality    lines'
+      'authors    authors'
+      'commits    commits'
+      'dynamics   dynamics'
+      'churn      churn'
+      'file-types file-types';
   }
 
   @container (min-width: #{columns-min-width(3)}) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-areas:
-      'analysis   commits       commits'
-      'lines      authors       authors'
-      'statistics file-types    file-types'
-      'quality    authors-table authors-table'
-      'dynamics   dynamics      dynamics'
-      'churn      churn         churn';
+      'analysis   commits    commits'
+      'lines      authors    authors'
+      'statistics file-types file-types'
+      'quality    file-types file-types'
+      'dynamics   dynamics   dynamics'
+      'churn      churn      churn';
   }
 
   @container (min-width: #{columns-min-width(4)}) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      'analysis   statistics quality       lines'
-      'commits    commits    authors       authors'
-      'dynamics   dynamics   dynamics      dynamics'
-      'churn      churn      churn         churn'
-      'file-types file-types authors-table authors-table'
-      'file-types file-types authors-table authors-table';
+      'analysis  statistics file-types file-types'
+      'lines     quality    file-types file-types'
+      'commits   commits    authors    authors'
+      'dynamics  dynamics   dynamics   dynamics'
+      'churn     churn      churn      churn';
   }
 
   @container (min-width: #{columns-min-width(6)}) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas:
-      'analysis statistics quality  lines    file-types    file-types'
-      'commits  commits    commits  commits  file-types    file-types'
-      'authors  authors    authors  authors  authors-table authors-table'
-      'dynamics dynamics   dynamics dynamics authors-table authors-table'
-      'churn    churn      churn    churn    churn         churn';
+      'analysis statistics quality  lines    file-types file-types'
+      'authors  authors    authors  authors  file-types file-types'
+      'commits  commits    commits  commits  commits    commits '
+      'dynamics dynamics   dynamics dynamics dynamics   dynamics'
+      'churn    churn      churn    churn    churn      churn';
   }
 
   @each $section in $sections {
@@ -101,9 +98,8 @@ $sections:
     }
   }
 
-  // A table fills the rows of its area and scrolls its rows instead of making them taller.
-  &__file-types,
-  &__authors-table {
+  // The table fills the rows of its area and scrolls its rows instead of making them taller.
+  &__file-types {
     contain: size;
   }
 }

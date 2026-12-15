@@ -231,7 +231,7 @@ describe('RepositoryDetailsComponent', () => {
     ]);
   });
 
-  it('lists the file types and the authors in tables', async () => {
+  it('lists the file types in a table', async () => {
     const element = await open();
 
     expect(tables(element)).toEqual([
@@ -243,11 +243,6 @@ describe('RepositoryDetailsComponent', () => {
           ['HTML', '3', '30', '5', '5'],
         ],
       },
-      {
-        title: 'Authors',
-        headers: ['Author', 'Commits', 'Primary Files', 'Added', 'Deleted'],
-        rows: [['Ada Lovelace', '6', '3', '20', '4']],
-      },
     ]);
   });
 
@@ -255,7 +250,7 @@ describe('RepositoryDetailsComponent', () => {
     const element = await open();
 
     const labels = Array.from(element.querySelectorAll('.section-title__label'));
-    expect(labels).toHaveLength(10);
+    expect(labels).toHaveLength(9);
     expect(labels.map((label) => label.getAttribute('title'))).toEqual(labels.map(text));
   });
 

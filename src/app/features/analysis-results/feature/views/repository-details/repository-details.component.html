@@ -295,42 +295,6 @@
           >
         </div>
       </app-table-section>
-
-      <!-- t(analysisResults.tables.authors.name.label, analysisResults.tables.authors.commits.label, analysisResults.tables.authors.lead.label, analysisResults.tables.authors.lead.tooltip, analysisResults.tables.authors.added.label, analysisResults.tables.authors.added.tooltip,analysisResults.tables.authors.deleted.label, analysisResults.tables.authors.deleted.tooltip) -->
-      <app-table-section
-        class="repository-details__authors-table"
-        [rows]="authorsRows()"
-        [columns]="[
-          { headerKey: 'analysisResults.tables.authors.name.label', valueType: 'text' },
-          {
-            headerKey: 'analysisResults.tables.authors.commits.label',
-            valueType: 'number',
-          },
-          {
-            headerKey: 'analysisResults.tables.authors.lead.label',
-            tooltipKey: 'analysisResults.tables.authors.lead.tooltip',
-            valueType: 'number',
-          },
-          {
-            headerKey: 'analysisResults.tables.authors.added.label',
-            tooltipKey: 'analysisResults.tables.authors.added.tooltip',
-            valueType: 'number',
-          },
-          {
-            headerKey: 'analysisResults.tables.authors.deleted.label',
-            tooltipKey: 'analysisResults.tables.authors.deleted.tooltip',
-            valueType: 'number',
-          },
-        ]"
-      >
-        <div class="section-title">
-          <span
-            class="section-title__label"
-            [title]="'analysisResults.tables.authors.title' | transloco"
-            >{{ 'analysisResults.tables.authors.title' | transloco }}</span
-          >
-        </div>
-      </app-table-section>
     </div>
 
     <footer class="repository-details-footer">
