@@ -12,6 +12,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  // Never more than half the window, so the city keeps room however wide the column was set.
+  --sidebar-column: min(var(--sidebar-width, 300px), 50vw);
 
   &__mobile-notice {
     display: none;
@@ -20,36 +22,111 @@
   &__sidebar {
     position: absolute;
     z-index: 1;
-    inset: 2rem 1rem 1rem 1rem;
+    inset: 0 auto 0 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 280px));
-    grid-template-rows: minmax(0, 1fr);
-    justify-content: space-between;
-    gap: 1rem;
-    pointer-events: none;
+    grid-template-columns: minmax(0, 1fr);
+    // The middle row is the gap between the panels, which holds the handle.
+    grid-template-rows:
+      minmax(0, var(--upper-panel-rows, 1fr))
+      1rem
+      minmax(0, var(--lower-panel-rows, 1fr));
+    width: var(--sidebar-column);
+    padding: 1rem;
+    border-right: 1px solid var(--border-subtle);
+    background: var(--bg-primary);
   }
 
   &__code-city {
     position: absolute;
     inset: 0;
+    inset-inline-start: var(--sidebar-column);
     overflow: hidden;
   }
 
   &__searchbar {
     position: absolute;
     top: 2rem;
-    right: calc(1.5rem + 280px);
+    right: 1rem;
   }
 
   &__pause-play-button {
     position: absolute;
     bottom: 1rem;
-    right: calc(1.5rem + 280px);
+    right: 1rem;
   }
 
-  // Shown only in the column layout below.
   &__resize-handle {
-    display: none;
+    display: block;
+    position: relative;
+    z-index: 2;
+    outline: none;
+    touch-action: none;
+
+    // The line along the handle, and the grip in its middle that shows it can be dragged.
+    &::after,
+    &::before {
+      content: '';
+      position: absolute;
+      transition: background-color 0.15s ease;
+    }
+
+    &::after {
+      border-radius: 1px;
+    }
+
+    &::before {
+      z-index: 1;
+      border-radius: 999px;
+      background: var(--text-disabled);
+    }
+
+    &:hover,
+    &:focus-visible,
+    &.resize-handle--dragging {
+      &::after,
+      &::before {
+        background: var(--accent-primary);
+      }
+    }
+
+    &--panels {
+      cursor: row-resize;
+
+      &::after {
+        inset: calc(50% - 0.5px) 0;
+        background: var(--border-subtle);
+      }
+
+      &::before {
+        top: calc(50% - 2px);
+        left: calc(50% - 14px);
+        width: 28px;
+        height: 4px;
+      }
+    }
+
+    // Over the right edge of the column, along its whole height; the column's border is the
+    // line until the handle is used.
+    &--sidebar {
+      position: absolute;
+      top: 0;
+      right: -5px;
+      bottom: 0;
+      width: 9px;
+      cursor: col-resize;
+
+      &::after {
+        inset: 0 3px;
+        background: transparent;
+      }
+
+      &::before {
+        top: calc(50% - 14px);
+        left: calc(50% - 2px);
+        width: 4px;
+        height: 28px;
+      }
+    }
   }
 
   // The pages' lists and the explorer size themselves with these variables.
@@ -59,120 +136,10 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    pointer-events: auto;
     height: 100%;
     --code-city-panel-height: 100%;
     --code-city-panel-min-height: 0;
     --code-city-panel-max-height: none;
-  }
-}
-
-@media (min-width: 601px) and (min-height: 800px) {
-  .code-city-shell {
-    // Never more than half the window, so the city keeps room however wide the column was set.
-    --sidebar-column: min(var(--sidebar-width, 300px), 50vw);
-
-    &__sidebar {
-      inset: 0 auto 0 0;
-      grid-template-columns: minmax(0, 1fr);
-      // The middle row is the gap between the panels, which holds the handle.
-      grid-template-rows:
-        minmax(0, var(--upper-panel-rows, 1fr))
-        1rem
-        minmax(0, var(--lower-panel-rows, 1fr));
-      gap: 0;
-      width: var(--sidebar-column);
-      padding: 1rem;
-      border-right: 1px solid var(--border-subtle);
-      background: var(--bg-primary);
-      pointer-events: auto;
-    }
-
-    &__code-city {
-      inset-inline-start: var(--sidebar-column);
-    }
-
-    &__resize-handle {
-      display: block;
-      position: relative;
-      z-index: 2;
-      outline: none;
-      touch-action: none;
-
-      // The line along the handle, and the grip in its middle that shows it can be dragged.
-      &::after,
-      &::before {
-        content: '';
-        position: absolute;
-        transition: background-color 0.15s ease;
-      }
-
-      &::after {
-        border-radius: 1px;
-      }
-
-      &::before {
-        z-index: 1;
-        border-radius: 999px;
-        background: var(--text-disabled);
-      }
-
-      &:hover,
-      &:focus-visible,
-      &.resize-handle--dragging {
-        &::after,
-        &::before {
-          background: var(--accent-primary);
-        }
-      }
-
-      &--panels {
-        cursor: row-resize;
-
-        &::after {
-          inset: calc(50% - 0.5px) 0;
-          background: var(--border-subtle);
-        }
-
-        &::before {
-          top: calc(50% - 2px);
-          left: calc(50% - 14px);
-          width: 28px;
-          height: 4px;
-        }
-      }
-
-      // Over the right edge of the column, along its whole height; the column's border is the
-      // line until the handle is used.
-      &--sidebar {
-        position: absolute;
-        top: 0;
-        right: -5px;
-        bottom: 0;
-        width: 9px;
-        cursor: col-resize;
-
-        &::after {
-          inset: 0 3px;
-          background: transparent;
-        }
-
-        &::before {
-          top: calc(50% - 14px);
-          left: calc(50% - 2px);
-          width: 4px;
-          height: 28px;
-        }
-      }
-    }
-
-    &__searchbar {
-      right: 1rem;
-    }
-
-    &__pause-play-button {
-      right: 1rem;
-    }
   }
 }
 
@@ -199,7 +166,10 @@
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
+      width: auto;
       padding: 1.5rem 2rem 2rem 2rem;
+      border-right: none;
+      background: none;
     }
 
     &__panel {
@@ -212,7 +182,8 @@
 
     &__code-city,
     &__searchbar,
-    &__pause-play-button {
+    &__pause-play-button,
+    &__resize-handle {
       display: none;
     }
   }
