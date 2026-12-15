@@ -235,7 +235,7 @@ describe('fileMetrics', () => {
       expect(ownership.anyInactive).toBe(false);
     });
 
-    it('gives an owner another color than the other owners', () => {
+    it('keeps the colors of the Code City even when two owners share one', () => {
       // The palette has run out of colors: Anna's color in the Code City is also dev0's.
       const leadAuthors = [
         ...DEVELOPER_COLORS.map((_, i) => ({ path: `x${i}.ts`, leadAuthor: `dev${i}` })),
@@ -251,10 +251,23 @@ describe('fileMetrics', () => {
 
       const colors = metrics(file, sources({ leadAuthors })).ownership!.owners.map((o) => o.color);
 
-      expect(colors).toEqual([toHex(DEVELOPER_COLORS[0]), toHex(DEVELOPER_COLORS[1])]);
+      expect(colors).toEqual([toHex(DEVELOPER_COLORS[0]), toHex(DEVELOPER_COLORS[0])]);
     });
 
-    it('takes the smallest owners together', () => {
+    it('colors an owner without a color in the Code City gray', () => {
+      const file = details({
+        knowledge: {
+          ...details().knowledge!,
+          contributions: [contribution('Anna', 60), contribution('Nobody', 40)],
+        },
+      });
+
+      const colors = metrics(file).ownership!.owners.map((o) => o.color);
+
+      expect(colors[1]).toBe(toHex(FALLBACK_DEVELOPER_COLOR));
+    });
+
+    it('takes the owners beyond the first ones together', () => {
       const contributions = [50, 20, 10, 8, 7, 5].map((share, i) => contribution(`dev${i}`, share));
       const file = details({ knowledge: { ...details().knowledge!, contributions } });
 
@@ -268,6 +281,16 @@ describe('fileMetrics', () => {
         color: toHex(FALLBACK_DEVELOPER_COLOR),
         inactive: false,
       });
+    });
+
+    it('takes the owners with less than 5% together', () => {
+      const contributions = [80, 16, 3, 1].map((share, i) => contribution(`dev${i}`, share));
+      const file = details({ knowledge: { ...details().knowledge!, contributions } });
+
+      const owners = metrics(file).ownership!.owners;
+
+      expect(owners.map((owner) => owner.name)).toEqual(['dev0', 'dev1', null]);
+      expect(owners.at(-1)).toMatchObject({ othersCount: 2, percentage: 4 });
     });
 
     it('gives the authors and the loss of knowledge', () => {

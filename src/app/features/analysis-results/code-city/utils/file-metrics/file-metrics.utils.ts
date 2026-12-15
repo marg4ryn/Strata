@@ -12,7 +12,6 @@ import type { CodeAgeCategory } from '../code-age-category/code-age-category.uti
 import {
   countLeadAuthors,
   developerColors,
-  DEVELOPER_COLORS,
   FALLBACK_DEVELOPER_COLOR,
 } from '../developer-colors/developer-colors.utils';
 import { knowledgeRiskColor, knowledgeRiskKey } from '../knowledge-risk/knowledge-risk.utils';
@@ -20,6 +19,9 @@ import { HOTSPOT_COLOR, topHotspots } from '../top-hotspots/top-hotspots.utils';
 
 /** How many owners a file's figure shows; the rest share one rectangle. */
 export const MAX_OWNERS = 5;
+
+/** The smallest share of a file, in percent, that gives a developer a rectangle of their own. */
+export const MIN_OWNER_SHARE = 5;
 
 /** The analysis's data that puts a file's metrics in context. Any of it may fail to load. */
 export interface RepositorySources {
@@ -319,31 +321,27 @@ function timeline(
 }
 
 /**
- * The owners in the figure, most important first. The colors are the developers' colors in the
- * Code City, unless two owners would share one; the owners left out share a gray rectangle.
+ * The owners in the figure, most important first: the developers with a share of at least
+ * MIN_OWNER_SHARE, as long as the figure has at most MAX_OWNERS rectangles. The owners left out
+ * share a gray rectangle, which takes one of them. The colors are the developers' colors in the
+ * Code City, or gray for a developer without one.
  */
 function owners(contributions: readonly AuthorContribution[], context: RepositoryContext): Owner[] {
   const sorted = [...contributions].sort((a, b) => b.percentage - a.percentage);
-  const shown = sorted.length > MAX_OWNERS ? sorted.slice(0, MAX_OWNERS - 1) : sorted;
+  const large = sorted.filter((contribution) => contribution.percentage >= MIN_OWNER_SHARE);
+  const shown =
+    large.length === sorted.length && sorted.length <= MAX_OWNERS
+      ? sorted
+      : large.slice(0, MAX_OWNERS - 1);
   const rest = sorted.slice(shown.length);
 
-  const used = new Set<number>();
-  const result: Owner[] = shown.map((contribution) => {
-    const preferred = context.developerColors.get(contribution.name);
-    const color =
-      preferred !== undefined && !used.has(preferred)
-        ? preferred
-        : (DEVELOPER_COLORS.find((candidate) => !used.has(candidate)) ?? FALLBACK_DEVELOPER_COLOR);
-    used.add(color);
-
-    return {
-      name: contribution.name,
-      othersCount: 0,
-      percentage: contribution.percentage,
-      color: toHex(color),
-      inactive: context.authorActivity.get(contribution.name) === false,
-    };
-  });
+  const result: Owner[] = shown.map((contribution) => ({
+    name: contribution.name,
+    othersCount: 0,
+    percentage: contribution.percentage,
+    color: toHex(context.developerColors.get(contribution.name) ?? FALLBACK_DEVELOPER_COLOR),
+    inactive: context.authorActivity.get(contribution.name) === false,
+  }));
 
   if (rest.length > 0) {
     result.push({
