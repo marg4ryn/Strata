@@ -173,7 +173,7 @@
             />
           </span>
           <span class="file-metrics__metric-value">
-            {{ hotspot.value | localizedNumber: '1.0-1' : 'percent' }}
+            {{ hotspot.value | localizedNumber: '1.0-0' : 'percent' }}
           </span>
         </div>
         <app-metric-scale
@@ -228,14 +228,14 @@
             />
           </span>
           <span class="file-metrics__metric-value">
-            {{ ownership.knowledgeLoss | localizedNumber: '1.0-1' : 'percent' }}
+            {{ ownership.knowledgeLoss | localizedNumber: '1.0-0' : 'percent' }}
           </span>
         </div>
         <app-metric-scale
           tone="risk"
           [position]="ownership.knowledgeLoss / 100"
           [label]="'analysisResults.codeCity.explorer.metrics.knowledgeLoss.label' | transloco"
-          [valueText]="ownership.knowledgeLoss | localizedNumber: '1.0-1' : 'percent'"
+          [valueText]="ownership.knowledgeLoss | localizedNumber: '1.0-0' : 'percent'"
           [startLabel]="0 | localizedNumber: '1.0-0' : 'percent'"
           [endLabel]="100 | localizedNumber: '1.0-0' : 'percent'"
         />
@@ -327,7 +327,7 @@
             />
           </span>
           <span class="file-metrics__metric-value">
-            {{ duplication.value | localizedNumber: '1.0-1' : 'percent' }}
+            {{ duplication.value | localizedNumber: '1.0-0' : 'percent' }}
           </span>
         </div>
         @if (duplication.scale; as scale) {
@@ -338,14 +338,14 @@
             [referenceLabel]="
               'analysisResults.codeCity.explorer.quality.repository'
                 | transloco
-                  : { value: (duplication.repository | localizedNumber: '1.0-1' : 'percent') }
+                  : { value: (duplication.repository | localizedNumber: '1.0-0' : 'percent') }
             "
             [label]="
               'analysisResults.codeCity.explorer.metrics.duplicatedLinesDensity.label' | transloco
             "
-            [valueText]="duplication.value | localizedNumber: '1.0-1' : 'percent'"
+            [valueText]="duplication.value | localizedNumber: '1.0-0' : 'percent'"
             [startLabel]="0 | localizedNumber: '1.0-0' : 'percent'"
-            [endLabel]="(duplication.repository! * 2 | localizedNumber: '1.0-1' : 'percent') + '+'"
+            [endLabel]="(duplication.repository! * 2 | localizedNumber: '1.0-0' : 'percent') + '+'"
           />
         }
       </div>

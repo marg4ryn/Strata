@@ -212,7 +212,7 @@ describe('FileMetricsComponent', () => {
       render();
       const hotspot = metric('Hotspot risk');
 
-      expect(text(hotspot.querySelector('.file-metrics__metric-value'))).toBe('64.3%');
+      expect(text(hotspot.querySelector('.file-metrics__metric-value'))).toBe('64%');
       expect(hotspot.querySelector('[role="meter"]')!.getAttribute('aria-valuetext')).toBe(
         'Higher than 90% of files',
       );
