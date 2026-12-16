@@ -284,13 +284,23 @@ describe('fileMetrics', () => {
     });
 
     it('takes the owners with less than 5% together', () => {
-      const contributions = [80, 16, 3, 1].map((share, i) => contribution(`dev${i}`, share));
+      const contributions = [80, 10, 3, 2].map((share, i) => contribution(`dev${i}`, share));
       const file = details({ knowledge: { ...details().knowledge!, contributions } });
 
       const owners = metrics(file).ownership!.owners;
 
       expect(owners.map((owner) => owner.name)).toEqual(['dev0', 'dev1', null]);
-      expect(owners.at(-1)).toMatchObject({ othersCount: 2, percentage: 4 });
+      expect(owners.at(-1)).toMatchObject({ othersCount: 2, percentage: 5 });
+    });
+
+    it('adds the smallest owners to the others until they have at least 5%', () => {
+      const contributions = [80, 16, 3, 1].map((share, i) => contribution(`dev${i}`, share));
+      const file = details({ knowledge: { ...details().knowledge!, contributions } });
+
+      const owners = metrics(file).ownership!.owners;
+
+      expect(owners.map((owner) => owner.name)).toEqual(['dev0', null]);
+      expect(owners.at(-1)).toMatchObject({ othersCount: 3, percentage: 20 });
     });
 
     it('gives the authors and the loss of knowledge', () => {

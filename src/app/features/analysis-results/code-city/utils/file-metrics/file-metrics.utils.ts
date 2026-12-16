@@ -323,8 +323,9 @@ function timeline(
 /**
  * The owners in the figure, most important first: the developers with a share of at least
  * MIN_OWNER_SHARE, as long as the figure has at most MAX_OWNERS rectangles. The owners left out
- * share a gray rectangle, which takes one of them. The colors are the developers' colors in the
- * Code City, or gray for a developer without one.
+ * share a gray rectangle, which takes one of them. That rectangle also needs a share of at least
+ * MIN_OWNER_SHARE: while it is smaller, the smallest owner shown joins it. The colors are the
+ * developers' colors in the Code City, or gray for a developer without one.
  */
 function owners(contributions: readonly AuthorContribution[], context: RepositoryContext): Owner[] {
   const sorted = [...contributions].sort((a, b) => b.percentage - a.percentage);
@@ -333,6 +334,12 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
     large.length === sorted.length && sorted.length <= MAX_OWNERS
       ? sorted
       : large.slice(0, MAX_OWNERS - 1);
+  const share = (group: readonly AuthorContribution[]) =>
+    group.reduce((sum, contribution) => sum + contribution.percentage, 0);
+  while (shown.length > 0 && shown.length < sorted.length) {
+    if (share(sorted.slice(shown.length)) >= MIN_OWNER_SHARE) break;
+    shown.pop();
+  }
   const rest = sorted.slice(shown.length);
 
   const result: Owner[] = shown.map((contribution) => ({
@@ -347,7 +354,7 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
     result.push({
       name: null,
       othersCount: rest.length,
-      percentage: rest.reduce((sum, c) => sum + c.percentage, 0),
+      percentage: share(rest),
       color: toHex(FALLBACK_DEVELOPER_COLOR),
       inactive: false,
     });
