@@ -25,7 +25,7 @@
     @if (closedPanel() === 'upper') {
       <ng-container
         [ngTemplateOutlet]="panelName"
-        [ngTemplateOutletContext]="{ $implicit: upperNameKey() }"
+        [ngTemplateOutletContext]="{ $implicit: upperNameKey(), infoKey: upperInfoKey() }"
       />
     }
     <div
@@ -54,7 +54,7 @@
     @if (closedPanel() === 'lower') {
       <ng-container
         [ngTemplateOutlet]="panelName"
-        [ngTemplateOutletContext]="{ $implicit: lowerNameKey() }"
+        [ngTemplateOutletContext]="{ $implicit: lowerNameKey(), infoKey: lowerInfoKey() }"
       />
     }
     <div
@@ -82,7 +82,19 @@
   <ng-content select="[splitPaneMain]" />
 </div>
 
-<ng-template #panelName let-nameKey>
+<!-- Looks like the heading of a panel section, so a closed panel keeps its look. -->
+<ng-template #panelName let-nameKey let-infoKey="infoKey">
   @let name = nameKey ? (nameKey | transloco) : '';
-  <p class="split-pane__panel-name" [title]="name">{{ name }}</p>
+  <div class="split-pane__panel-name">
+    <!-- The name may be cut, so it is also shown in full on hover. -->
+    <h3 class="split-pane__panel-name-label" [title]="name">{{ name }}</h3>
+    @if (infoKey) {
+      <app-info-tooltip
+        class="split-pane__panel-name-tooltip"
+        [textKey]="infoKey"
+        [iconSize]="20"
+        [position]="'bottom'"
+      />
+    }
+  </div>
 </ng-template>

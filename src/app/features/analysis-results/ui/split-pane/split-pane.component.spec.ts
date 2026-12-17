@@ -16,6 +16,7 @@ const STORAGE_KEY = 'testLayout';
       [storageKey]="storageKey()"
       upperNameKey="analysisResults.navbar.hotspots"
       lowerNameKey="analysisResults.codeCity.layout.explorer"
+      upperInfoKey="analysisResults.hotspots.info"
       [stacked]="stacked()"
       [defaultSidebarWidth]="defaultSidebarWidth()"
       [maxSidebarWidth]="maxSidebarWidth()"
@@ -81,7 +82,7 @@ describe('SplitPaneComponent', () => {
   }
 
   function panelNames(): string[] {
-    return Array.from(element().querySelectorAll('.split-pane__panel-name'), (name) =>
+    return Array.from(element().querySelectorAll('.split-pane__panel-name-label'), (name) =>
       name.textContent!.trim(),
     );
   }
@@ -200,9 +201,10 @@ describe('SplitPaneComponent', () => {
 
     expect(layout()).toEqual({ width: '330px', upper: 'auto', lower: '1fr' });
     expect(panelNames()).toEqual(['Hotspots']);
-    expect(element().querySelector('.split-pane__panel-name')!.getAttribute('title')).toBe(
+    expect(element().querySelector('.split-pane__panel-name-label')!.getAttribute('title')).toBe(
       'Hotspots',
     );
+    expect(element().querySelectorAll('.split-pane__panel-name app-info-tooltip').length).toBe(1);
     expect(hidden('.upper-list')).toBe(true);
     expect(hidden('.lower-list')).toBe(false);
   });
@@ -214,6 +216,8 @@ describe('SplitPaneComponent', () => {
 
     expect(layout()).toEqual({ width: '330px', upper: '1fr', lower: 'auto' });
     expect(panelNames()).toEqual(['Repository explorer']);
+    // The lower panel has no explanation, so its name stands alone.
+    expect(element().querySelector('.split-pane__panel-name app-info-tooltip')).toBeNull();
     expect(hidden('.lower-list')).toBe(true);
     expect(hidden('.upper-list')).toBe(false);
   });

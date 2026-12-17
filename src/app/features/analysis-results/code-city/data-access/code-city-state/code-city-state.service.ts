@@ -6,6 +6,8 @@ import type { PathColorData } from '@app/features/analysis-results/code-city/ui/
 @Injectable()
 export class CodeCityStateService {
   template = signal<TemplateRef<unknown> | null>(null);
+  /** The explanation of the view's list, shown beside its name when the panel is closed. */
+  infoKey = signal<string | null>(null);
 
   colorData = signal<PathColorData[]>([]);
 

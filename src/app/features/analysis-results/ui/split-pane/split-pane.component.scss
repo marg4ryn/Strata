@@ -167,14 +167,31 @@
     }
   }
 
-  // Written like the heading of a panel.
+  // Framed and written like the heading of a panel section, without the line under it.
   &__panel-name {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-width: 0;
+    padding: 1rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+
+    &-label {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    &-tooltip {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+    }
   }
 }
 

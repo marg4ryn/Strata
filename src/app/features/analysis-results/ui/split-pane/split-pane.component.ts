@@ -13,6 +13,8 @@ import type { ElementRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { InfoTooltipComponent } from '@app/shared/ui';
+
 import { SplitPaneLayoutStorageService } from '../../data-access/split-pane-layout-storage/split-pane-layout-storage.service';
 import { ResizeHandleDirective } from '../resize-handle/resize-handle.directive';
 
@@ -49,7 +51,7 @@ function clamp(value: unknown, range: { default: number; min: number; max: numbe
  */
 @Component({
   selector: 'app-split-pane',
-  imports: [NgTemplateOutlet, TranslocoPipe, ResizeHandleDirective],
+  imports: [NgTemplateOutlet, TranslocoPipe, InfoTooltipComponent, ResizeHandleDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './split-pane.component.scss',
   templateUrl: './split-pane.component.html',
@@ -72,6 +74,9 @@ export class SplitPaneComponent {
   /** The names a closed panel is shown with, as translation keys. */
   readonly upperNameKey = input<string | null>(null);
   readonly lowerNameKey = input<string | null>(null);
+  /** The explanations behind an info icon beside a closed panel's name, as translation keys. */
+  readonly upperInfoKey = input<string | null>(null);
+  readonly lowerInfoKey = input<string | null>(null);
   readonly stacked = input(false);
   /** The width the column starts at, and goes back to when reset or slid out again. */
   readonly defaultSidebarWidth = input(SIDEBAR_WIDTH.default);
