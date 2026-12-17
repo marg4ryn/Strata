@@ -25,11 +25,17 @@ export interface DropdownOption<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dropdown.component.html',
   styleUrl: './dropdown.component.scss',
+  host: { '[class.dropdown--full-width]': 'fullWidth()' },
 })
 export class DropdownComponent<T> {
   readonly options = input.required<readonly DropdownOption<T>[]>();
   readonly value = input.required<T>();
   readonly ariaLabelKey = input<string>(marker('common.ariaLabel.selectOption'));
+  /**
+   * Stretches the button to the width of its container instead of the width of its label, and
+   * makes the panel with the options as wide as the button.
+   */
+  readonly fullWidth = input(false);
 
   readonly selectionChange = output<T>();
   readonly openedChange = output<boolean>();

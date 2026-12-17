@@ -551,8 +551,8 @@
 
     "developers": {
       "title": "Lista deweloperów",
-      "lead": "Wszystkie osoby, które w analizowanym okresie zapisały w repozytorium co najmniej jedną zmianę (commit). Wybierz osobę, aby zobaczyć, kiedy pracowała nad projektem i ile zrobiła.",
-      "count": "Widoczne: {{shown}} · aktywne: {{active}}",
+      "info": "Wszyscy deweloperzy, którzy w analizowanym okresie zapisali w repozytorium co najmniej jedną zmianę (commit). Wybierz dewelopera, aby zobaczyć, kiedy pracował nad projektem i ile zrobił.",
+      "count": "Widoczni deweloperzy: {{shown}}",
       "lastCommit": "Ostatni commit: {{date}}",
       "commits": "Commity: {{count}}",
       "noMatches": "Żaden deweloper nie pasuje do tych filtrów.",
@@ -564,6 +564,7 @@
       "filters": {
         "query": "Imię, nazwisko lub e-mail",
         "queryPlaceholder": "Szukaj dewelopera",
+        "clearQuery": "Wyczyść wyszukiwanie",
         "status": {
           "label": "Status",
           "all": "Wszyscy",

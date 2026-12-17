@@ -552,8 +552,8 @@
 
     "developers": {
       "title": "Developer list",
-      "lead": "Everyone who saved at least one change (a commit) to the repository in the analysed period. Select a person to see when they worked on the project and how much they did.",
-      "count": "Shown: {{shown}} · active: {{active}}",
+      "info": "All developers who saved at least one change (a commit) to the repository in the analysed period. Select a developer to see when they worked on the project and how much they did.",
+      "count": "Developers shown: {{shown}}",
       "lastCommit": "Last commit: {{date}}",
       "commits": "Commits: {{count}}",
       "noMatches": "No developer matches these filters.",
@@ -565,6 +565,7 @@
       "filters": {
         "query": "Name or e-mail",
         "queryPlaceholder": "Search for a developer",
+        "clearQuery": "Clear the search",
         "status": {
           "label": "Status",
           "all": "Everyone",

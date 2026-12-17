@@ -138,7 +138,7 @@ describe('DevelopersComponent', () => {
     await open();
 
     expect(names()).toEqual(['Ada', 'Linus', 'Grace']);
-    expect(text(element().querySelector('.developers__count'))).toBe('Shown: 3 · active: 2');
+    expect(text(element().querySelector('.developers__count'))).toBe('Developers shown: 3');
 
     const ada = row('Ada');
     expect(text(ada.querySelector('.developer__meta'))).toBe('Last commit: Mar 1, 2024');
@@ -156,7 +156,7 @@ describe('DevelopersComponent', () => {
 
     await search('li');
     expect(names()).toEqual(['Linus']);
-    expect(text(element().querySelector('.developers__count'))).toBe('Shown: 1 · active: 2');
+    expect(text(element().querySelector('.developers__count'))).toBe('Developers shown: 1');
   });
 
   it('shows only active or inactive developers', async () => {
@@ -210,6 +210,17 @@ describe('DevelopersComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/analysis/analysis-1/developers?developer=Linus');
     expect(row('Linus').getAttribute('aria-current')).toBe('true');
     expect(text(element().querySelector('.developer-profile__name'))).toBe('Linus');
+  });
+
+  it('clears the selection when the selected developer is clicked again', async () => {
+    await open('/analysis/analysis-1/developers?developer=Linus');
+
+    await click(row('Linus'));
+
+    expect(TestBed.inject(Router).url).toBe('/analysis/analysis-1/developers');
+    expect(row('Linus').getAttribute('aria-current')).toBeNull();
+    expect(element().querySelector('.developer-profile')).toBeNull();
+    expect(element().querySelector('.developers__placeholder')).not.toBeNull();
   });
 
   it('opens the developer given in the address', async () => {

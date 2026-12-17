@@ -4,8 +4,18 @@
       @if (!isNarrowScreen() || !selected()) {
         <section class="developers__list-panel">
           <header class="developers__intro">
-            <h1 class="developers__title">{{ 'analysisResults.developers.title' | transloco }}</h1>
-            <p class="developers__lead">{{ 'analysisResults.developers.lead' | transloco }}</p>
+            <h1
+              class="developers__title"
+              [title]="'analysisResults.developers.title' | transloco"
+            >
+              {{ 'analysisResults.developers.title' | transloco }}
+            </h1>
+            <app-info-tooltip
+              class="developers__info"
+              textKey="analysisResults.developers.info"
+              [iconSize]="20"
+              [position]="'bottom'"
+            />
           </header>
 
           <form class="filters" role="search" (submit)="$event.preventDefault()">
@@ -13,18 +23,59 @@
               <span class="filters__label">{{
                 'analysisResults.developers.filters.query' | transloco
               }}</span>
-              <input
-                class="filters__input"
-                type="search"
-                name="query"
-                autocomplete="off"
-                [placeholder]="'analysisResults.developers.filters.queryPlaceholder' | transloco"
-                [value]="query()"
-                (input)="onQueryInput($event)"
-              />
+              <span class="filters__search">
+                <svg
+                  class="filters__search-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
+                  <path
+                    d="M12.5 12.5L17 17"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <input
+                  class="filters__input"
+                  type="search"
+                  name="query"
+                  autocomplete="off"
+                  [placeholder]="'analysisResults.developers.filters.queryPlaceholder' | transloco"
+                  [value]="query()"
+                  (input)="onQueryInput($event)"
+                />
+                @if (query()) {
+                  <button
+                    type="button"
+                    iconBtn="close"
+                    [title]="'analysisResults.developers.filters.clearQuery' | transloco"
+                    [attr.aria-label]="'analysisResults.developers.filters.clearQuery' | transloco"
+                    (click)="query.set('')"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                }
+              </span>
             </label>
 
-            <div class="filters__field">
+            <div class="filters__field filters__field--status">
               <span class="filters__label">{{
                 'analysisResults.developers.filters.status.label' | transloco
               }}</span>
@@ -33,11 +84,12 @@
                 [options]="statusOptions"
                 [value]="status()"
                 [ariaLabelKey]="'analysisResults.developers.filters.status.label'"
+                [fullWidth]="true"
                 (selectionChange)="status.set($event)"
               />
             </div>
 
-            <div class="filters__field">
+            <div class="filters__field filters__field--sort">
               <span class="filters__label">{{
                 'analysisResults.developers.filters.sort.label' | transloco
               }}</span>
@@ -46,6 +98,7 @@
                 [options]="sortOptions"
                 [value]="sort()"
                 [ariaLabelKey]="'analysisResults.developers.filters.sort.label'"
+                [fullWidth]="true"
                 (selectionChange)="sort.set($event)"
               />
             </div>
@@ -54,11 +107,7 @@
           <p class="developers__count" role="status">
             {{
               'analysisResults.developers.count'
-                | transloco
-                  : {
-                      shown: shown().length | localizedNumber,
-                      active: activeCount() | localizedNumber,
-                    }
+                | transloco: { shown: shown().length | localizedNumber }
             }}
           </p>
 
@@ -73,7 +122,7 @@
                       [class.developer-card--selected]="item.name === developer()"
                       [class.developer-card--inactive]="!item.isActive"
                       [attr.aria-current]="item.name === developer() ? 'true' : null"
-                      (click)="select(item.name)"
+                      (click)="toggle(item.name)"
                     >
                       <span class="developer-card__avatar" aria-hidden="true">{{
                         initials(item.name)
@@ -113,7 +162,7 @@
                       [class.developer--selected]="item.name === developer()"
                       [class.developer--inactive]="!item.isActive"
                       [attr.aria-current]="item.name === developer() ? 'true' : null"
-                      (click)="select(item.name)"
+                      (click)="toggle(item.name)"
                     >
                       <span class="developer__name">
                         <span class="developer__name-text">{{ item.name }}</span>

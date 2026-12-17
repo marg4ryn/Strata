@@ -7,7 +7,13 @@ import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { map } from 'rxjs';
 
 import { UI_VARIANTS_TOKEN } from '@app/core/ui-variants';
-import { DropdownComponent, LocalizedDatePipe, LocalizedNumberPipe } from '@app/shared/ui';
+import {
+  DropdownComponent,
+  IconButtonDirective,
+  InfoTooltipComponent,
+  LocalizedDatePipe,
+  LocalizedNumberPipe,
+} from '@app/shared/ui';
 import type { DropdownOption } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import { DeveloperProfileComponent } from '../../../ui/developers/developer-profile/developer-profile.component';
@@ -33,6 +39,8 @@ const NARROW_SCREEN = '(max-width: 900px)';
   imports: [
     DeveloperProfileComponent,
     DropdownComponent,
+    IconButtonDirective,
+    InfoTooltipComponent,
     LocalizedDatePipe,
     LocalizedNumberPipe,
     ResourcePageComponent,
@@ -91,10 +99,6 @@ export class DevelopersComponent {
     this.resource.hasValue() ? this.resource.value().authors : [],
   );
 
-  protected readonly activeCount = computed(
-    () => this.developers().filter((developer) => developer.isActive).length,
-  );
-
   protected readonly totalCommits = computed(() =>
     this.developers().reduce((sum, developer) => sum + developer.commits, 0),
   );
@@ -139,6 +143,11 @@ export class DevelopersComponent {
       queryParamsHandling: 'merge',
       scroll: 'manual',
     });
+  }
+
+  /** Selects the developer, or clears the selection when they are already selected. */
+  protected toggle(name: string): void {
+    this.select(name === this.developer() ? null : name);
   }
 
   /** Opens the recent changes, showing only the commits of the developer. */

@@ -35,6 +35,7 @@
   cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
   [cdkConnectedOverlayOrigin]="trigger"
   [cdkConnectedOverlayOpen]="isOpen()"
+  [cdkConnectedOverlayMatchWidth]="fullWidth()"
   [cdkConnectedOverlayHasBackdrop]="true"
   (backdropClick)="close()"
   (detach)="close()"

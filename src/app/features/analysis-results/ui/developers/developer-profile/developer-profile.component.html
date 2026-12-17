@@ -18,7 +18,7 @@
     </p>
     @if (dev.emails.length > 0) {
       <ul class="developer-profile__emails">
-        @for (email of dev.emails; track email) {
+        @for (email of dev.emails; track $index) {
           <li>{{ email }}</li>
         }
       </ul>

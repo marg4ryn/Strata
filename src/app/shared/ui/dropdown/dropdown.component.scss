@@ -2,6 +2,22 @@
   display: inline-block;
 }
 
+:host(.dropdown--full-width) {
+  display: block;
+
+  .dropdown__trigger {
+    width: 100%;
+
+    // A label longer than the button is cut instead of widening it.
+    > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
 .dropdown__trigger {
   display: inline-flex;
   align-items: center;
@@ -35,6 +51,13 @@
 
 .dropdown__trigger[aria-expanded='true'] .dropdown__chevron {
   transform: rotate(180deg);
+}
+
+// The overlay pane lays out its content in a row, so the panel fills the width the pane is
+// given, as wide as the button with full width.
+.dropdown__panel-wrapper {
+  flex: 1;
+  min-width: 0;
 }
 
 .dropdown__panel {
