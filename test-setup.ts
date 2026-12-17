@@ -7,6 +7,7 @@ globalThis.ResizeObserver = ResizeObserverPolyfill as unknown as typeof ResizeOb
 
 // jsdom has no layout: scrolling does nothing, and no media query matches.
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+Element.prototype.scrollTo ??= function scrollTo() {};
 window.matchMedia ??= (query: string) =>
   ({
     matches: false,

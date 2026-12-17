@@ -44,6 +44,7 @@
     @for (row of sortedRows(); track rowKey(row)) {
       <tr
         class="table__row"
+        [attr.data-key]="rowKey(row)"
         [class.table__row--selected]="selectedRowKey() === rowKey(row)"
         [class.table__row--focused]="focusedRowKey() === rowKey(row)"
         [attr.tabindex]="clickable() ? 0 : null"

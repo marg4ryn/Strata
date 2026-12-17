@@ -150,6 +150,16 @@ describe('ChordDiagramComponent', () => {
       expect(labels()).toEqual(['Ada', 'Grace', 'Linus']);
     });
 
+    it('names the author of each arc in its tooltip', async () => {
+      await render();
+
+      expect(arcs().map((arc) => arc.querySelector('title')?.textContent)).toEqual([
+        'Ada',
+        'Grace',
+        'Linus',
+      ]);
+    });
+
     it('draws a ribbon for every pair of coupled authors, titled with their shared changes', async () => {
       await render();
 

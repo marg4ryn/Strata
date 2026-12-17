@@ -210,7 +210,10 @@ export class ChordDiagramComponent implements OnDestroy {
       .style('cursor', 'pointer')
       .on('mouseover', (_event, d) => this.hover(authors[d.index], null))
       .on('mouseout', () => this.hover(null, null))
-      .on('click', (_event, d) => this.toggleSelectedAuthor(authors[d.index]));
+      .on('click', (_event, d) => this.toggleSelectedAuthor(authors[d.index]))
+      // The label beside an arc may be faded or hard to match with it, so the arc names its author.
+      .append('title')
+      .text((d) => authors[d.index]);
   }
 
   private renderRibbons(

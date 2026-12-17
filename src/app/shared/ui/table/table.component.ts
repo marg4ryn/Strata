@@ -1,7 +1,10 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   linkedSignal,
   model,
@@ -44,6 +47,8 @@ export interface TableSort {
   templateUrl: './table.component.html',
 })
 export class TableComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   columns = input.required<TableColumn[]>();
   rows = input.required<TableRows[]>();
   clickable = input<boolean>(false);
@@ -59,6 +64,42 @@ export class TableComponent {
 
   sortColumnIndex = linkedSignal<number | null>(() => this.initialSort()?.columnIndex ?? null);
   sortDirection = linkedSignal<SortDirection>(() => this.initialSort()?.direction ?? 'desc');
+
+  constructor() {
+    // A row selected elsewhere, such as in a chart, is brought into view. Sorting does not scroll.
+    afterRenderEffect(() => {
+      const key = this.selectedRowKey();
+      this.rows();
+      if (key === null) return;
+      this.scrollToRow(key);
+    });
+  }
+
+  /**
+   * Scrolls the table itself, and only as far as needed, so the row is visible below the sticky
+   * header. Scrolling the row into view would hide it under the header and could scroll the page.
+   */
+  private scrollToRow(key: TableRowKey): void {
+    const table = this.host.nativeElement;
+    const row = Array.from(table.querySelectorAll<HTMLElement>('tbody tr')).find(
+      (element) => element.dataset['key'] === String(key),
+    );
+    if (!row) return;
+
+    const view = table.getBoundingClientRect();
+    const headerHeight = table.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    const visibleTop = view.top + table.clientTop + headerHeight;
+    const visibleBottom = view.top + table.clientTop + table.clientHeight;
+    const box = row.getBoundingClientRect();
+
+    let offset = 0;
+    if (box.top < visibleTop) offset = box.top - visibleTop;
+    else if (box.bottom > visibleBottom) offset = box.bottom - visibleBottom;
+    if (offset === 0) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    table.scrollTo({ top: table.scrollTop + offset, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
 
   sortedRows = computed(() => {
     const colIndex = this.sortColumnIndex();

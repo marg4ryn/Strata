@@ -338,6 +338,91 @@ describe('TableComponent', () => {
       const selected = rows().find((row) => row.classList.contains('table__row--selected'))!;
       expect(selected.cells[NAME].textContent!.trim()).toBe('Banana');
     });
+
+    describe('scrolling to the selected row', () => {
+      const HEADER_HEIGHT = 20;
+      const ROW_HEIGHT = 40;
+      const VISIBLE_HEIGHT = 100;
+
+      let scrolls: ScrollToOptions[];
+
+      /**
+       * jsdom has no layout, so this lays out the table: the header and then the rows, one under
+       * another, moved up by how far the table is scrolled.
+       */
+      function layOut(scrollTop: number): void {
+        const table: HTMLElement = fixture.nativeElement.querySelector('app-table');
+        const box = (top: number, height: number) =>
+          ({ top, bottom: top + height, height }) as DOMRect;
+
+        Object.defineProperties(table, {
+          clientHeight: { configurable: true, value: VISIBLE_HEIGHT },
+          scrollTop: { configurable: true, value: scrollTop },
+        });
+        vi.spyOn(table, 'getBoundingClientRect').mockReturnValue(box(0, VISIBLE_HEIGHT));
+        vi.spyOn(table.querySelector('thead')!, 'getBoundingClientRect').mockReturnValue(
+          box(0, HEADER_HEIGHT),
+        );
+        rows().forEach((row, index) =>
+          vi
+            .spyOn(row, 'getBoundingClientRect')
+            .mockReturnValue(box(HEADER_HEIGHT + index * ROW_HEIGHT - scrollTop, ROW_HEIGHT)),
+        );
+      }
+
+      function selectElsewhere(key: TableRowKey | null): void {
+        host.selected.set(key);
+        fixture.detectChanges();
+      }
+
+      beforeEach(() => {
+        scrolls = [];
+        vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(function (
+          options?: ScrollToOptions | number,
+        ) {
+          scrolls.push(options as ScrollToOptions);
+        });
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+      });
+
+      it('scrolls down just enough to show a row below the visible part', () => {
+        layOut(0);
+        selectElsewhere('Cherry');
+
+        // Cherry ends at 20 + 3 * 40 = 140, so 40 below the visible 100.
+        expect(scrolls).toEqual([{ top: 40, behavior: 'smooth' }]);
+      });
+
+      it('scrolls up so a row above stands just below the header, not under it', () => {
+        layOut(50);
+        selectElsewhere('Banana');
+
+        expect(scrolls).toEqual([{ top: 0, behavior: 'smooth' }]);
+      });
+
+      it('jumps instead of gliding when the user prefers less motion', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+        }));
+        layOut(0);
+        selectElsewhere('Cherry');
+
+        expect(scrolls).toEqual([{ top: 40, behavior: 'auto' }]);
+      });
+
+      it('does not scroll for a visible row, a row not in the table or no selection', () => {
+        layOut(0);
+        selectElsewhere('Apple');
+        selectElsewhere('Durian');
+        selectElsewhere(null);
+
+        expect(scrolls).toEqual([]);
+      });
+    });
   });
 
   describe('when rows are not clickable', () => {
