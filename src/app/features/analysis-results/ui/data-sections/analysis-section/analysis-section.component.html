@@ -14,7 +14,11 @@
               >{{ analysis.repositoryOwner }}/{{ analysis.repositoryName }}</span
             >
           } @else {
-            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+            <!-- A dash for the eye, the words for a screen reader. -->
+            <span class="analysis-section__no-value" [title]="'common.noValue' | transloco">
+              <span aria-hidden="true">—</span>
+              <span class="visually-hidden">{{ 'common.noValue' | transloco }}</span>
+            </span>
           }
           @if (hasValue(analysis.repositoryUrl) && hasValue(analysis.repositoryPlatform)) {
             <a
@@ -65,7 +69,11 @@
               analysis.analysisRangeEndDate | localizedDate
             }}</span>
           } @else {
-            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+            <!-- A dash for the eye, the words for a screen reader. -->
+            <span class="analysis-section__no-value" [title]="'common.noValue' | transloco">
+              <span aria-hidden="true">—</span>
+              <span class="visually-hidden">{{ 'common.noValue' | transloco }}</span>
+            </span>
           }
         </dd>
       </div>
@@ -79,7 +87,11 @@
               analysis.analysisStartedAt | localizedDate: { timeStyle: 'medium' }
             }}</span>
           } @else {
-            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+            <!-- A dash for the eye, the words for a screen reader. -->
+            <span class="analysis-section__no-value" [title]="'common.noValue' | transloco">
+              <span aria-hidden="true">—</span>
+              <span class="visually-hidden">{{ 'common.noValue' | transloco }}</span>
+            </span>
           }
           @if (hasValue(analysis.analysisTimeInSeconds)) {
             <span class="analysis-section__duration">{{
@@ -96,7 +108,11 @@
           <dd class="analysis-section__id">{{ analysis.id }}</dd>
         } @else {
           <dd>
-            <span class="analysis-section__no-value">{{ 'common.noValue' | transloco }}</span>
+            <!-- A dash for the eye, the words for a screen reader. -->
+            <span class="analysis-section__no-value" [title]="'common.noValue' | transloco">
+              <span aria-hidden="true">—</span>
+              <span class="visually-hidden">{{ 'common.noValue' | transloco }}</span>
+            </span>
           </dd>
         }
       </div>

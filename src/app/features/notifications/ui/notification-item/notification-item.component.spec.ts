@@ -58,7 +58,7 @@ describe('NotificationItemComponent', () => {
   }
 
   it('shows the translated message with its params', () => {
-    expect(text('.notification-item__message')).toBe('strata analysis was successful');
+    expect(text('.notification-item__message')).toBe('strata analysis was successful.');
   });
 
   it('shows a message without params', async () => {

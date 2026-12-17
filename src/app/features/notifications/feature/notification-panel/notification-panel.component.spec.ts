@@ -118,7 +118,7 @@ describe('NotificationPanelComponent', () => {
     });
 
     it('lists the translated messages in the order they were sent', () => {
-      expect(messages()).toEqual(['alpha analysis was successful', 'beta analysis was successful']);
+      expect(messages()).toEqual(['alpha analysis was successful.', 'beta analysis was successful.']);
       expect(panel().querySelector('.notification-panel__empty')).toBeNull();
     });
 
@@ -126,7 +126,7 @@ describe('NotificationPanelComponent', () => {
       panel().querySelector<HTMLButtonElement>('.notification-item__close')!.click();
       await render();
 
-      expect(messages()).toEqual(['beta analysis was successful']);
+      expect(messages()).toEqual(['beta analysis was successful.']);
     });
 
     it('clears all notifications and shows the empty state', async () => {

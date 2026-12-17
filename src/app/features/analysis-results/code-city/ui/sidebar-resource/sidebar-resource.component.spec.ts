@@ -88,7 +88,7 @@ describe('SidebarResourceComponent', () => {
     expect(text('.list')).toBeNull();
 
     await after(1);
-    expect(text('[role="status"]')).toBe('Loading...');
+    expect(text('[role="status"]')).toBe('Loading…');
   });
 
   it('keeps the loader for its minimum display time, then shows the content', async () => {
@@ -99,7 +99,7 @@ describe('SidebarResourceComponent', () => {
 
     pending.resolve('main.ts');
     await after(299);
-    expect(text('[role="status"]')).toBe('Loading...');
+    expect(text('[role="status"]')).toBe('Loading…');
 
     await after(1);
     expect(text('[role="status"]')).toBeNull();

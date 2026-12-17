@@ -25,6 +25,7 @@ This directory contains the Architecture Decision Records (ADRs) for the applica
 | 0017 | [Header Panels Owned by Features](0017-header-panels-owned-by-features.md)                                 | Architecture            | Accepted |
 | 0018 | [Code City Shell](0018-code-city-shell.md)                                                                 | Feature: Analysis Results | Accepted |
 | 0019 | [Hand-Written Layouts for Repository Details](0019-hand-written-layouts-for-repository-details.md)           | Feature: Analysis Results | Accepted |
+| 0020 | [State Message Style](0020-state-message-style.md)                                                         | Architecture            | Accepted |
 
 ## Adding a New ADR
 

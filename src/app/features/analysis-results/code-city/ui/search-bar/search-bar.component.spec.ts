@@ -101,7 +101,7 @@ describe('SearchBarComponent', () => {
 
     it('says what it is for when the pointer is over it', () => {
       expect(query('.search-bar__field')!.getAttribute('title')).toBe(
-        'Type the name of a file or folder to find it in the city',
+        'Type the name of a file or folder to find it in the city.',
       );
     });
 
@@ -165,7 +165,7 @@ describe('SearchBarComponent', () => {
     it('matches names only, not paths', () => {
       search('docs');
 
-      expect(query('.search-bar__empty')!.textContent!.trim()).toBe('No results');
+      expect(query('.search-bar__empty')!.textContent!.trim()).toBe('No file or folder matches the search.');
     });
 
     it('shows the first results and how many more there are', () => {

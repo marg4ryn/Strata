@@ -99,7 +99,7 @@ describe('ResourcePageComponent', () => {
   it('shows the loader when loading takes the delay', async () => {
     await after(DELAY);
 
-    expect(shown()).toBe('loading: Loading...');
+    expect(shown()).toBe('loading: Loading…');
   });
 
   it('keeps the loader for its minimum display time, so it does not flicker', async () => {
@@ -107,7 +107,7 @@ describe('ResourcePageComponent', () => {
 
     latestLoad().resolve('summary');
     await after(MIN_DISPLAY - 11);
-    expect(shown()).toBe('loading: Loading...');
+    expect(shown()).toBe('loading: Loading…');
 
     await after(1);
     expect(shown()).toBe('Value: summary');
@@ -123,7 +123,7 @@ describe('ResourcePageComponent', () => {
     latestLoad().resolve('summary of b');
 
     await after(MIN_DISPLAY - 50 - DELAY - 1);
-    expect(shown()).toBe('loading: Loading...');
+    expect(shown()).toBe('loading: Loading…');
 
     await after(1);
     expect(shown()).toBe('Value: summary of b');
@@ -136,7 +136,7 @@ describe('ResourcePageComponent', () => {
     host.id.set('b');
     await after(DELAY);
 
-    expect(shown()).toBe('loading: Loading...');
+    expect(shown()).toBe('loading: Loading…');
   });
 
   it('shows the not-found page when the analysis does not exist', async () => {
@@ -150,7 +150,7 @@ describe('ResourcePageComponent', () => {
     latestLoad().reject(new Error('Server unavailable'));
     await after(0);
 
-    expect(shown()).toBe('error: Error: Server unavailable');
+    expect(shown()).toBe('error: Could not load the analysis: Server unavailable');
   });
 
   describe('after a failure', () => {
@@ -172,7 +172,7 @@ describe('ResourcePageComponent', () => {
       await after(0);
 
       expect(host.loads).toHaveLength(2);
-      expect(shown()).toBe('loading: Loading...');
+      expect(shown()).toBe('loading: Loading…');
     });
 
     it('keeps the loader of a retry for its minimum display time, then shows the content', async () => {
@@ -181,7 +181,7 @@ describe('ResourcePageComponent', () => {
 
       latestLoad().resolve('summary');
       await after(MIN_DISPLAY - 1);
-      expect(shown()).toBe('loading: Loading...');
+      expect(shown()).toBe('loading: Loading…');
 
       await after(1);
       expect(shown()).toBe('Value: summary');
@@ -194,7 +194,7 @@ describe('ResourcePageComponent', () => {
       latestLoad().reject(new Error('Still unavailable'));
       await after(MIN_DISPLAY);
 
-      expect(shown()).toBe('error: Error: Still unavailable');
+      expect(shown()).toBe('error: Could not load the analysis: Still unavailable');
     });
   });
 

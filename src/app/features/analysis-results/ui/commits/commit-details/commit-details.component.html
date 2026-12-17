@@ -67,7 +67,7 @@
 
     @if (files().length > 0) {
       <p class="commit-details__hint">
-        {{ 'analysisResults.recentChanges.details.filesHint' | transloco }}
+        {{ 'analysisResults.recentChanges.details.filesSelectPrompt' | transloco }}
       </p>
       <ul class="commit-details__file-list">
         @for (file of files(); track file.path) {
@@ -99,7 +99,7 @@
       </ul>
     } @else {
       <p class="commit-details__empty">
-        {{ 'analysisResults.recentChanges.details.noFiles' | transloco }}
+        {{ 'analysisResults.recentChanges.details.filesEmpty' | transloco }}
       </p>
     }
   </section>

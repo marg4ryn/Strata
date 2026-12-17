@@ -199,7 +199,7 @@ describe('CodeCityShellComponent', () => {
       expect(city()!.cityNode()).toBe(CITY.cityNode);
       expect(element().querySelector('app-search-bar')).not.toBeNull();
       expect(text('.repo-explorer-panel__empty')).toBe(
-        'Select a file or directory to view details',
+        'Select a file or folder to see its details.',
       );
     });
 
@@ -407,7 +407,7 @@ describe('CodeCityShellComponent', () => {
 
       expect(element().querySelector('app-code-city')).toBeNull();
       expect(text('.code-city-shell__mobile-notice')).toBe(
-        'The code city visualization is not available on mobile devices.',
+        'The code city is not available on phones and tablets. Open this page on a computer.',
       );
     });
 

@@ -75,7 +75,7 @@ describe('AnalysisProgressSpinnerComponent', () => {
   }
 
   it('shows the translated progress', () => {
-    expect(fixture.nativeElement.querySelector('.loading__label').textContent).toBe('Cloning...');
+    expect(fixture.nativeElement.querySelector('.loading__label').textContent).toBe('Cloning…');
   });
 
   it('shows the analysis details', () => {
@@ -93,7 +93,7 @@ describe('AnalysisProgressSpinnerComponent', () => {
     await render();
 
     expect(abortButton().disabled).toBe(true);
-    expect(abortButton().textContent!.trim()).toBe('Aborting...');
+    expect(abortButton().textContent!.trim()).toBe('Aborting…');
   });
 
   describe('aborting', () => {

@@ -198,7 +198,7 @@ describe('DevelopersComponent', () => {
     await open();
 
     expect(text(element().querySelector('.developers__placeholder'))).toBe(
-      'Select a person to see their work.',
+      'Select a developer to see their activity.',
     );
   });
 

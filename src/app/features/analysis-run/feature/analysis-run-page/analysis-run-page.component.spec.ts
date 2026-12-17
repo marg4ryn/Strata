@@ -162,7 +162,7 @@ describe('AnalysisRunPageComponent', () => {
       await advance(300);
 
       expect(view()).toBe('app-analysis-progress-spinner');
-      expect(progressLabel()).toBe('Connecting...');
+      expect(progressLabel()).toBe('Connecting…');
     });
 
     it('keeps each progress message for at least 800ms, so it can be read', async () => {
@@ -170,10 +170,10 @@ describe('AnalysisRunPageComponent', () => {
       server().receive({ type: 'progress', data: 'CLONING' });
 
       await advance(799);
-      expect(progressLabel()).toBe('Connecting...');
+      expect(progressLabel()).toBe('Connecting…');
 
       await advance(1);
-      expect(progressLabel()).toBe('Cloning...');
+      expect(progressLabel()).toBe('Cloning…');
     });
 
     it('shows a progress message at once when the last one was shown long enough', async () => {
@@ -184,7 +184,7 @@ describe('AnalysisRunPageComponent', () => {
       server().receive({ type: 'progress', data: 'ANALYZING' });
       await advance(0);
 
-      expect(progressLabel()).toBe('Analyzing...');
+      expect(progressLabel()).toBe('Analyzing…');
     });
 
     it('shows the latest message when several come quickly, without waiting for them to stop', async () => {
@@ -198,11 +198,11 @@ describe('AnalysisRunPageComponent', () => {
       await advance(600);
       server().receive({ type: 'progress', data: 'ANALYZING' });
       await advance(199);
-      expect(progressLabel()).toBe('Cloning...');
+      expect(progressLabel()).toBe('Cloning…');
 
       // Cloning was shown for 800ms; the messages in between are skipped.
       await advance(1);
-      expect(progressLabel()).toBe('Analyzing...');
+      expect(progressLabel()).toBe('Analyzing…');
     });
 
     it('opens the results when the analysis succeeds', async () => {
@@ -263,7 +263,7 @@ describe('AnalysisRunPageComponent', () => {
       await confirmDialog();
 
       expect(server().sent).toEqual([{ type: 'abort' }]);
-      expect(button('Aborting...').disabled).toBe(true);
+      expect(button('Aborting…').disabled).toBe(true);
 
       server().receive({ type: 'aborted' });
       await advance(1000);

@@ -127,9 +127,9 @@ describe('AnalysisSectionComponent', () => {
 
     expect(facts(element)).toEqual([
       ['Repository', 'example/repository'],
-      ['Analysed period', 'No data'],
-      ['Started', 'No data'],
-      ['Analysis ID', 'No data'],
+      ['Analysed period', '— No data'],
+      ['Started', '— No data'],
+      ['Analysis ID', '— No data'],
     ]);
     expect(link(element)).toBeNull();
   });

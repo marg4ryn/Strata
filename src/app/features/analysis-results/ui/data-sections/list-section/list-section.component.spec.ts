@@ -87,6 +87,7 @@ describe('ListSectionComponent', () => {
   });
 
   it.each([null, undefined, ''])('shows that there is no data for %j', async (itemValue) => {
-    expect(await value('text', itemValue)).toBe('No data');
+    // A dash is shown, and the words are there for a screen reader.
+    expect(await value('text', itemValue)).toBe('—No data');
   });
 });

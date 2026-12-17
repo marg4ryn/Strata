@@ -212,7 +212,7 @@ describe('DeveloperRelationshipsComponent', () => {
           ['Linus', '0', '4', '2'],
         ],
       },
-      related: 'Select an author',
+      related: 'Select an author to see who they work with.',
     });
   });
 
@@ -250,7 +250,7 @@ describe('DeveloperRelationshipsComponent', () => {
     expect(marked('table__row--selected')).toEqual([['Grace'], []]);
 
     diagram().selectedAuthor.set(null);
-    expect(shown().related).toBe('Select an author');
+    expect(shown().related).toBe('Select an author to see who they work with.');
   });
 
   it.each([
@@ -290,7 +290,7 @@ describe('DeveloperRelationshipsComponent', () => {
     click(element.querySelector('.panel-section__heading-label')!);
     expect(diagram().selectedAuthor()).toBeNull();
     expect(marked('table__row--selected')).toEqual([[], []]);
-    expect(shown().related).toBe('Select an author');
+    expect(shown().related).toBe('Select an author to see who they work with.');
 
     act(row(0, 'Grace'), 'click');
     click(element.querySelector('app-chord-diagram')!);

@@ -3,7 +3,7 @@
   @if (showLoading()) {
     <div class="sidebar-resource__state" role="status">
       <app-loading-spinner />
-      <span>{{ 'common.loading' | transloco }}...</span>
+      <span>{{ 'common.loading' | transloco }}</span>
     </div>
   } @else if (data().error()) {
     <div class="sidebar-resource__state sidebar-resource__state--error" role="alert">

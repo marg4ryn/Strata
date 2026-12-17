@@ -29,8 +29,10 @@
                 }
               }
             } @else {
-              <span class="list-section__no-data">
-                {{ 'common.noValue' | transloco }}
+              <!-- A dash for the eye, the words for a screen reader. -->
+              <span class="list-section__no-data" [title]="'common.noValue' | transloco">
+                <span aria-hidden="true">—</span>
+                <span class="visually-hidden">{{ 'common.noValue' | transloco }}</span>
               </span>
             }
           </dd>

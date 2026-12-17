@@ -180,7 +180,7 @@
                 <div class="recent-changes__more">
                   @if (loadMoreFailed()) {
                     <p class="recent-changes__more-error" role="alert">
-                      {{ 'analysisResults.recentChanges.loadMoreFailed' | transloco }}
+                      {{ 'analysisResults.recentChanges.loadMoreError' | transloco }}
                     </p>
                   }
                   <button
@@ -229,7 +229,7 @@
 
       @if (!commit()) {
         <p class="recent-changes__placeholder">
-          {{ 'analysisResults.recentChanges.details.selectCommit' | transloco }}
+          {{ 'analysisResults.recentChanges.details.selectPrompt' | transloco }}
         </p>
       } @else if (showDetailsLoading()) {
         <app-analysis-loading />

@@ -122,7 +122,7 @@ describe('AnalysisHistoryPanelComponent', () => {
     await render();
 
     expect(panel().querySelector('.history-panel__empty')!.textContent!.trim()).toBe(
-      'Analysis history is empty',
+      'Analysis history is empty.',
     );
     expect(repos()).toEqual([]);
   });

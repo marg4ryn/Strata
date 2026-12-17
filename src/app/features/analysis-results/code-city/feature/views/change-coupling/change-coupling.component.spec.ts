@@ -103,7 +103,7 @@ describe('ChangeCouplingComponent', () => {
 
   it('asks to pick a file before showing its coupled files', () => {
     expect(listed(lists()[1])).toEqual([]);
-    expect(empty(lists()[1])).toBe('Select a file from the first list to see its couplings');
+    expect(empty(lists()[1])).toBe('Select a file from the first list to see the files coupled with it.');
   });
 
   it('shows the files coupled with the selected one, with the share of its commits', async () => {

@@ -67,8 +67,8 @@ describe('DeveloperProfileComponent', () => {
       [
         '25 12.5% of all commits',
         'Lines added: 1,200, lines deleted: 300+1,200−300',
-        '40 Files this person changed that still exist in the repository.',
-        '12 Files in which this person wrote the most lines, so they probably know them best.',
+        '40 Files this developer changed that still exist in the repository.',
+        '12 Files in which this developer wrote the most lines, so they probably know them best.',
       ],
     ]);
     expect(element.querySelector<HTMLElement>('.developer-profile__share-fill')!.style.width).toBe(

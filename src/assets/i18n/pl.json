@@ -3,7 +3,7 @@
     "confirm": "Potwierdź",
     "cancel": "Anuluj",
     "close": "Zamknij",
-    "loading": "Ładowanie",
+    "loading": "Wczytywanie…",
     "noData": "Brak danych do wyświetlenia",
     "noValue": "Brak danych",
     "scrollToTop": "Wróć na górę",
@@ -69,7 +69,7 @@
     "panel": {
       "header": "Historia analiz",
       "close": "Zamknij historię analiz",
-      "empty": "Historia analiz jest pusta"
+      "empty": "Historia analiz jest pusta."
     },
     "item": {
       "load": "Wczytaj analizę",
@@ -130,23 +130,23 @@
 
   "analysisRun": {
     "progress": {
-      "connecting": "Łączenie",
-      "queued": "W kolejce",
-      "cloning": "Klonowanie",
-      "updating": "Aktualizowanie",
-      "processing": "Przetwarzanie danych",
-      "analyzing": "Analizowanie",
-      "finalizing": "Finalizowanie",
-      "aborting": "Przerywanie...",
+      "connecting": "Łączenie…",
+      "queued": "W kolejce…",
+      "cloning": "Klonowanie…",
+      "updating": "Aktualizowanie…",
+      "processing": "Przetwarzanie danych…",
+      "analyzing": "Analizowanie…",
+      "finalizing": "Finalizowanie…",
+      "aborting": "Przerywanie…",
       "abort": "Przerwij"
     },
     "notifications": {
-      "success": "Analiza {{ repoName }} zakończyła się pomyślnie",
-      "error": "Analiza {{ repoName }} zakończyła się błędem",
-      "cancel": "Analiza {{ repoName }} została anulowana",
-      "abandon": "Analiza {{ repoName }} została porzucona",
-      "abort": "Analiza {{ repoName }} została przerwana",
-      "abortError": "Nie udało się przerwać analizy {{ repoName }} — serwer nie odpowiada"
+      "success": "Analiza {{ repoName }} zakończyła się pomyślnie.",
+      "error": "Analiza {{ repoName }} zakończyła się błędem.",
+      "cancel": "Analiza {{ repoName }} została anulowana.",
+      "abandon": "Analiza {{ repoName }} została porzucona.",
+      "abort": "Analiza {{ repoName }} została przerwana.",
+      "abortError": "Nie udało się przerwać analizy {{ repoName }}. Serwer nie odpowiada."
     },
     "infoPanel": {
       "startDate": "Rozpoczęto",
@@ -180,12 +180,13 @@
     "resource": {
       "loadError": "Nie udało się wczytać danych.",
       "retry": "Spróbuj ponownie",
-      "error": "Błąd",
+      "error": "Nie udało się wczytać analizy",
       "notFound": "Analiza, której szukasz, nie istnieje."
     },
 
     "fileTypes": {
-      "title": "Typy plików"
+      "title": "Typy plików",
+      "unknown": "Nieznany typ"
     },
 
     "hotspots": {
@@ -207,7 +208,7 @@
     },
 
     "knowledgeRisks": {
-      "title": "Ryzyka właśności"
+      "title": "Ryzyka własności"
     },
 
     "abandonedCode": {
@@ -221,8 +222,8 @@
     "changeCoupling": {
       "filesWithCoupling": "Pliki z powiązaniami",
       "coupledFiles": "Powiązane pliki",
-      "noCoupledFiles": "Brak powiązanych plików",
-      "selectFile": "Wybierz plik z pierwszej listy, aby zobaczyć powiązania"
+      "coupledFilesEmpty": "Brak powiązanych plików",
+      "selectPrompt": "Wybierz plik z pierwszej listy, aby zobaczyć pliki z nim powiązane."
     },
 
     "splitPane": {
@@ -232,8 +233,8 @@
     },
 
     "codeCity": {
-      "renderError": "Nie udało się wyświetlić miasta kodu.",
-      "mobileUnavailable": "Wizualizacja miasta kodu nie jest dostępna na urządzeniach mobilnych.",
+      "renderError": "Nie udało się wyświetlić miasta kodu. Odśwież stronę, aby spróbować ponownie.",
+      "mobileUnavailable": "Miasto kodu nie jest dostępne na telefonach i tabletach. Otwórz tę stronę na komputerze.",
       "pause": "Pauza",
       "play": "Odtwórz",
 
@@ -263,18 +264,19 @@
       "search": {
         "resultCount": "Wyniki: {{count}}",
         "placeholder": "Szukaj w repozytorium",
-        "hint": "Wpisz nazwę pliku lub folderu, aby znaleźć go w mieście",
+        "hint": "Wpisz nazwę pliku lub folderu, aby znaleźć go w mieście.",
         "clear": "Wyczyść wyszukiwanie",
         "more": "więcej",
-        "noResults": "Brak wyników"
+        "noMatches": "Żaden plik ani folder nie pasuje do wyszukiwania."
       },
 
       "explorer": {
-        "selectNode": "Wybierz plik lub katalog, aby zobaczyć szczegóły",
+        "selectPrompt": "Wybierz plik lub folder, aby zobaczyć szczegóły.",
         "navigateUp": "Przejdź w górę",
         "openSource": "Otwórz plik w jego repozytorium (nowa karta)",
         "itemCount": "Liczba elementów:",
-        "emptyFolder": "Ten katalog jest pusty",
+        "empty": "Ten folder jest pusty.",
+        "noMatches": "Żaden plik ani folder nie pasuje do filtra.",
         "filter": {
           "placeholder": "Filtruj elementy",
           "clear": "Wyczyść filtr"
@@ -379,7 +381,7 @@
 
     "overview": {
       "title": "Czego chcesz się dowiedzieć?",
-      "lead": "Wybierz pytanie, na które szukasz odpowiedzi, aby otworzyć ekran, który na nie odpowiada. Większość ekranów przedstawia repozytorium jako miasto kodu: każdy plik jest budynkiem, a każdy katalog platformą, na której stoją budynki jego plików.",
+      "lead": "Wybierz pytanie, na które szukasz odpowiedzi, aby otworzyć ekran, który na nie odpowiada. Większość ekranów przedstawia repozytorium jako miasto kodu: każdy plik jest budynkiem, a każdy folder platformą, na której stoją budynki jego plików.",
       "views": {
         "summary": {
           "question": "Jak szybko rozwija się projekt?",
@@ -391,7 +393,7 @@
         },
         "fileTypes": {
           "question": "Z jakich technologii korzysta projekt?",
-          "description": "Pokazuje języki i formaty plików, z których składa się projekt, oraz to, jak rozkładają się w strukturze katalogów. Pomaga szybko zorientować się w nowym repozytorium."
+          "description": "Pokazuje języki i formaty plików, z których składa się projekt, oraz to, jak rozkładają się w strukturze folderów. Pomaga szybko zorientować się w nowym repozytorium."
         },
         "hotspots": {
           "question": "Który kod wymaga uwagi w pierwszej kolejności?",
@@ -411,7 +413,7 @@
         },
         "developers": {
           "question": "Kto pracuje nad projektem?",
-          "description": "Pozwala poznać osoby, które tworzą projekt: od kiedy nad nim pracują, ile zrobiły i czy są nadal aktywne. Wybierz osobę, aby zobaczyć jej profil."
+          "description": "Pozwala poznać deweloperów, którzy tworzą projekt: od kiedy nad nim pracują, ile zrobili i czy są nadal aktywni. Wybierz dewelopera, aby zobaczyć jego profil."
         },
         "developerRelationships": {
           "question": "Kto z kim współpracuje?",
@@ -530,7 +532,7 @@
       "relatedDevelopers": {
         "title": "Powiązani autorzy",
         "tooltip": "Inni autorzy, z którym wybrany autor współpracuje. Poniższe wartości opisują skalę tego powiązania.",
-        "selectDeveloper": "Wybierz autora",
+        "selectPrompt": "Wybierz autora, aby zobaczyć, z kim współpracuje.",
         "name": { "label": "Autor" },
         "percentage": {
           "label": "Powiązanie",
@@ -557,11 +559,11 @@
       "status": {
         "active": "Aktywny",
         "inactive": "Nieaktywny",
-        "description": "Aktywne są osoby, które zrobiły co najmniej jeden commit w ostatnich 6 miesiącach analizowanego okresu."
+        "description": "Aktywni są deweloperzy, którzy zrobili co najmniej jeden commit w ostatnich 6 miesiącach analizowanego okresu."
       },
       "filters": {
         "query": "Imię, nazwisko lub e-mail",
-        "queryPlaceholder": "Szukaj osoby",
+        "queryPlaceholder": "Szukaj dewelopera",
         "status": {
           "label": "Status",
           "all": "Wszyscy",
@@ -580,7 +582,7 @@
       },
       "profile": {
         "title": "Profil dewelopera",
-        "select": "Wybierz osobę, aby zobaczyć jej pracę.",
+        "selectPrompt": "Wybierz dewelopera, aby zobaczyć jego aktywność.",
         "back": "Wróć do listy",
         "activity": "Kiedy",
         "firstCommit": "Pierwszy commit",
@@ -591,10 +593,10 @@
         "share": "{{share}} wszystkich commitów",
         "lines": "Linie",
         "filesModified": "Zmienione pliki",
-        "filesModifiedHint": "Pliki zmienione przez tę osobę, które nadal istnieją w repozytorium.",
+        "filesModifiedHint": "Pliki zmienione przez tego dewelopera, które nadal istnieją w repozytorium.",
         "leadFiles": "Główny autor plików",
-        "leadFilesHint": "Pliki, w których ta osoba napisała najwięcej linii, więc prawdopodobnie zna je najlepiej.",
-        "showCommits": "Pokaż commity tej osoby"
+        "leadFilesHint": "Pliki, w których ten deweloper napisał najwięcej linii, więc prawdopodobnie zna je najlepiej.",
+        "showCommits": "Pokaż commity tego dewelopera"
       }
     },
 
@@ -615,7 +617,7 @@
       },
       "loadMore": "Pokaż więcej",
       "loadingMore": "Wczytywanie…",
-      "loadMoreFailed": "Nie udało się wczytać kolejnych commitów.",
+      "loadMoreError": "Nie udało się wczytać kolejnych commitów.",
       "noMatches": "Żaden commit nie pasuje do tych filtrów.",
       "filters": {
         "query": "Opis",
@@ -631,7 +633,7 @@
       },
       "details": {
         "title": "Szczegóły commita",
-        "selectCommit": "Wybierz commit, aby zobaczyć, co zmienił.",
+        "selectPrompt": "Wybierz commit, aby zobaczyć, co zmienił.",
         "back": "Wróć do listy",
         "author": "Autor",
         "date": "Data",
@@ -640,10 +642,10 @@
         "openOnSite": "Otwórz w serwisie {{site}}",
         "open": "Otwórz stronę commita",
         "files": "Zmienione pliki: {{count}}",
-        "filesHint": "Wybierz plik, aby zobaczyć wszystkie commity, które go zmieniły.",
+        "filesSelectPrompt": "Wybierz plik, aby zobaczyć wszystkie commity, które go zmieniły.",
         "binary": "Plik binarny",
         "renamedFrom": "Zmieniono nazwę z",
-        "noFiles": "Ten commit nie zmienił żadnego pliku objętego analizą.",
+        "filesEmpty": "Ten commit nie zmienił żadnego pliku objętego analizą.",
         "notFound": "Tego commita nie ma w analizie."
       }
     },

@@ -125,8 +125,8 @@ export class ChangeCouplingComponent {
    */
   coupledEmptyKey = computed(() =>
     this.state.selectedNodePath() !== null
-      ? marker('analysisResults.changeCoupling.noCoupledFiles')
-      : marker('analysisResults.changeCoupling.selectFile'),
+      ? marker('analysisResults.changeCoupling.coupledFilesEmpty')
+      : marker('analysisResults.changeCoupling.selectPrompt'),
   );
 
   colorData = computed<PathColorData[]>(() => {

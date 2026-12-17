@@ -186,8 +186,8 @@
             <li class="repo-explorer-panel__no-matches">
               {{
                 (filter()
-                  ? 'analysisResults.codeCity.search.noResults'
-                  : 'analysisResults.codeCity.explorer.emptyFolder'
+                  ? 'analysisResults.codeCity.explorer.noMatches'
+                  : 'analysisResults.codeCity.explorer.empty'
                 ) | transloco
               }}
             </li>
@@ -217,7 +217,7 @@
     }
   } @else {
     <p class="repo-explorer-panel__empty">
-      {{ 'analysisResults.codeCity.explorer.selectNode' | transloco }}
+      {{ 'analysisResults.codeCity.explorer.selectPrompt' | transloco }}
     </p>
   }
 </aside>

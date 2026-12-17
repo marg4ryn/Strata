@@ -245,7 +245,7 @@ describe('CodeCityComponent', () => {
       render();
 
       expect(element().querySelector('[role="alert"]')!.textContent!.trim()).toBe(
-        'The code city could not be rendered.',
+        'Could not show the code city. Refresh the page to try again.',
       );
       expect(logger.error).toHaveBeenCalled();
     });
@@ -575,7 +575,7 @@ describe('CodeCityComponent without WebGL', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent.trim()).toBe(
-      'The code city could not be rendered.',
+      'Could not show the code city. Refresh the page to try again.',
     );
   });
 });

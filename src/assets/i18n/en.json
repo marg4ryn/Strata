@@ -3,7 +3,7 @@
     "confirm": "Confirm",
     "cancel": "Cancel",
     "close": "Close",
-    "loading": "Loading",
+    "loading": "Loading…",
     "noData": "No data to display",
     "noValue": "No data",
     "scrollToTop": "Back to top",
@@ -69,7 +69,7 @@
     "panel": {
       "header": "Analysis history",
       "close": "Close analysis history",
-      "empty": "Analysis history is empty"
+      "empty": "Analysis history is empty."
     },
     "item": {
       "load": "Load analysis",
@@ -130,23 +130,23 @@
 
   "analysisRun": {
     "progress": {
-      "connecting": "Connecting",
-      "queued": "Queued",
-      "cloning": "Cloning",
-      "updating": "Updating",
-      "processing": "Processing data",
-      "analyzing": "Analyzing",
-      "finalizing": "Finalizing",
-      "aborting": "Aborting...",
+      "connecting": "Connecting…",
+      "queued": "Queued…",
+      "cloning": "Cloning…",
+      "updating": "Updating…",
+      "processing": "Processing data…",
+      "analyzing": "Analyzing…",
+      "finalizing": "Finalizing…",
+      "aborting": "Aborting…",
       "abort": "Abort"
     },
     "notifications": {
-      "success": "{{ repoName }} analysis was successful",
-      "error": "{{ repoName }} analysis ended with an error",
-      "cancel": "{{ repoName }} analysis cancelled",
-      "abandon": "{{ repoName }} analysis abandoned",
-      "abort": "{{ repoName }} analysis aborted",
-      "abortError": "{{ repoName }} analysis abort failed - server not responding"
+      "success": "{{ repoName }} analysis was successful.",
+      "error": "{{ repoName }} analysis ended with an error.",
+      "cancel": "{{ repoName }} analysis was cancelled.",
+      "abandon": "{{ repoName }} analysis was abandoned.",
+      "abort": "{{ repoName }} analysis was aborted.",
+      "abortError": "Could not abort the {{ repoName }} analysis. The server is not responding."
     },
     "infoPanel": {
       "startDate": "Started at",
@@ -181,12 +181,13 @@
     "resource": {
       "loadError": "Could not load the data.",
       "retry": "Try again",
-      "error": "Error",
+      "error": "Could not load the analysis",
       "notFound": "The analysis you are looking for does not exist."
     },
 
     "fileTypes": {
-      "title": "File types"
+      "title": "File types",
+      "unknown": "Unknown type"
     },
 
     "hotspots": {
@@ -222,8 +223,8 @@
     "changeCoupling": {
       "filesWithCoupling": "Files with coupling",
       "coupledFiles": "Coupled files",
-      "noCoupledFiles": "No coupled files",
-      "selectFile": "Select a file from the first list to see its couplings"
+      "coupledFilesEmpty": "No coupled files",
+      "selectPrompt": "Select a file from the first list to see the files coupled with it."
     },
 
     "splitPane": {
@@ -233,8 +234,8 @@
     },
 
     "codeCity": {
-      "renderError": "The code city could not be rendered.",
-      "mobileUnavailable": "The code city visualization is not available on mobile devices.",
+      "renderError": "Could not show the code city. Refresh the page to try again.",
+      "mobileUnavailable": "The code city is not available on phones and tablets. Open this page on a computer.",
       "pause": "Pause",
       "play": "Play",
 
@@ -264,18 +265,19 @@
       "search": {
         "resultCount": "Results: {{count}}",
         "placeholder": "Search in the repository",
-        "hint": "Type the name of a file or folder to find it in the city",
+        "hint": "Type the name of a file or folder to find it in the city.",
         "clear": "Clear search",
         "more": "more",
-        "noResults": "No results"
+        "noMatches": "No file or folder matches the search."
       },
 
       "explorer": {
-        "selectNode": "Select a file or directory to view details",
+        "selectPrompt": "Select a file or folder to see its details.",
         "navigateUp": "Navigate up",
         "openSource": "Open the file in its repository (new tab)",
         "itemCount": "Number of items:",
-        "emptyFolder": "This folder is empty",
+        "empty": "This folder is empty.",
+        "noMatches": "No file or folder matches the filter.",
         "filter": {
           "placeholder": "Filter items",
           "clear": "Clear the filter"
@@ -380,7 +382,7 @@
 
     "overview": {
       "title": "What do you want to find out?",
-      "lead": "Pick the question you want answered to open the page that answers it. Most screens represent the repository as a code city: each file is a building, and each directory is a platform on which the buildings representing its files stand.",
+      "lead": "Pick the question you want answered to open the page that answers it. Most screens represent the repository as a code city: each file is a building, and each folder is a platform on which the buildings representing its files stand.",
       "views": {
         "summary": {
           "question": "How fast is the project developing?",
@@ -392,7 +394,7 @@
         },
         "fileTypes": {
           "question": "Which technologies does the project use?",
-          "description": "Shows the languages and file formats the project is made of, and how they are spread across its directory structure. Helps you find your way around a new repository quickly."
+          "description": "Shows the languages and file formats the project is made of, and how they are spread across its folder structure. Helps you find your way around a new repository quickly."
         },
         "hotspots": {
           "question": "Which code needs attention first?",
@@ -412,7 +414,7 @@
         },
         "developers": {
           "question": "Who works on the project?",
-          "description": "Lets you get to know the people who build the project: how long they have worked on it, how much they have done and whether they are still active. Select a person to see their profile."
+          "description": "Lets you get to know the developers who build the project: how long they have worked on it, how much they have done and whether they are still active. Select a developer to see their profile."
         },
         "developerRelationships": {
           "question": "Who works with whom?",
@@ -531,7 +533,7 @@
       "relatedDevelopers": {
         "title": "Related authors",
         "tooltip": "Other authors the selected author collaborates with. The values below describe the extent of this relationship.",
-        "selectDeveloper": "Select an author",
+        "selectPrompt": "Select an author to see who they work with.",
         "name": { "label": "Author" },
         "percentage": {
           "label": "Relationship",
@@ -558,11 +560,11 @@
       "status": {
         "active": "Active",
         "inactive": "Inactive",
-        "description": "Active people made at least one commit in the last 6 months of the analysed period."
+        "description": "Active developers made at least one commit in the last 6 months of the analysed period."
       },
       "filters": {
         "query": "Name or e-mail",
-        "queryPlaceholder": "Search for a person",
+        "queryPlaceholder": "Search for a developer",
         "status": {
           "label": "Status",
           "all": "Everyone",
@@ -581,7 +583,7 @@
       },
       "profile": {
         "title": "Developer profile",
-        "select": "Select a person to see their work.",
+        "selectPrompt": "Select a developer to see their activity.",
         "back": "Back to the list",
         "activity": "When",
         "firstCommit": "First commit",
@@ -592,10 +594,10 @@
         "share": "{{share}} of all commits",
         "lines": "Lines",
         "filesModified": "Files changed",
-        "filesModifiedHint": "Files this person changed that still exist in the repository.",
+        "filesModifiedHint": "Files this developer changed that still exist in the repository.",
         "leadFiles": "Lead author of",
-        "leadFilesHint": "Files in which this person wrote the most lines, so they probably know them best.",
-        "showCommits": "Show this person's commits"
+        "leadFilesHint": "Files in which this developer wrote the most lines, so they probably know them best.",
+        "showCommits": "Show this developer's commits"
       }
     },
 
@@ -616,7 +618,7 @@
       },
       "loadMore": "Show more",
       "loadingMore": "Loading…",
-      "loadMoreFailed": "Could not load more commits.",
+      "loadMoreError": "Could not load more commits.",
       "noMatches": "No commits match these filters.",
       "filters": {
         "query": "Description",
@@ -632,7 +634,7 @@
       },
       "details": {
         "title": "Commit details",
-        "selectCommit": "Select a commit to see what it changed.",
+        "selectPrompt": "Select a commit to see what it changed.",
         "back": "Back to the list",
         "author": "Author",
         "date": "Date",
@@ -641,10 +643,10 @@
         "openOnSite": "Open on {{site}}",
         "open": "Open the commit page",
         "files": "Changed files: {{count}}",
-        "filesHint": "Select a file to see every commit that changed it.",
+        "filesSelectPrompt": "Select a file to see every commit that changed it.",
         "binary": "Binary file",
         "renamedFrom": "Renamed from",
-        "noFiles": "This commit changed no files included in the analysis.",
+        "filesEmpty": "This commit changed no files included in the analysis.",
         "notFound": "This commit is not part of the analysis."
       }
     },

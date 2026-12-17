@@ -51,6 +51,12 @@ export class FileTypesComponent {
     () => this.id(),
   );
 
+  /** The name shown for the files whose type is not known. */
+  private readonly unknownTypeName = toSignal(
+    this.transloco.selectTranslate(marker('analysisResults.fileTypes.unknown')),
+    { initialValue: '' },
+  );
+
   private readonly activeLang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
@@ -75,11 +81,11 @@ export class FileTypesComponent {
       counts.set(item.type ?? NO_TYPE, (counts.get(item.type ?? NO_TYPE) ?? 0) + 1);
     }
 
-    return Array.from(counts, ([name, count]) => ({
-      key: name,
-      name,
+    return Array.from(counts, ([key, count]) => ({
+      key,
+      name: key === NO_TYPE ? this.unknownTypeName() : key,
       value: count,
-      color: toHex(TYPE_COLORS[name] ?? FALLBACK_COLOR),
+      color: toHex(TYPE_COLORS[key] ?? FALLBACK_COLOR),
     })).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, this.activeLang()));
   });
 
