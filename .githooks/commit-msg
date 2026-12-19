@@ -1,0 +1,24 @@
+#!/bin/sh
+# Checks the subject of a commit message against ADR 0021 (docs/adr/0021-git-workflow.md).
+# npm install points Git at this folder through the prepare script in package.json.
+
+subject=$(grep -v '^#' "$1" | grep -m 1 -v '^[[:space:]]*$')
+
+# Messages that Git writes itself are left as they are.
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+
+types='feat|fix|refactor|style|tests|docs|chore'
+
+if ! printf '%s\n' "$subject" | grep -Eq "^($types): [^ ]"; then
+  echo "commit-msg: the subject must have the form 'type: what the change does'." >&2
+  echo "commit-msg: allowed types: $(echo "$types" | sed 's/|/, /g') (see ADR 0021)." >&2
+  echo "commit-msg: got: $subject" >&2
+  exit 1
+fi
+
+if printf '%s\n' "$subject" | grep -q '\.$'; then
+  echo "commit-msg: the subject must not end with a period (see ADR 0021)." >&2
+  exit 1
+fi
