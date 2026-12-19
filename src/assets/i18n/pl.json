@@ -245,11 +245,11 @@
       "tour": {
         "list": {
           "title": "Perspektywa analizy",
-          "text": "Każda strona pokazuje projekt w innym kontekście i na swój sposób koloruje miasto. Ta lista zawiera to, co jest ważne na otwartej stronie. Kliknij pozycję, aby zaznaczyć ją w mieście."
+          "text": "Każda strona aplikacji prezentuje analizowany projekt z innej perspektywy i w odmienny sposób wyróżnia jego elementy na mapie miasta. Zaznaczona lista zawiera najważniejsze informacje dla aktualnie otwartej strony. Kliknij wybraną pozycję, aby podświetlić odpowiadający jej element na mapie."
         },
         "city": {
           "title": "Miasto kodu",
-          "text": "Każdy budynek reprezentuje plik. Jego wysokość odpowiada liczbie zmian, a szerokość liczbie linii kodu. Budynki są rozmieszczone na platformach reprezentujących poszczególne foldery projektu. Przeciągnij myszą, aby obrócić widok miasta. Użyj kółka myszy, aby przybliżyć lub oddalić widok. Kliknij budynek lub platformę, aby wyświetlić szczegóły."
+          "text": "To trójwymiarowa wizualizacja analizowanego projektu. Każdy budynek reprezentuje jeden plik. Im częściej plik był zmieniany, tym wyższy jest budynek, a im więcej zawiera linii kodu, tym jest szerszy. Budynki są rozmieszczone na platformach odpowiadających poszczególnym folderom projektu. Przeciągnij myszą, aby obracać widok miasta. Użyj kółka myszy, aby przybliżać lub oddalać widok. Kliknij budynek lub platformę, aby wyświetlić szczegółowe informacje."
         },
         "search": {
           "title": "Wyszukiwarka",
@@ -257,7 +257,7 @@
         },
         "explorer": {
           "title": "Przeglądarka repozytorium",
-          "text": "Tutaj możesz przeglądać foldery i pliki repozytorium. Po wybraniu folderu w tym panelu wyświetli się jego zawartość, a po wybraniu pliku pojawią się jego szczegóły."
+          "text": "Tutaj możesz przeglądać foldery i pliki projektu. Po wybraniu folderu w tym panelu wyświetli się jego zawartość, a po wybraniu pliku pojawią się jego szczegóły."
         }
       },
 

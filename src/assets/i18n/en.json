@@ -246,11 +246,11 @@
       "tour": {
         "list": {
           "title": "Analysis perspective",
-          "text": "Each page shows the project in a different context and colors the city in its own way. This list holds what matters on the open page. Click an item to mark it in the city."
+          "text": "Each page of the app presents the analyzed project from a different perspective and highlights its elements on the city map in its own way. The highlighted list contains the most important information for the currently open page. Click an item to highlight the matching element on the map."
         },
         "city": {
           "title": "The code city",
-          "text": "Each building stands for a file. Its height shows the number of changes, and its width the number of lines of code. The buildings stand on platforms that stand for the folders of the project. Drag with the mouse to turn the city. Use the mouse wheel to move closer or further away. Click a building or a platform to see its details."
+          "text": "This is a three-dimensional visualization of the analyzed project. Each building represents one file. The more often a file has changed, the taller its building, and the more lines of code it contains, the wider it is. The buildings stand on platforms that correspond to the folders of the project. Drag with the mouse to rotate the city. Use the mouse wheel to zoom in or out. Click a building or a platform to see detailed information."
         },
         "search": {
           "title": "Search",
@@ -258,7 +258,7 @@
         },
         "explorer": {
           "title": "The repository explorer",
-          "text": "Here you can browse the folders and files of the repository. When you pick a folder, this panel shows what it holds, and when you pick a file, it shows its details."
+          "text": "Here you can browse the folders and files of the project. When you select a folder in this panel, its contents are shown, and when you select a file, its details appear."
         }
       },
 
