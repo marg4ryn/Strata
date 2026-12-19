@@ -6,8 +6,11 @@ import type { ConnectedPosition, PositionStrategy } from '@angular/cdk/overlay';
 
 import { TourStepComponent } from '../tour-step/tour-step.component';
 
-/** Where the window of a step stands against the element it shows. */
-export type TourPlacement = 'right' | 'below' | 'center';
+/**
+ * Where the window of a step stands against the element it shows. inside-top-right puts it in
+ * the element's top right corner, for a large element that has no room beside it.
+ */
+export type TourPlacement = 'right' | 'below' | 'inside-top-right';
 
 export interface TourStep {
   /** The element the step shows; it is lit while the rest of the screen is dimmed. */
@@ -38,7 +41,16 @@ const POSITIONS: Record<TourPlacement, ConnectedPosition[]> = {
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: GAP },
     { originX: 'center', originY: 'center', overlayX: 'center', overlayY: 'center' },
   ],
-  center: [{ originX: 'center', originY: 'center', overlayX: 'center', overlayY: 'center' }],
+  'inside-top-right': [
+    {
+      originX: 'end',
+      originY: 'top',
+      overlayX: 'end',
+      overlayY: 'top',
+      offsetX: GAP,
+      offsetY: GAP,
+    },
+  ],
 };
 
 /**

@@ -150,7 +150,7 @@ export class CodeCityShellComponent {
         target: codeCity,
         titleKey: marker('analysisResults.codeCity.tour.city.title'),
         textKey: marker('analysisResults.codeCity.tour.city.text'),
-        placement: 'center',
+        placement: 'inside-top-right',
       },
       {
         target: searchBar,
