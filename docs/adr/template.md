@@ -2,7 +2,7 @@
 
 - **Status:** Proposed | Accepted | Deprecated | Superseded by [NNNN](NNNN-slug.md)
 - **Date:** YYYY-MM-DD
-- **Category:** Architecture | Testing | Shared: <name> | Feature: <name>
+- **Category:** Architecture | Process | Testing | Shared: <name> | Feature: <name>
 
 ## Context
 
