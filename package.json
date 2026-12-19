@@ -7,7 +7,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "cross-env NODE_OPTIONS=--no-experimental-webstorage ng test",
+    "coverage": "cross-env NODE_OPTIONS=--no-experimental-webstorage ng test --coverage",
     "lint": "eslint .",
     "i18n:find": "transloco-keys-manager find",
     "i18n:extract": "transloco-keys-manager extract"
@@ -40,6 +41,7 @@
     "@types/three": "^0.186.0",
     "@vitest/coverage-istanbul": "^4.1.12",
     "angular-eslint": "^22.5.0",
+    "cross-env": "^10.1.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
