@@ -131,7 +131,7 @@
                           class="commit"
                           [class.commit--selected]="item.hash === commit()"
                           [attr.aria-current]="item.hash === commit() ? 'true' : null"
-                          (click)="select(item.hash)"
+                          (click)="toggle(item.hash)"
                         >
                           <span class="commit__message">
                             <span class="commit__message-text">{{ item.message }}</span>

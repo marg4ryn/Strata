@@ -223,6 +223,17 @@ describe('RecentChangesComponent', () => {
     expect(all('.commit-details__file-path')).toEqual(['src/app/login.ts']);
   });
 
+  it('clears the selection when the selected commit is clicked again', async () => {
+    await open('/analysis/analysis-1/recent-changes?commit=c1-full');
+
+    await click(commitButton('Add the login form'));
+
+    expect(TestBed.inject(Router).url).toBe('/analysis/analysis-1/recent-changes');
+    expect(commitButton('Add the login form').getAttribute('aria-current')).toBeNull();
+    expect(element().querySelector('.commit-details')).toBeNull();
+    expect(element().querySelector('.recent-changes__placeholder')).not.toBeNull();
+  });
+
   it('shows only the commits of the author given in the address', async () => {
     await open('/analysis/analysis-1/recent-changes?author=Grace');
 

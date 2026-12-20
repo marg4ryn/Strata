@@ -197,8 +197,9 @@ export class RecentChangesComponent {
     inject(DestroyRef).onDestroy(() => this.typingTimers.forEach(clearTimeout));
   }
 
-  protected select(hash: string): void {
-    this.navigateToCommit(hash);
+  /** Selects a commit, or clears the selection when the selected one is clicked again. */
+  protected toggle(hash: string): void {
+    this.navigateToCommit(hash === this.commit() ? null : hash);
   }
 
   protected closeDetails(): void {
