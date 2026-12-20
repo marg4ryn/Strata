@@ -35,8 +35,11 @@
     overflow: hidden;
   }
 
+  // Positioned so that text hidden for screen readers, which is placed absolutely, stays inside
+  // this scrolling area instead of stretching the whole page below the footer.
   &__profile-panel {
     @include app-scrollbar;
+    position: relative;
     padding: 1.25rem 1.5rem;
   }
 
@@ -76,6 +79,7 @@
 
   &__list {
     @include app-scrollbar;
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1;

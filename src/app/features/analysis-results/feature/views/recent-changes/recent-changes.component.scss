@@ -10,11 +10,13 @@
   max-width: 1600px;
   margin: 0 auto;
   padding: 2rem;
+  contain: size;
 }
 
 .recent-changes {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 1.5rem;
   flex: 1;
   min-height: 0;
@@ -33,8 +35,11 @@
     overflow: hidden;
   }
 
+  // A scrolling area is positioned so that text hidden for screen readers, which is placed
+  // absolutely, stays inside it instead of stretching the whole page below the footer.
   &__details-panel {
     @include app-scrollbar;
+    position: relative;
     padding: 1.25rem 1.5rem;
   }
 
@@ -58,6 +63,7 @@
 
   &__list {
     @include app-scrollbar;
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1;

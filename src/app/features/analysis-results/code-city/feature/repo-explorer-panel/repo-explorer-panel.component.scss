@@ -49,7 +49,9 @@
     min-height: 0;
     flex-direction: column;
 
+    // Positioned for the same reason as the list.
     &__content {
+      position: relative;
       min-height: 0;
       padding-right: 6px;
       overflow-y: auto;
@@ -162,13 +164,15 @@
   }
 
   // The padding keeps the focus ring (2px with a 2px offset) inside the scrolling list, which
-  // would clip it; the negative margin keeps the rows aligned with the header.
+  // would clip it; the negative margin keeps the rows aligned with the header. It is positioned
+  // so that text hidden for screen readers stays inside it instead of stretching the page.
   &__list {
     display: flex;
     flex-direction: column;
     gap: 2px;
     flex: 1;
     min-height: 0;
+    position: relative;
     margin: 0 -4px;
     padding: 4px;
     overflow-y: auto;
