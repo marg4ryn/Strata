@@ -1,8 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { UI_VARIANTS } from '@app/core/ui-variants';
-import type { UiVariant } from '@app/core/ui-variants';
-
 export type MetricScaleTone = 'neutral' | 'risk' | 'age';
 
 /**
@@ -16,9 +13,6 @@ export type MetricScaleTone = 'neutral' | 'risk' | 'age';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './metric-scale.component.html',
   styleUrl: './metric-scale.component.scss',
-  host: {
-    '[class]': "'metric-scale--variant-' + variant()",
-  },
 })
 export class MetricScaleComponent {
   /** From 0 to 1; values beyond are kept at the ends. */
@@ -33,8 +27,6 @@ export class MetricScaleComponent {
   readonly endLabel = input('');
   /** What the reference stands for, shown on hover. */
   readonly referenceLabel = input('');
-  /** The look under study; set in UI_VARIANTS, given here only to override it. */
-  readonly variant = input<UiVariant>(UI_VARIANTS.metricScale);
 
   protected readonly percent = computed(() => toPercent(this.position()));
   protected readonly referencePercent = computed(() => {

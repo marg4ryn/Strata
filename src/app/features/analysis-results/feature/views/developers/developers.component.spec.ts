@@ -8,8 +8,6 @@ import type { BreakpointState } from '@angular/cdk/layout';
 import { BehaviorSubject, map } from 'rxjs';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import { UI_VARIANTS_TOKEN } from '@app/core/ui-variants';
-import type { UiVariants } from '@app/core/ui-variants';
 import { DropdownComponent } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import type { AuthorStatistics } from '../../../models/author-statistics.model';
@@ -49,11 +47,9 @@ class RecentChangesStubComponent {}
 describe('DevelopersComponent', () => {
   let harness: RouterTestingHarness;
   let narrowScreen: BehaviorSubject<boolean>;
-  let variants: UiVariants;
 
   beforeEach(() => {
     narrowScreen = new BehaviorSubject(false);
-    variants = { metricScale: 'a', developerList: 'a' };
 
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
@@ -73,7 +69,6 @@ describe('DevelopersComponent', () => {
             ),
           },
         },
-        { provide: UI_VARIANTS_TOKEN, useFactory: () => variants },
         {
           provide: BreakpointObserver,
           useValue: {
@@ -251,48 +246,6 @@ describe('DevelopersComponent', () => {
       await click(element().querySelector<HTMLElement>('.developers__back'));
       expect(element().querySelector('.developers__list-panel')).not.toBeNull();
       expect(element().querySelector('app-developer-profile')).toBeNull();
-    });
-  });
-
-  describe('in variant B', () => {
-    beforeEach(() => {
-      variants = { ...variants, developerList: 'b' };
-    });
-
-    function card(name: string): HTMLButtonElement {
-      return Array.from(element().querySelectorAll<HTMLButtonElement>('.developer-card')).find(
-        (button) => text(button.querySelector('.developer-card__name')) === name,
-      )!;
-    }
-
-    it('shows the developers as cards, in the same order', async () => {
-      await open();
-
-      expect(element().querySelector('.developers__items')).toBeNull();
-      expect(Array.from(element().querySelectorAll('.developer-card__name'), text)).toEqual([
-        'Ada',
-        'Linus',
-        'Grace',
-      ]);
-
-      const ada = card('Ada');
-      expect(text(ada.querySelector('.developer-card__avatar'))).toBe('AD');
-      expect(text(ada.querySelector('.developer-card__commits'))).toBe('Commits: 50');
-      expect(ada.querySelector<HTMLElement>('.developer-card__share-fill')!.style.width).toBe(
-        '50%',
-      );
-      expect(text(ada.querySelector('.developer-card__share-value'))).toBe('50%');
-      expect(card('Grace').querySelector('.developer-card__badge')).not.toBeNull();
-      expect(ada.querySelector('.developer-card__badge')).toBeNull();
-    });
-
-    it('shows the profile of the developer whose card is clicked', async () => {
-      await open();
-
-      await click(card('Linus'));
-
-      expect(card('Linus').getAttribute('aria-current')).toBe('true');
-      expect(text(element().querySelector('.developer-profile__name'))).toBe('Linus');
     });
   });
 });
