@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import type { AuthorStatistics } from '../../../models/author-statistics.model';
+import type { AuthorStatistics } from '../../models/author-statistics.model';
 import { DeveloperProfileComponent } from './developer-profile.component';
 
 const ADA: AuthorStatistics = {

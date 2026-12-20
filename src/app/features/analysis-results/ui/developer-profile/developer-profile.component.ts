@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { ButtonDirective, LocalizedDatePipe, LocalizedNumberPipe } from '@app/shared/ui';
-import type { AuthorStatistics } from '../../../models/author-statistics.model';
-import { commitShare } from '../../../utils/developers/developers.utils';
-import { LineChangesComponent } from '../../commits/line-changes/line-changes.component';
+import type { AuthorStatistics } from '../../models/author-statistics.model';
+import { commitShare } from '../../utils/developers/developers.utils';
+import { LineChangesComponent } from '../commits/line-changes/line-changes.component';
 
 /** What one developer did in the analysed range: when they worked, how much, and on what. */
 @Component({

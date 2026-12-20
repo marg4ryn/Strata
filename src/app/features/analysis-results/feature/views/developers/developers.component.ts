@@ -15,7 +15,7 @@ import {
 } from '@app/shared/ui';
 import type { DropdownOption } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
-import { DeveloperProfileComponent } from '../../../ui/developers/developer-profile/developer-profile.component';
+import { DeveloperProfileComponent } from '../../../ui/developer-profile/developer-profile.component';
 import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
 import {
   commitShare,
