@@ -2,10 +2,19 @@
   @if (!isNarrowScreen() || !commit()) {
     <section class="recent-changes__list-panel">
       <header class="recent-changes__intro">
-        <h1 class="recent-changes__title">
+        <h1
+          class="recent-changes__title"
+          [title]="'analysisResults.recentChanges.title' | transloco"
+        >
           {{ 'analysisResults.recentChanges.title' | transloco }}
         </h1>
-        <p class="recent-changes__lead">{{ 'analysisResults.recentChanges.lead' | transloco }}</p>
+        <!-- t(analysisResults.recentChanges.info) -->
+        <app-info-tooltip
+          class="recent-changes__info"
+          textKey="analysisResults.recentChanges.info"
+          [iconSize]="20"
+          [position]="'bottom'"
+        />
       </header>
 
       <form class="filters" role="search" (submit)="$event.preventDefault()">
@@ -13,18 +22,59 @@
           <span class="filters__label">{{
             'analysisResults.recentChanges.filters.query' | transloco
           }}</span>
-          <input
-            class="filters__input"
-            type="search"
-            name="query"
-            autocomplete="off"
-            [placeholder]="'analysisResults.recentChanges.filters.queryPlaceholder' | transloco"
-            [value]="typed().query"
-            (input)="onTyped('query', $event)"
-          />
+          <span class="filters__search">
+            <svg
+              class="filters__search-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M12.5 12.5L17 17"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+            <input
+              class="filters__search-input"
+              type="search"
+              name="query"
+              autocomplete="off"
+              [placeholder]="'analysisResults.recentChanges.filters.queryPlaceholder' | transloco"
+              [value]="typed().query"
+              (input)="onTyped('query', $event)"
+            />
+            @if (typed().query) {
+              <button
+                type="button"
+                iconBtn="close"
+                [title]="'analysisResults.recentChanges.filters.clearQuery' | transloco"
+                [attr.aria-label]="'analysisResults.recentChanges.filters.clearQuery' | transloco"
+                (click)="clearTyped('query')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            }
+          </span>
         </label>
 
-        <div class="filters__field">
+        <div class="filters__field--wide">
           <span class="filters__label">{{
             'analysisResults.recentChanges.filters.author' | transloco
           }}</span>
@@ -33,6 +83,7 @@
             [options]="authorOptions()"
             [value]="filters().author"
             [ariaLabelKey]="'analysisResults.recentChanges.filters.author'"
+            [fullWidth]="true"
             (selectionChange)="filterByAuthor($event)"
           />
         </div>
@@ -41,15 +92,56 @@
           <span class="filters__label">{{
             'analysisResults.recentChanges.filters.path' | transloco
           }}</span>
-          <input
-            class="filters__input"
-            type="search"
-            name="path"
-            autocomplete="off"
-            [placeholder]="'analysisResults.recentChanges.filters.pathPlaceholder' | transloco"
-            [value]="typed().path"
-            (input)="onTyped('path', $event)"
-          />
+          <span class="filters__search">
+            <svg
+              class="filters__search-icon"
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M12.5 12.5L17 17"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+            <input
+              class="filters__search-input"
+              type="search"
+              name="path"
+              autocomplete="off"
+              [placeholder]="'analysisResults.recentChanges.filters.pathPlaceholder' | transloco"
+              [value]="typed().path"
+              (input)="onTyped('path', $event)"
+            />
+            @if (typed().path) {
+              <button
+                type="button"
+                iconBtn="close"
+                [title]="'analysisResults.recentChanges.filters.clearPath' | transloco"
+                [attr.aria-label]="'analysisResults.recentChanges.filters.clearPath' | transloco"
+                (click)="clearTyped('path')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            }
+          </span>
         </label>
 
         <label class="filters__field">
@@ -92,24 +184,28 @@
             />
             {{ 'analysisResults.recentChanges.filters.hideMerges' | transloco }}
           </label>
-          @if (hasFilters()) {
-            <button type="button" class="filters__clear" (click)="clearFilters()">
-              {{ 'analysisResults.recentChanges.filters.clear' | transloco }}
-            </button>
-          }
         </div>
       </form>
 
+      <div class="recent-changes__summary">
+        @if (firstPage.hasValue()) {
+          <p class="recent-changes__count" role="status">
+            {{
+              'analysisResults.recentChanges.count'
+                | transloco: { shown: commits().length | localizedNumber }
+            }}
+          </p>
+        }
+        @if (hasFilters()) {
+          <button type="button" class="recent-changes__clear" (click)="clearFilters()">
+            {{ 'analysisResults.recentChanges.filters.clear' | transloco }}
+          </button>
+        }
+      </div>
+
       <div class="recent-changes__list">
         <app-resource-page [data]="firstPage">
-          <ng-template #content let-page>
-            <p class="recent-changes__count" role="status">
-              {{
-                'analysisResults.recentChanges.count'
-                  | transloco: { count: page.totalElements | localizedNumber }
-              }}
-            </p>
-
+          <ng-template #content>
             @if (commits().length > 0) {
               @for (day of days(); track day.key) {
                 <section class="day">
@@ -202,9 +298,6 @@
               <div class="recent-changes__empty">
                 @if (hasFilters()) {
                   <p>{{ 'analysisResults.recentChanges.noMatches' | transloco }}</p>
-                  <button type="button" btn="secondary" (click)="clearFilters()">
-                    {{ 'analysisResults.recentChanges.filters.clear' | transloco }}
-                  </button>
                 } @else {
                   <p>{{ 'common.noData' | transloco }}</p>
                 }

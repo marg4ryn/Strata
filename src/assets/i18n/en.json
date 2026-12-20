@@ -599,8 +599,8 @@
 
     "recentChanges": {
       "title": "Recent changes",
-      "lead": "Each entry is a commit: a set of changes saved to the repository together, with a short description from its author. Select one to see which files it changed.",
-      "count": "Commits: {{count}}",
+      "info": "Each entry is a commit: a set of changes saved to the repository together, with a short description from its author. Select one to see which files it changed.",
+      "count": "Commits shown: {{shown}}",
       "today": "Today",
       "yesterday": "Yesterday",
       "hasDescription": "The author added a longer description",
@@ -619,10 +619,12 @@
       "filters": {
         "query": "Description",
         "queryPlaceholder": "Search the commit descriptions",
+        "clearQuery": "Clear the search",
         "author": "Author",
         "allAuthors": "All authors",
         "path": "File or folder",
-        "pathPlaceholder": "e.g. src/app",
+        "pathPlaceholder": "src/app",
+        "clearPath": "Clear the file or folder",
         "from": "From",
         "to": "To",
         "hideMerges": "Hide merges",

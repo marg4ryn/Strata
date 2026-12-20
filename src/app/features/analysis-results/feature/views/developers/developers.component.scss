@@ -70,11 +70,19 @@
     display: flex;
   }
 
+  // The count, with a way to clear the filters at the right edge while any is set.
+  &__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
   &__count {
     margin: 0;
-    padding: 0 1.5rem 0.75rem;
     color: var(--text-secondary);
-    font-size: 0.8125rem;
   }
 
   &__list {
@@ -113,7 +121,6 @@
     background: none;
     color: var(--accent-primary);
     font: inherit;
-    font-size: 0.875rem;
     cursor: pointer;
 
     &:hover {
@@ -121,9 +128,14 @@
     }
   }
 
+  &__clear {
+    flex-shrink: 0;
+  }
+
   &__back {
     align-self: flex-start;
     margin-bottom: 1rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -161,6 +173,12 @@
   }
 
   // The same field as the filter of the files in the Code City explorer.
+  // As tall as the search field.
+  &__status,
+  &__sort {
+    height: 2.25rem;
+  }
+
   &__search {
     display: flex;
     flex-shrink: 0;

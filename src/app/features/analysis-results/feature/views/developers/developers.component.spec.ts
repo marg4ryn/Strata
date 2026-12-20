@@ -205,8 +205,10 @@ describe('DevelopersComponent', () => {
     expect(names()).toEqual(['Ada', 'Grace', 'Linus']);
   });
 
-  it('offers to clear the filters when no developer matches them', async () => {
+  it('offers to clear the filters only while any is set', async () => {
     await open();
+    expect(element().querySelector('.developers__clear')).toBeNull();
+
     await search('nobody');
 
     expect(text(element().querySelector('.developers__empty p'))).toBe(

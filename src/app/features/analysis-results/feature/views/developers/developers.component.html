@@ -102,12 +102,19 @@
             </div>
           </form>
 
-          <p class="developers__count" role="status">
-            {{
-              'analysisResults.developers.count'
-                | transloco: { shown: shown().length | localizedNumber }
-            }}
-          </p>
+          <div class="developers__summary">
+            <p class="developers__count" role="status">
+              {{
+                'analysisResults.developers.count'
+                  | transloco: { shown: shown().length | localizedNumber }
+              }}
+            </p>
+            @if (hasFilters()) {
+              <button type="button" class="developers__clear" (click)="clearFilters()">
+                {{ 'analysisResults.developers.filters.clear' | transloco }}
+              </button>
+            }
+          </div>
 
           <div class="developers__list">
             @if (shown().length > 0) {
@@ -150,9 +157,6 @@
               <div class="developers__empty">
                 @if (hasFilters()) {
                   <p>{{ 'analysisResults.developers.noMatches' | transloco }}</p>
-                  <button type="button" class="developers__clear" (click)="clearFilters()">
-                    {{ 'analysisResults.developers.filters.clear' | transloco }}
-                  </button>
                 } @else {
                   <p>{{ 'common.noData' | transloco }}</p>
                 }

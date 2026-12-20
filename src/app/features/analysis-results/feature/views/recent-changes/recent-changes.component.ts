@@ -20,6 +20,8 @@ import { map } from 'rxjs';
 import {
   ButtonDirective,
   DropdownComponent,
+  IconButtonDirective,
+  InfoTooltipComponent,
   LocalizedDatePipe,
   LocalizedNumberPipe,
 } from '@app/shared/ui';
@@ -78,6 +80,8 @@ const NO_FILTERS: FilterValues = {
     ButtonDirective,
     CommitDetailsComponent,
     DropdownComponent,
+    IconButtonDirective,
+    InfoTooltipComponent,
     LineChangesComponent,
     LocalizedDatePipe,
     LocalizedNumberPipe,
@@ -214,6 +218,13 @@ export class RecentChangesComponent {
       key,
       setTimeout(() => this.setFilter(key, value.trim()), TYPING_DELAY),
     );
+  }
+
+  /** Empties a text field and drops its filter at once, without waiting as for typing. */
+  protected clearTyped(key: TypedFilter): void {
+    clearTimeout(this.typingTimers.get(key));
+    this.typed.update((typed) => ({ ...typed, [key]: '' }));
+    this.setFilter(key, '');
   }
 
   protected onDateChange(key: DateFilter, event: Event): void {
