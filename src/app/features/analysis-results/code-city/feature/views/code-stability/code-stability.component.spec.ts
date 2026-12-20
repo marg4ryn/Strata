@@ -108,7 +108,7 @@ describe('CodeStabilityComponent', () => {
       sidebar().querySelectorAll<HTMLElement>('.feature-list__color'),
       (swatch) => swatch.style.getPropertyValue('--color'),
     );
-    expect(colors).toEqual(['#1e90ff', '#bf1b1b', '#ffffff']);
+    expect(colors).toEqual(['#1e90ff', '#bf1b1b', '#22c55e']);
   });
 
   it('colors every file in the city by its category', async () => {

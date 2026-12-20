@@ -8,7 +8,7 @@ export const CODE_AGE_CATEGORIES: readonly CodeAgeCategory[] = ['young', 'mid', 
 export const CODE_AGE_COLORS: Record<CodeAgeCategory, number> = {
   young: 0x1e90ff,
   mid: 0xbf1b1b,
-  old: 0xffffff,
+  old: 0x22c55e,
 };
 
 /** Young code changed in the last 90 days, maturing code in the last year, stable code before. */
