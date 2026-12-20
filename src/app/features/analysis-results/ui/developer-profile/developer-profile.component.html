@@ -1,21 +1,21 @@
 @let dev = developer();
 <article class="developer-profile">
   <header class="developer-profile__header">
-    <h2 class="developer-profile__name">{{ dev.name }}</h2>
-    <span
-      class="developer-profile__status"
-      [class.developer-profile__status--active]="dev.isActive"
-    >
-      {{
-        (dev.isActive
-          ? 'analysisResults.developers.status.active'
-          : 'analysisResults.developers.status.inactive'
-        ) | transloco
-      }}
-    </span>
-    <p class="developer-profile__hint">
-      {{ 'analysisResults.developers.status.description' | transloco }}
-    </p>
+    <div class="developer-profile__title">
+      <h2 class="developer-profile__name">{{ dev.name }}</h2>
+      <span
+        class="developer-profile__status"
+        [class.developer-profile__status--active]="dev.isActive"
+        [title]="'analysisResults.developers.status.description' | transloco"
+      >
+        {{
+          (dev.isActive
+            ? 'analysisResults.developers.status.active'
+            : 'analysisResults.developers.status.inactive'
+          ) | transloco
+        }}
+      </span>
+    </div>
     @if (dev.emails.length > 0) {
       <ul class="developer-profile__emails">
         @for (email of dev.emails; track $index) {
@@ -25,64 +25,54 @@
     }
   </header>
 
-  <section class="developer-profile__section">
-    <h3 class="developer-profile__section-title">
-      {{ 'analysisResults.developers.profile.activity' | transloco }}
-    </h3>
-    <dl class="developer-profile__facts">
-      <dt>{{ 'analysisResults.developers.profile.firstCommit' | transloco }}</dt>
-      <dd>{{ dev.firstCommitDate | localizedDate }}</dd>
-
-      <dt>{{ 'analysisResults.developers.profile.lastCommit' | transloco }}</dt>
-      <dd>
-        {{ dev.lastCommitDate | localizedDate }}
-        <span class="developer-profile__aside">{{
-          'analysisResults.developers.profile.daysAgo'
-            | transloco: { days: dev.daysSinceLastCommit | localizedNumber }
-        }}</span>
-      </dd>
-    </dl>
-  </section>
-
-  <section class="developer-profile__section">
-    <h3 class="developer-profile__section-title">
-      {{ 'analysisResults.developers.profile.work' | transloco }}
-    </h3>
-    <dl class="developer-profile__facts">
-      <dt>{{ 'analysisResults.developers.profile.commits' | transloco }}</dt>
-      <dd>
-        {{ dev.commits | localizedNumber }}
-        <span class="developer-profile__aside">{{
-          'analysisResults.developers.profile.share'
-            | transloco: { share: share() | localizedNumber: '1.0-1' : 'percent' }
-        }}</span>
-        <span class="developer-profile__share" aria-hidden="true">
-          <span class="developer-profile__share-fill" [style.width.%]="share()"></span>
-        </span>
-      </dd>
-
+  <!-- One measure under another: the label on the left, the value on the right, like app-list-section. -->
+  <dl class="developer-profile__measures">
+    <div>
       <dt>{{ 'analysisResults.developers.profile.lines' | transloco }}</dt>
       <dd>
         <app-line-changes [added]="dev.linesAdded" [deleted]="dev.linesDeleted" />
       </dd>
+    </div>
 
-      <dt>{{ 'analysisResults.developers.profile.filesModified' | transloco }}</dt>
-      <dd>
-        {{ dev.existingFilesModified | localizedNumber }}
-        <p class="developer-profile__hint">
-          {{ 'analysisResults.developers.profile.filesModifiedHint' | transloco }}
-        </p>
-      </dd>
+    <div>
+      <dt>{{ 'analysisResults.developers.profile.firstCommit' | transloco }}</dt>
+      <dd>{{ dev.firstCommitDate | localizedDate }}</dd>
+    </div>
 
-      <dt>{{ 'analysisResults.developers.profile.leadFiles' | transloco }}</dt>
-      <dd>
-        {{ dev.filesAsLeadAuthor | localizedNumber }}
-        <p class="developer-profile__hint">
-          {{ 'analysisResults.developers.profile.leadFilesHint' | transloco }}
-        </p>
-      </dd>
-    </dl>
-  </section>
+    <div>
+      <dt>{{ 'analysisResults.developers.profile.lastCommit' | transloco }}</dt>
+      <dd>{{ dev.lastCommitDate | localizedDate }}</dd>
+    </div>
+
+    <div>
+      <dt>{{ 'analysisResults.developers.profile.commits' | transloco }}</dt>
+      <dd>{{ dev.commits | localizedNumber }}</dd>
+    </div>
+
+    <div>
+      <dt>
+        {{ 'analysisResults.developers.profile.filesModified' | transloco }}
+        <!-- t(analysisResults.developers.profile.filesModifiedHint) -->
+        <app-info-tooltip
+          textKey="analysisResults.developers.profile.filesModifiedHint"
+          [iconSize]="14"
+        />
+      </dt>
+      <dd>{{ dev.existingFilesModified | localizedNumber }}</dd>
+    </div>
+
+    <div>
+      <dt>
+        {{ 'analysisResults.developers.profile.leadFiles' | transloco }}
+        <!-- t(analysisResults.developers.profile.leadFilesHint) -->
+        <app-info-tooltip
+          textKey="analysisResults.developers.profile.leadFilesHint"
+          [iconSize]="14"
+        />
+      </dt>
+      <dd>{{ dev.filesAsLeadAuthor | localizedNumber }}</dd>
+    </div>
+  </dl>
 
   <button
     type="button"

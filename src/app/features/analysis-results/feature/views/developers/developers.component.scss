@@ -206,12 +206,10 @@
 
 .developer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 9rem;
-  grid-template-areas:
-    'name commits'
-    'meta commits';
+  grid-template-columns: minmax(0, 1fr) auto 0.75rem;
+  grid-template-areas: 'name commits color';
   align-items: center;
-  gap: 0.3rem 1rem;
+  gap: 1rem;
   width: 100%;
   padding: 0.7rem 1.5rem;
   border: none;
@@ -269,34 +267,21 @@
     font-weight: 400;
   }
 
-  &__meta {
-    grid-area: meta;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-  }
-
   &__commits {
     grid-area: commits;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
     color: var(--text-secondary);
     font-size: 0.75rem;
     text-align: right;
+    white-space: nowrap;
   }
 
-  &__share {
-    display: block;
-    height: 0.375rem;
-    border-radius: 999px;
-    background: var(--border-subtle);
-    overflow: hidden;
-  }
-
-  &__share-fill {
-    display: block;
-    height: 100%;
-    background: var(--accent-primary);
+  // The developer's color, as on the lead authors screen and in the Code City.
+  &__color {
+    grid-area: color;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background-color: var(--color);
   }
 }
 
@@ -307,11 +292,5 @@
 
   .developers {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .developer {
-    grid-template-columns: minmax(0, 1fr) 6rem;
   }
 }

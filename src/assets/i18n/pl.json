@@ -553,8 +553,7 @@
       "title": "Lista deweloperów",
       "info": "Wszyscy deweloperzy, którzy w analizowanym okresie zapisali w repozytorium co najmniej jedną zmianę (commit). Wybierz dewelopera, aby zobaczyć, kiedy pracował nad projektem i ile zrobił.",
       "count": "Widoczni deweloperzy: {{shown}}",
-      "lastCommit": "Ostatni commit: {{date}}",
-      "commits": "Commity: {{count}}",
+      "commitShare": "{{share}} commitów",
       "noMatches": "Żaden deweloper nie pasuje do tych filtrów.",
       "status": {
         "active": "Aktywny",
@@ -585,19 +584,15 @@
         "title": "Profil dewelopera",
         "selectPrompt": "Wybierz dewelopera, aby zobaczyć jego aktywność.",
         "back": "Wróć do listy",
-        "activity": "Kiedy",
         "firstCommit": "Pierwszy commit",
         "lastCommit": "Ostatni commit",
-        "daysAgo": "{{days}} dni przed końcem analizowanego okresu",
-        "work": "Ile",
         "commits": "Commity",
-        "share": "{{share}} wszystkich commitów",
         "lines": "Linie",
         "filesModified": "Zmienione pliki",
         "filesModifiedHint": "Pliki zmienione przez tego dewelopera, które nadal istnieją w repozytorium.",
         "leadFiles": "Główny autor plików",
         "leadFilesHint": "Pliki, w których ten deweloper napisał najwięcej linii, więc prawdopodobnie zna je najlepiej.",
-        "showCommits": "Pokaż commity tego dewelopera"
+        "showCommits": "Pokaż commity"
       }
     },
 

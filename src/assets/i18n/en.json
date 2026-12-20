@@ -554,8 +554,7 @@
       "title": "Developer list",
       "info": "All developers who saved at least one change (a commit) to the repository in the analysed period. Select a developer to see when they worked on the project and how much they did.",
       "count": "Developers shown: {{shown}}",
-      "lastCommit": "Last commit: {{date}}",
-      "commits": "Commits: {{count}}",
+      "commitShare": "{{share}} of commits",
       "noMatches": "No developer matches these filters.",
       "status": {
         "active": "Active",
@@ -586,19 +585,15 @@
         "title": "Developer profile",
         "selectPrompt": "Select a developer to see their activity.",
         "back": "Back to the list",
-        "activity": "When",
         "firstCommit": "First commit",
         "lastCommit": "Last commit",
-        "daysAgo": "{{days}} days before the end of the analysed period",
-        "work": "How much",
         "commits": "Commits",
-        "share": "{{share}} of all commits",
         "lines": "Lines",
         "filesModified": "Files changed",
         "filesModifiedHint": "Files this developer changed that still exist in the repository.",
         "leadFiles": "Lead author of",
         "leadFilesHint": "Files in which this developer wrote the most lines, so they probably know them best.",
-        "showCommits": "Show this developer's commits"
+        "showCommits": "Show commits"
       }
     },
 

@@ -4,12 +4,10 @@
       @if (!isNarrowScreen() || !selected()) {
         <section class="developers__list-panel">
           <header class="developers__intro">
-            <h1
-              class="developers__title"
-              [title]="'analysisResults.developers.title' | transloco"
-            >
+            <h1 class="developers__title" [title]="'analysisResults.developers.title' | transloco">
               {{ 'analysisResults.developers.title' | transloco }}
             </h1>
+            <!-- t(analysisResults.developers.info) -->
             <app-info-tooltip
               class="developers__info"
               textKey="analysisResults.developers.info"
@@ -132,22 +130,18 @@
                           }}</span>
                         }
                       </span>
-                      <span class="developer__meta">{{
-                        'analysisResults.developers.lastCommit'
-                          | transloco: { date: item.lastCommitDate | localizedDate }
+                      <span class="developer__commits">{{
+                        'analysisResults.developers.commitShare'
+                          | transloco
+                            : { share: share(item.commits) | localizedNumber: '1.0-0' : 'percent' }
                       }}</span>
-                      <span class="developer__commits">
-                        <span>{{
-                          'analysisResults.developers.commits'
-                            | transloco: { count: item.commits | localizedNumber }
-                        }}</span>
-                        <span class="developer__share" aria-hidden="true">
-                          <span
-                            class="developer__share-fill"
-                            [style.width.%]="share(item.commits)"
-                          ></span>
-                        </span>
-                      </span>
+                      @if (color(item.name); as dot) {
+                        <span
+                          class="developer__color"
+                          [style.--color]="dot"
+                          aria-hidden="true"
+                        ></span>
+                      }
                     </button>
                   </li>
                 }
@@ -179,11 +173,7 @@
             </button>
           }
           @if (selected(); as current) {
-            <app-developer-profile
-              [developer]="current"
-              [totalCommits]="totalCommits()"
-              (showCommits)="showCommits($event)"
-            />
+            <app-developer-profile [developer]="current" (showCommits)="showCommits($event)" />
           } @else {
             <p class="developers__placeholder">
               {{ 'analysisResults.developers.profile.selectPrompt' | transloco }}

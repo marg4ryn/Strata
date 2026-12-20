@@ -6,11 +6,13 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import type { BreakpointState } from '@angular/cdk/layout';
 import { BehaviorSubject, map } from 'rxjs';
+import type { Mock } from 'vitest';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { DropdownComponent } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import type { AuthorStatistics } from '../../../models/author-statistics.model';
+import type { LeadAuthorsDetails } from '../../../models/lead-authors.model';
 import type { RepositorySummary } from '../../../models/repository-summary.model';
 import { DevelopersComponent } from './developers.component';
 
@@ -37,6 +39,13 @@ const DEVELOPERS = [
   developer('Linus', { commits: 30, lastCommitDate: '2024-03-20' }),
 ];
 
+/** Ada leads two files and Linus one, so Ada takes the first color and Linus the second. */
+const LEAD_AUTHORS: LeadAuthorsDetails[] = [
+  { path: 'src/a.ts', leadAuthor: 'Ada' },
+  { path: 'src/b.ts', leadAuthor: 'Ada' },
+  { path: 'src/c.ts', leadAuthor: 'Linus' },
+];
+
 @Component({ template: '' })
 class RecentChangesStubComponent {}
 
@@ -47,9 +56,11 @@ class RecentChangesStubComponent {}
 describe('DevelopersComponent', () => {
   let harness: RouterTestingHarness;
   let narrowScreen: BehaviorSubject<boolean>;
+  let getLeadAuthorsDetails: Mock<(id: string) => Promise<LeadAuthorsDetails[]>>;
 
   beforeEach(() => {
     narrowScreen = new BehaviorSubject(false);
+    getLeadAuthorsDetails = vi.fn(async () => LEAD_AUTHORS);
 
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
@@ -67,6 +78,7 @@ describe('DevelopersComponent', () => {
             getRepositorySummary: vi.fn(
               async () => ({ authors: DEVELOPERS }) as unknown as RepositorySummary,
             ),
+            getLeadAuthorsDetails: (id: string) => getLeadAuthorsDetails(id),
           },
         },
         {
@@ -136,11 +148,29 @@ describe('DevelopersComponent', () => {
     expect(text(element().querySelector('.developers__count'))).toBe('Developers shown: 3');
 
     const ada = row('Ada');
-    expect(text(ada.querySelector('.developer__meta'))).toBe('Last commit: Mar 1, 2024');
-    expect(text(ada.querySelector('.developer__commits'))).toBe('Commits: 50');
-    expect(ada.querySelector<HTMLElement>('.developer__share-fill')!.style.width).toBe('50%');
+    expect(text(ada.querySelector('.developer__commits'))).toBe('50% of commits');
+    expect(text(row('Grace').querySelector('.developer__commits'))).toBe('20% of commits');
     expect(row('Grace').querySelector('.developer__badge')).not.toBeNull();
     expect(ada.querySelector('.developer__badge')).toBeNull();
+  });
+
+  it('marks every developer with their color from the lead authors', async () => {
+    await open();
+
+    const color = (name: string) =>
+      row(name).querySelector<HTMLElement>('.developer__color')!.style.getPropertyValue('--color');
+    expect(color('Ada')).toBe('#00a8ff');
+    expect(color('Linus')).toBe('#4cd137');
+    // Grace leads no file, so the row shows the gray of the developers without a color.
+    expect(color('Grace')).toBe('#808080');
+  });
+
+  it('lists the developers without colors when the lead authors cannot be loaded', async () => {
+    getLeadAuthorsDetails.mockRejectedValue(new Error('Lead authors unavailable'));
+    await open();
+
+    expect(names()).toEqual(['Ada', 'Linus', 'Grace']);
+    expect(element().querySelector('.developer__color')).toBeNull();
   });
 
   it('finds developers by name or e-mail', async () => {

@@ -26,10 +26,9 @@ describe('DeveloperProfileComponent', () => {
     TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
   });
 
-  function render(developer: AuthorStatistics = ADA, totalCommits = 200): HTMLElement {
+  function render(developer: AuthorStatistics = ADA): HTMLElement {
     fixture = TestBed.createComponent(DeveloperProfileComponent);
     fixture.componentRef.setInput('developer', developer);
-    fixture.componentRef.setInput('totalCommits', totalCommits);
     fixture.detectChanges();
     return fixture.nativeElement;
   }
@@ -56,24 +55,42 @@ describe('DeveloperProfileComponent', () => {
     expect(status.classList).not.toContain('developer-profile__status--active');
   });
 
-  it('shows when the developer worked and how much they did', () => {
+  it('explains what makes a developer active in the title of the status', () => {
     const element = render();
-    const facts = Array.from(element.querySelectorAll('.developer-profile__facts'), (list) =>
-      Array.from(list.querySelectorAll('dd'), text),
+    const description =
+      'Active developers made at least one commit in the last 6 months of the analysed period.';
+
+    expect(element.querySelector('.developer-profile__status')!.getAttribute('title')).toBe(
+      description,
+    );
+    expect(element.textContent).not.toContain(description);
+  });
+
+  it('lists when the developer worked and how much they did', () => {
+    const element = render();
+    const rows = Array.from(
+      element.querySelectorAll('.developer-profile__measures > div'),
+      (row) => [text(row.querySelector('dt')), text(row.querySelector('dd'))],
     );
 
-    expect(facts).toEqual([
-      ['Jan 15, 2023', 'Mar 1, 2024 30 days before the end of the analysed period'],
-      [
-        '25 12.5% of all commits',
-        'Lines added: 1,200, lines deleted: 300+1,200−300',
-        '40 Files this developer changed that still exist in the repository.',
-        '12 Files in which this developer wrote the most lines, so they probably know them best.',
-      ],
+    expect(rows).toEqual([
+      ['Lines', 'Lines added: 1,200, lines deleted: 300+1,200−300'],
+      ['First commit', 'Jan 15, 2023'],
+      ['Last commit', 'Mar 1, 2024'],
+      ['Commits', '25'],
+      ['Files changed', '40'],
+      ['Lead author of', '12'],
     ]);
-    expect(element.querySelector<HTMLElement>('.developer-profile__share-fill')!.style.width).toBe(
-      '12.5%',
+  });
+
+  it('explains the file measures in tooltips instead of under the values', () => {
+    const element = render();
+    const hint = 'Files this developer changed that still exist in the repository.';
+
+    expect(element.querySelectorAll('.developer-profile__measures app-info-tooltip')).toHaveLength(
+      2,
     );
+    expect(element.textContent).not.toContain(hint);
   });
 
   it('reports that the user wants to see the commits of the developer', () => {

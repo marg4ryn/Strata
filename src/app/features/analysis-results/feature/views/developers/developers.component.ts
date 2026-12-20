@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  resource,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { map } from 'rxjs';
 
@@ -10,11 +18,16 @@ import {
   DropdownComponent,
   IconButtonDirective,
   InfoTooltipComponent,
-  LocalizedDatePipe,
   LocalizedNumberPipe,
 } from '@app/shared/ui';
 import type { DropdownOption } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
+import { toHex } from '../../../code-city/utils/color/color.utils';
+import {
+  countLeadAuthors,
+  developerColors,
+  FALLBACK_DEVELOPER_COLOR,
+} from '../../../utils/developer-colors/developer-colors.utils';
 import { DeveloperProfileComponent } from '../../../ui/developer-profile/developer-profile.component';
 import { ResourcePageComponent } from '../../../ui/resource/resource-page/resource-page.component';
 import {
@@ -40,7 +53,6 @@ const NARROW_SCREEN = '(max-width: 900px)';
     DropdownComponent,
     IconButtonDirective,
     InfoTooltipComponent,
-    LocalizedDatePipe,
     LocalizedNumberPipe,
     ResourcePageComponent,
     TranslocoPipe,
@@ -54,6 +66,7 @@ export class DevelopersComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly transloco = inject(TranslocoService);
 
   readonly id = input.required<string>();
   /** The name of the selected developer, from the `developer` query parameter. */
@@ -91,6 +104,26 @@ export class DevelopersComponent {
     () => this.id(),
   );
 
+  /**
+   * The files each developer leads, which give them their color. Loaded apart from the summary,
+   * so the list does not wait for it and still shows when it cannot be loaded, only without colors.
+   */
+  private readonly leadAuthors = resource({
+    params: () => this.id(),
+    loader: ({ params }) => this.facade.getLeadAuthorsDetails(params),
+  });
+
+  private readonly activeLang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+
+  /** The developers' colors as the Code City paints them; none until the lead authors load. */
+  private readonly colors = computed(() =>
+    this.leadAuthors.hasValue()
+      ? developerColors(countLeadAuthors(this.leadAuthors.value()), this.activeLang())
+      : null,
+  );
+
   private readonly developers = computed(() =>
     this.resource.hasValue() ? this.resource.value().authors : [],
   );
@@ -113,6 +146,12 @@ export class DevelopersComponent {
 
   protected share(commits: number): number {
     return commitShare(commits, this.totalCommits());
+  }
+
+  /** The developer's color as a CSS color, or null while the colors are not known. */
+  protected color(name: string): string | null {
+    const colors = this.colors();
+    return colors ? toHex(colors.get(name) ?? FALLBACK_DEVELOPER_COLOR) : null;
   }
 
   protected onQueryInput(event: Event): void {
