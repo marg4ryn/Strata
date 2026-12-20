@@ -90,7 +90,7 @@ describe('CommitDetailsComponent', () => {
     expect(text(element.querySelector('.commit-details__hint'))).toContain('joins work');
   });
 
-  it('lists the files with their lines, renames and binary files', () => {
+  it('lists the files with their lines and binary files', () => {
     const element = render();
     const rows = Array.from(element.querySelectorAll('.commit-details__file'));
 
@@ -105,9 +105,6 @@ describe('CommitDetailsComponent', () => {
     expect(text(rows[0].querySelector('.commit-details__file-folder'))).toBe('src/app/login/');
     expect(text(rows[0].querySelector('app-line-changes .visually-hidden'))).toBe(
       'Lines added: 4, lines deleted: 1',
-    );
-    expect(text(rows[1].querySelector('.commit-details__file-renamed'))).toBe(
-      'Renamed from src/auth.ts',
     );
     expect(text(rows[2].querySelector('.commit-details__file-note'))).toBe('Binary file');
     expect(rows[2].querySelector('app-line-changes')).toBeNull();

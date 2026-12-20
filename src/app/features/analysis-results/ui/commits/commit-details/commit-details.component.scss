@@ -1,12 +1,16 @@
 @use 'empty-state' as *;
 
+// Fills the panel, so a note that no file changed sits in the middle of the space left.
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .commit-details {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 1.25rem;
   color: var(--text-primary);
 
@@ -107,6 +111,7 @@
   &__files {
     display: flex;
     flex-direction: column;
+    flex: 1;
     gap: 0.5rem;
     padding-top: 1rem;
     border-top: 1px solid var(--border-subtle);
@@ -188,17 +193,6 @@
     color: var(--text-secondary);
     font-size: 0.75rem;
     font-style: italic;
-  }
-
-  &__file-renamed {
-    grid-column: 1 / -1;
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    overflow-wrap: anywhere;
-  }
-
-  &__file-old-path {
-    color: var(--text-primary);
   }
 
   &__empty {

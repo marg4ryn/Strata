@@ -66,9 +66,6 @@
     </h3>
 
     @if (files().length > 0) {
-      <p class="commit-details__hint">
-        {{ 'analysisResults.recentChanges.details.filesSelectPrompt' | transloco }}
-      </p>
       <ul class="commit-details__file-list">
         @for (file of files(); track file.path) {
           <li class="commit-details__file">
@@ -87,12 +84,6 @@
               }}</span>
             } @else {
               <app-line-changes [added]="file.linesAdded" [deleted]="file.linesDeleted" />
-            }
-            @if (file.oldPath) {
-              <span class="commit-details__file-renamed">
-                {{ 'analysisResults.recentChanges.details.renamedFrom' | transloco }}
-                <span class="commit-details__file-old-path">{{ file.oldPath }}</span>
-              </span>
             }
           </li>
         }

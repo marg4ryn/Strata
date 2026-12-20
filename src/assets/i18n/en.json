@@ -639,9 +639,7 @@
         "openOnSite": "Open on {{site}}",
         "open": "Open the commit page",
         "files": "Changed files: {{count}}",
-        "filesSelectPrompt": "Select a file to see every commit that changed it.",
         "binary": "Binary file",
-        "renamedFrom": "Renamed from",
         "filesEmpty": "This commit changed no files included in the analysis.",
         "notFound": "This commit is not part of the analysis."
       }

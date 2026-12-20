@@ -638,9 +638,7 @@
         "openOnSite": "Otwórz w serwisie {{site}}",
         "open": "Otwórz stronę commita",
         "files": "Zmienione pliki: {{count}}",
-        "filesSelectPrompt": "Wybierz plik, aby zobaczyć wszystkie commity, które go zmieniły.",
         "binary": "Plik binarny",
-        "renamedFrom": "Zmieniono nazwę z",
         "filesEmpty": "Ten commit nie zmienił żadnego pliku objętego analizą.",
         "notFound": "Tego commita nie ma w analizie."
       }
