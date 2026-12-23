@@ -49,8 +49,7 @@ form {
 }
 
 .analysis-form__checkbox-label {
-  color: var(--text-primary);
-  cursor: pointer;
+  @include checkbox-label;
 }
 
 .analysis-form__input[type='url'] {
@@ -67,9 +66,7 @@ form {
 }
 
 .analysis-form__input[type='checkbox'] {
-  accent-color: var(--accent-primary);
-  cursor: pointer;
-  margin-right: 2px;
+  @include checkbox;
 }
 
 .analysis-form__date-range-wrapper {

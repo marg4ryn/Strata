@@ -50,6 +50,26 @@
   }
 }
 
+// A label with a checkbox (`checkbox`) before its text.
+@mixin checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+// A native checkbox in the accent color.
+@mixin checkbox {
+  margin: 0;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+
+  &:focus-visible {
+    @include field-focus-ring;
+  }
+}
+
 // A search field: a frame around a search icon, the input (`search-field-input`) and a button
 // that clears it. The frame, not the bare input, takes the focus ring.
 @mixin search-field {

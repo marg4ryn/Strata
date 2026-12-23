@@ -213,16 +213,11 @@
   }
 
   &__checkbox {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--text-primary);
+    @include checkbox-label;
     font-size: 0.8125rem;
-    cursor: pointer;
 
     input {
-      accent-color: var(--accent-primary);
-      cursor: pointer;
+      @include checkbox;
     }
   }
 }
