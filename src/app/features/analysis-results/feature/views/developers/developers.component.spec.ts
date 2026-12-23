@@ -57,8 +57,10 @@ describe('DevelopersComponent', () => {
   let harness: RouterTestingHarness;
   let narrowScreen: BehaviorSubject<boolean>;
   let getLeadAuthorsDetails: Mock<(id: string) => Promise<LeadAuthorsDetails[]>>;
+  let authors: AuthorStatistics[];
 
   beforeEach(() => {
+    authors = DEVELOPERS;
     narrowScreen = new BehaviorSubject(false);
     getLeadAuthorsDetails = vi.fn(async () => LEAD_AUTHORS);
 
@@ -75,9 +77,7 @@ describe('DevelopersComponent', () => {
         {
           provide: AnalysisResultsFacade,
           useValue: {
-            getRepositorySummary: vi.fn(
-              async () => ({ authors: DEVELOPERS }) as unknown as RepositorySummary,
-            ),
+            getRepositorySummary: vi.fn(async () => ({ authors }) as unknown as RepositorySummary),
             getLeadAuthorsDetails: (id: string) => getLeadAuthorsDetails(id),
           },
         },
@@ -219,6 +219,36 @@ describe('DevelopersComponent', () => {
 
     expect(names()).toHaveLength(3);
     expect(element().querySelector<HTMLInputElement>('input[name="query"]')!.value).toBe('');
+  });
+
+  it('clears the search with its button', async () => {
+    await open();
+    expect(element().querySelector('.filters [iconBtn="close"]')).toBeNull();
+
+    await search('ada');
+    const clear = element().querySelector<HTMLElement>('.filters [iconBtn="close"]')!;
+    expect(clear.getAttribute('aria-label')).toBe('Clear the search');
+    await click(clear);
+
+    expect(names()).toEqual(['Ada', 'Linus', 'Grace']);
+    expect(element().querySelector<HTMLInputElement>('input[name="query"]')!.value).toBe('');
+  });
+
+  it('stays on the page when the search is submitted', async () => {
+    await open();
+
+    const submit = new Event('submit', { cancelable: true });
+    element().querySelector('form.filters')!.dispatchEvent(submit);
+
+    expect(submit.defaultPrevented).toBe(true);
+  });
+
+  it('says that there is no data when the analysis has no developers', async () => {
+    authors = [];
+    await open();
+
+    expect(names()).toEqual([]);
+    expect(text(element().querySelector('.developers__empty p'))).toBe('No data to display');
   });
 
   it('asks to select a developer until one is selected', async () => {
