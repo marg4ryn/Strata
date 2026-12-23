@@ -124,9 +124,8 @@ export class DevelopersComponent {
       : null,
   );
 
-  private readonly developers = computed(() =>
-    this.resource.hasValue() ? this.resource.value().authors : [],
-  );
+  /** Read only by the page's content, which the resource page shows once the summary is loaded. */
+  private readonly developers = computed(() => this.resource.value()!.authors);
 
   protected readonly totalCommits = computed(() =>
     this.developers().reduce((sum, developer) => sum + developer.commits, 0),
