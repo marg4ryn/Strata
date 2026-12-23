@@ -1,12 +1,12 @@
 <aside class="repo-explorer-panel">
   @if (selectedNode(); as node) {
     <div class="repo-explorer-panel__header">
-      @if (parentNode()) {
+      @if (parentNode(); as parent) {
         <button
           type="button"
           navLink="muted"
           class="repo-explorer-panel__back-button"
-          (click)="navigateUp()"
+          (click)="open(parent)"
           [title]="'analysisResults.codeCity.explorer.navigateUp' | transloco"
           [attr.aria-label]="'analysisResults.codeCity.explorer.navigateUp' | transloco"
         >
@@ -145,7 +145,7 @@
                 type="button"
                 class="repo-explorer-panel__item"
                 [class.repo-explorer-panel__item--hovered]="hoveredNodePath() === child.path"
-                (click)="selectChildNode(child)"
+                (click)="open(child)"
                 (focus)="hover.enter(child.path)"
                 (blur)="hover.leave(child.path)"
                 (mouseenter)="pointerEnter(child)"

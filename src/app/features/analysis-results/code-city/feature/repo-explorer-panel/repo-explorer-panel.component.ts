@@ -25,11 +25,7 @@ import { delayedLoading } from '@app/shared/utils';
 import type { CityNode } from '../../../models/code-city.model';
 import type { FileDetails } from '../../../models/file-details.model';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
-import {
-  fileMetrics,
-  NO_CONTEXT,
-  repositoryContext,
-} from '../../utils/file-metrics/file-metrics.utils';
+import { fileMetrics, repositoryContext } from '../../utils/file-metrics/file-metrics.utils';
 import type { RepositorySources } from '../../utils/file-metrics/file-metrics.utils';
 import { listHover } from '../../utils/list-hover/list-hover.utils';
 import { navigateList } from '../../utils/list-navigation/list-navigation.utils';
@@ -132,7 +128,7 @@ export class RepoExplorerPanelComponent {
   /** Becomes true with the first file opened, and stays true while folders are browsed. */
   private readonly fileOpened = linkedSignal<CityNode | null, boolean>({
     source: this.selectedNode,
-    computation: (node, previous) => (previous?.value ?? false) || node?.type === 'file',
+    computation: (node, previous) => previous?.value === true || node?.type === 'file',
   });
 
   /**
@@ -145,17 +141,11 @@ export class RepoExplorerPanelComponent {
     loader: ({ params }) => loadRepositorySources(this.facade, params),
   });
 
-  private readonly context = computed(() =>
-    this.repository.hasValue()
-      ? repositoryContext(this.repository.value(), this.activeLang())
-      : NO_CONTEXT,
-  );
-
   /** Waits for the comparisons, so the metrics are not drawn twice. */
   protected readonly metrics = computed(() => {
     const details = this.details();
-    if (details === undefined || this.repository.isLoading()) return undefined;
-    return fileMetrics(details, this.context());
+    if (details === undefined || !this.repository.hasValue()) return undefined;
+    return fileMetrics(details, repositoryContext(this.repository.value(), this.activeLang()));
   });
 
   protected readonly isLoading = computed(
@@ -163,15 +153,6 @@ export class RepoExplorerPanelComponent {
   );
 
   protected readonly showLoading = delayedLoading(this.isLoading, this.delay, this.minDisplay);
-
-  protected navigateUp(): void {
-    const parent = this.parentNode();
-    if (parent !== null) this.open(parent);
-  }
-
-  protected selectChildNode(node: CityNode): void {
-    this.open(node);
-  }
 
   protected pointerEnter(node: CityNode): void {
     this.keyboardNavigationActive.set(false);
@@ -203,7 +184,7 @@ export class RepoExplorerPanelComponent {
    * Opens a node from within the panel. The button that was used disappears with the list, so
    * the focus moves to the title of the opened node instead of being lost.
    */
-  private open(node: CityNode): void {
+  protected open(node: CityNode): void {
     this.selectedNodePath.set(node.path);
     afterNextRender(
       { write: () => this.title()?.nativeElement.focus() },
