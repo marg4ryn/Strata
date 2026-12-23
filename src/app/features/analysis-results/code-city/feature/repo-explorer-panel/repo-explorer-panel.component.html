@@ -209,7 +209,7 @@
         } @else {
           <div class="file-details__content">
             @if (metrics(); as m) {
-              <app-file-metrics [metrics]="m" />
+              <app-file-metrics [metrics]="m" [analysisId]="id()" />
             }
           </div>
         }

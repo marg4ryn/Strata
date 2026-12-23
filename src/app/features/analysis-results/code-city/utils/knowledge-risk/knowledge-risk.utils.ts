@@ -1,5 +1,6 @@
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
+import { KNOWLEDGE_RISKS } from '../../../models/file-details.model';
 import type { KnowledgeRisk } from '../../../models/file-details.model';
 
 const KNOWLEDGE_RISK_KEYS: Record<KnowledgeRisk, string> = {
@@ -32,4 +33,12 @@ export function knowledgeRiskKey(risk: KnowledgeRisk): string {
 /** The color of the ownership model in the Code City. */
 export function knowledgeRiskColor(risk: KnowledgeRisk): number {
   return KNOWLEDGE_RISK_COLORS[risk] ?? KNOWLEDGE_RISK_COLORS.UNKNOWN;
+}
+
+/**
+ * The group of a file's risk. A risk the app does not know, or none, is unknown, so all such
+ * files are in one group, which the list, the city and the links to the list all use.
+ */
+export function knowledgeRiskGroup(risk: string | null | undefined): KnowledgeRisk {
+  return KNOWLEDGE_RISKS.find((known) => known === risk) ?? 'UNKNOWN';
 }

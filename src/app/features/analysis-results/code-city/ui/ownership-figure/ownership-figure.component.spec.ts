@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import type { Owner } from '../../utils/file-metrics/file-metrics.utils';
@@ -12,7 +13,16 @@ function owner(name: string | null, percentage: number, overrides: Partial<Owner
     percentage,
     color: '#00a8ff',
     inactive: false,
+    link: name === null ? null : developerLink(name),
     ...overrides,
+  };
+}
+
+function developerLink(name: string): Owner['link'] {
+  return {
+    path: 'developers',
+    pageKey: 'analysisResults.navbar.developerList',
+    queryParams: { developer: name },
   };
 }
 
@@ -20,12 +30,16 @@ describe('OwnershipFigureComponent', () => {
   let fixture: ComponentFixture<OwnershipFigureComponent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [provideRouter([])],
+    });
   });
 
   function render(owners: Owner[]): HTMLElement {
     fixture = TestBed.createComponent(OwnershipFigureComponent);
     fixture.componentRef.setInput('owners', owners);
+    fixture.componentRef.setInput('analysisId', 'analysis-1');
     fixture.detectChanges();
     return fixture.nativeElement;
   }
@@ -111,5 +125,15 @@ describe('OwnershipFigureComponent', () => {
 
   it('shows nothing without owners', () => {
     expect(render([]).textContent!.trim()).toBe('');
+  });
+
+  it('links each developer to the list of developers, with the developer selected', () => {
+    render([owner('Anna', 60), owner(null, 40, { othersCount: 2 })]);
+
+    const links: HTMLAnchorElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.ownership-figure__link'),
+    );
+    expect(links.map((link) => link.textContent!.trim())).toEqual(['Anna']);
+    expect(links[0].getAttribute('href')).toBe('/analysis/analysis-1/developers?developer=Anna');
   });
 });

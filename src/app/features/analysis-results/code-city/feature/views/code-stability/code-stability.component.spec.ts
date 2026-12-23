@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NgTemplateOutlet } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
@@ -24,7 +25,7 @@ const FILES: CodeAgeDetails[] = [
   providers: [CodeCityStateService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (open()) {
-      <app-code-stability [id]="id()" />
+      <app-code-stability [id]="id()" [category]="category()" />
     }
     <div class="sidebar"><ng-container [ngTemplateOutlet]="state.template()" /></div>`,
 })
@@ -32,6 +33,7 @@ class ShellComponent {
   readonly state = inject(CodeCityStateService);
   readonly id = signal('analysis-1');
   readonly open = signal(true);
+  readonly category = signal<string | undefined>(undefined);
 }
 
 /**
@@ -47,7 +49,10 @@ describe('CodeStabilityComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
-      providers: [{ provide: AnalysisResultsFacade, useValue: { getCodeAgeDetails } }],
+      providers: [
+        provideRouter([]),
+        { provide: AnalysisResultsFacade, useValue: { getCodeAgeDetails } },
+      ],
     });
   });
 
@@ -237,5 +242,15 @@ describe('CodeStabilityComponent', () => {
     await settle();
 
     expect(coloredPaths()).toHaveLength(4);
+  });
+
+  it('starts with the category given in the address selected and highlighted', async () => {
+    await open();
+
+    fixture.componentInstance.category.set('mid');
+    await settle();
+
+    expect(category(1).getAttribute('aria-pressed')).toBe('true');
+    expect(coloredPaths()).toEqual(['src/maturing.ts']);
   });
 });

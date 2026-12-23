@@ -10,13 +10,23 @@
     [attr.aria-label]="'analysisResults.codeCity.explorer.highlights.label' | transloco"
   >
     @for (highlight of m.highlights; track highlight.labelKey) {
-      <li class="file-metrics__highlight">
-        <span
-          class="file-metrics__dot"
-          [style.background]="highlight.color"
-          aria-hidden="true"
-        ></span>
-        {{ highlight.labelKey | transloco }}
+      <li>
+        <a
+          class="file-metrics__highlight"
+          [routerLink]="url(highlight.link)"
+          [queryParams]="highlight.link.queryParams"
+          [title]="
+            'analysisResults.codeCity.explorer.openView'
+              | transloco: { view: (highlight.link.pageKey | transloco) }
+          "
+        >
+          <span
+            class="file-metrics__dot"
+            [style.background]="highlight.color"
+            aria-hidden="true"
+          ></span>
+          {{ highlight.labelKey | transloco }}
+        </a>
       </li>
     }
   </ul>
@@ -69,7 +79,23 @@
       @if (m.type) {
         <div>
           <dt>{{ 'analysisResults.codeCity.explorer.type' | transloco }}</dt>
-          <dd>{{ m.type }}</dd>
+          <dd>
+            @if (m.links.type; as link) {
+              <a
+                navLink
+                class="file-metrics__link"
+                [routerLink]="url(link)"
+                [queryParams]="link.queryParams"
+                [title]="
+                  'analysisResults.codeCity.explorer.openView'
+                    | transloco: { view: (link.pageKey | transloco) }
+                "
+                >{{ m.type }}</a
+              >
+            } @else {
+              {{ m.type }}
+            }
+          </dd>
         </div>
       }
     </dl>
@@ -113,7 +139,17 @@
     </dl>
 
     <h5 class="file-metrics__subheading">
-      {{ 'analysisResults.codeCity.explorer.activity.commits' | transloco }}
+      <a
+        navLink="muted"
+        class="file-metrics__link"
+        [routerLink]="url(m.links.commits)"
+        [queryParams]="m.links.commits.queryParams"
+        [title]="
+          'analysisResults.codeCity.explorer.openView'
+            | transloco: { view: (m.links.commits.pageKey | transloco) }
+        "
+        >{{ 'analysisResults.codeCity.explorer.activity.commits' | transloco }}</a
+      >
     </h5>
     <dl class="file-metrics__tiles">
       @if (activity.totalCommits !== null) {
@@ -136,7 +172,17 @@
     <div class="file-metrics__metric">
       <div class="file-metrics__metric-head">
         <span class="file-metrics__metric-label">
-          {{ 'analysisResults.codeCity.explorer.metrics.codeAgeDays.label' | transloco }}
+          <a
+            navLink="muted"
+            class="file-metrics__link"
+            [routerLink]="url(m.links.codeAge)"
+            [queryParams]="m.links.codeAge.queryParams"
+            [title]="
+              'analysisResults.codeCity.explorer.openView'
+                | transloco: { view: (m.links.codeAge.pageKey | transloco) }
+            "
+            >{{ 'analysisResults.codeCity.explorer.metrics.codeAgeDays.label' | transloco }}</a
+          >
           <app-info-tooltip
             textKey="analysisResults.codeCity.explorer.metrics.codeAgeDays.info"
             [iconSize]="14"
@@ -165,7 +211,17 @@
       <div class="file-metrics__metric">
         <div class="file-metrics__metric-head">
           <span class="file-metrics__metric-label">
-            {{ 'analysisResults.codeCity.explorer.hotspot.label' | transloco }}
+            <a
+              navLink="muted"
+              class="file-metrics__link"
+              [routerLink]="url(m.links.hotspot)"
+              [queryParams]="m.links.hotspot.queryParams"
+              [title]="
+                'analysisResults.codeCity.explorer.openView'
+                  | transloco: { view: (m.links.hotspot.pageKey | transloco) }
+              "
+              >{{ 'analysisResults.codeCity.explorer.hotspot.label' | transloco }}</a
+            >
             <app-info-tooltip
               textKey="analysisResults.hotspots.info"
               [iconSize]="14"
@@ -197,7 +253,7 @@
     <section class="file-metrics__section">
       <h4>{{ 'analysisResults.codeCity.explorer.sections.ownership' | transloco }}</h4>
 
-      <app-ownership-figure [owners]="ownership.owners" />
+      <app-ownership-figure [owners]="ownership.owners" [analysisId]="analysisId()" />
 
       <!--  t(analysisResults.codeCity.explorer.metrics.activeAuthors.info, analysisResults.codeCity.explorer.metrics.knowledgeLoss.info) -->
       <div class="file-metrics__metric">
@@ -221,7 +277,17 @@
       <div class="file-metrics__metric">
         <div class="file-metrics__metric-head">
           <span class="file-metrics__metric-label">
-            {{ 'analysisResults.codeCity.explorer.metrics.knowledgeLoss.label' | transloco }}
+            <a
+              navLink="muted"
+              class="file-metrics__link"
+              [routerLink]="url(m.links.knowledgeLoss)"
+              [queryParams]="m.links.knowledgeLoss.queryParams"
+              [title]="
+                'analysisResults.codeCity.explorer.openView'
+                  | transloco: { view: (m.links.knowledgeLoss.pageKey | transloco) }
+              "
+              >{{ 'analysisResults.codeCity.explorer.metrics.knowledgeLoss.label' | transloco }}</a
+            >
             <app-info-tooltip
               textKey="analysisResults.codeCity.explorer.metrics.knowledgeLoss.info"
               [iconSize]="14"

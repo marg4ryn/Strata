@@ -274,6 +274,7 @@
         "selectPrompt": "Wybierz plik lub folder, aby zobaczyć szczegóły.",
         "navigateUp": "Przejdź w górę",
         "openSource": "Otwórz plik w jego repozytorium (nowa karta)",
+        "openView": "Pokaż na ekranie „{{view}}”",
         "itemCount": "Liczba elementów:",
         "empty": "Ten folder jest pusty.",
         "noMatches": "Żaden plik ani folder nie pasuje do filtra.",

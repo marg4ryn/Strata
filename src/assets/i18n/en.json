@@ -275,6 +275,7 @@
         "selectPrompt": "Select a file or folder to see its details.",
         "navigateUp": "Navigate up",
         "openSource": "Open the file in its repository (new tab)",
+        "openView": "Show on the “{{view}}” screen",
         "itemCount": "Number of items:",
         "empty": "This folder is empty.",
         "noMatches": "No file or folder matches the filter.",

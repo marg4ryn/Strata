@@ -244,6 +244,16 @@ describe('RecentChangesComponent', () => {
     expect(text(element().querySelector('.filters__dropdown'))).toBe('Grace');
   });
 
+  it('shows only the commits of the file given in the address, with the file in its field', async () => {
+    await open('/analysis/analysis-1/recent-changes?path=src/app/login.ts');
+
+    expect(getCommits).toHaveBeenCalledExactlyOnceWith(
+      'analysis-1',
+      expect.objectContaining({ path: 'src/app/login.ts', page: 0 }),
+    );
+    expect(input('path').value).toBe('src/app/login.ts');
+  });
+
   it('opens the commit given in the address', async () => {
     await open('/analysis/analysis-1/recent-changes?commit=abc');
 

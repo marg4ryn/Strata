@@ -33,7 +33,19 @@
           aria-hidden="true"
         ></span>
         <span class="ownership-figure__name">
-          @if (owner.name !== null) {
+          @if (owner.link; as link) {
+            <a
+              navLink
+              class="ownership-figure__link"
+              [routerLink]="url(link)"
+              [queryParams]="link.queryParams"
+              [title]="
+                'analysisResults.codeCity.explorer.openView'
+                  | transloco: { view: (link.pageKey | transloco) }
+              "
+              >{{ owner.name }}</a
+            >
+          } @else if (owner.name !== null) {
             {{ owner.name }}
           } @else {
             {{

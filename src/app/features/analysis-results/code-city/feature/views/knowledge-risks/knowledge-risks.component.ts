@@ -26,8 +26,10 @@ import { toHex } from '../../../utils/color/color.utils';
 import { groupColorData } from '../../../utils/group-highlight/group-highlight.utils';
 import {
   knowledgeRiskColor,
+  knowledgeRiskGroup,
   knowledgeRiskKey,
 } from '../../../utils/knowledge-risk/knowledge-risk.utils';
+import { requestedGroup } from '../../../utils/requested-group/requested-group.utils';
 
 @Component({
   selector: 'app-knowledge-risks',
@@ -42,8 +44,11 @@ export class KnowledgeRisksComponent {
 
   readonly titleKey = marker('analysisResults.knowledgeRisks.title');
 
+  /** The risk to select, from the `risk` query parameter, such as from the explorer. */
+  readonly risk = input<string>();
+
   /** The risk clicked, and the risk hovered, whose files the city highlights. */
-  readonly selectedGroup = signal<string | null>(null);
+  readonly selectedGroup = requestedGroup(this.risk, 'risk');
   readonly hoveredGroup = signal<string | null>(null);
 
   id = input.required<string>();
@@ -61,7 +66,7 @@ export class KnowledgeRisksComponent {
     groupColorData(
       (this.resource.hasValue() ? this.resource.value() : []).map((item) => ({
         path: item.path,
-        group: riskGroup(item.knowledgeRisk),
+        group: knowledgeRiskGroup(item.knowledgeRisk),
         color: knowledgeRiskColor(item.knowledgeRisk),
       })),
       this.hoveredGroup() ?? this.selectedGroup(),
@@ -78,7 +83,7 @@ export class KnowledgeRisksComponent {
     const counts = new Map<KnowledgeRisk, number>(ALWAYS_LISTED.map((risk) => [risk, 0]));
 
     for (const item of this.resource.value()) {
-      const group = riskGroup(item.knowledgeRisk);
+      const group = knowledgeRiskGroup(item.knowledgeRisk);
       counts.set(group, (counts.get(group) ?? 0) + 1);
     }
 
@@ -101,11 +106,3 @@ export class KnowledgeRisksComponent {
 
 /** The risks listed even when no file has them: all but the unknown one. */
 const ALWAYS_LISTED = KNOWLEDGE_RISKS.filter((risk) => risk !== 'UNKNOWN');
-
-/**
- * The group of a file's risk. A risk the app does not know, or none, is unknown, so all such
- * files are in one group, which the list and the city both use.
- */
-function riskGroup(risk: string | null | undefined): KnowledgeRisk {
-  return KNOWLEDGE_RISKS.find((known) => known === risk) ?? 'UNKNOWN';
-}

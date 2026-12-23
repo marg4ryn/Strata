@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
@@ -25,11 +26,12 @@ const FILES: KnowledgeRisksDetails[] = [
   imports: [KnowledgeRisksComponent, NgTemplateOutlet],
   providers: [CodeCityStateService],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-knowledge-risks id="analysis-1" />
+  template: `<app-knowledge-risks id="analysis-1" [risk]="risk()" />
     <div class="sidebar"><ng-container [ngTemplateOutlet]="state.template()" /></div>`,
 })
 class ShellComponent {
   readonly state = inject(CodeCityStateService);
+  readonly risk = signal<string | undefined>(undefined);
 }
 
 /**
@@ -47,7 +49,10 @@ describe('KnowledgeRisksComponent', () => {
     getKnowledgeRisksDetails = vi.fn(async () => FILES);
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
-      providers: [{ provide: AnalysisResultsFacade, useValue: { getKnowledgeRisksDetails } }],
+      providers: [
+        provideRouter([]),
+        { provide: AnalysisResultsFacade, useValue: { getKnowledgeRisksDetails } },
+      ],
     });
 
     fixture = TestBed.createComponent(ShellComponent);
@@ -150,5 +155,14 @@ describe('KnowledgeRisksComponent', () => {
     await settle();
 
     expect(coloredPaths()).toEqual([]);
+  });
+
+  it('starts with the risk given in the address selected and highlighted', async () => {
+    fixture.componentInstance.risk.set('DIFFUSED');
+    await settle();
+
+    const diffused = risks().find((risk) => risk.dataset['key'] === 'DIFFUSED')!;
+    expect(diffused.getAttribute('aria-pressed')).toBe('true');
+    expect(coloredPaths()).toEqual(['src/b.ts']);
   });
 });

@@ -5,7 +5,13 @@ import {
   FALLBACK_DEVELOPER_COLOR,
 } from '../../../utils/developer-colors/developer-colors.utils';
 import { toHex } from '../color/color.utils';
-import { fileMetrics, MAX_OWNERS, NO_CONTEXT, repositoryContext } from './file-metrics.utils';
+import {
+  fileLinkUrl,
+  fileMetrics,
+  MAX_OWNERS,
+  NO_CONTEXT,
+  repositoryContext,
+} from './file-metrics.utils';
 import type { RepositorySources } from './file-metrics.utils';
 
 function details(overrides: Partial<FileDetails> = {}): FileDetails {
@@ -135,10 +141,20 @@ describe('fileMetrics', () => {
         {
           labelKey: 'analysisResults.codeStability.mid',
           color: '#bf1b1b',
+          link: {
+            path: 'code-city/code-stability',
+            pageKey: 'analysisResults.navbar.codeStability',
+            queryParams: { category: 'mid' },
+          },
         },
         {
           labelKey: 'analysisResults.codeCity.explorer.metrics.knowledgeRisk.values.singleOwner',
           color: '#6b9bd1',
+          link: {
+            path: 'code-city/knowledge-risks',
+            pageKey: 'analysisResults.navbar.ownershipRisks',
+            queryParams: { risk: 'SINGLE_OWNER' },
+          },
         },
       ]);
     });
@@ -149,11 +165,56 @@ describe('fileMetrics', () => {
       expect(metrics(file).highlights[0]).toEqual({
         labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
         color: '#bf1b1b',
+        link: {
+          path: 'code-city/hotspots',
+          pageKey: 'analysisResults.navbar.hotspots',
+          queryParams: {},
+        },
+      });
+    });
+
+    it('lead to the unknown risk for a risk the app does not know', () => {
+      const knowledge = { ...details().knowledge!, knowledgeRisk: 'SHARED' as 'UNKNOWN' };
+
+      expect(metrics(details({ knowledge })).highlights[1].link.queryParams).toEqual({
+        risk: 'UNKNOWN',
       });
     });
 
     it('leave out the ownership of a file without its history', () => {
       expect(metrics(details({ knowledge: null })).highlights).toHaveLength(1);
+    });
+  });
+
+  describe('links', () => {
+    it('lead from the metrics to the pages that show them', () => {
+      const { links } = metrics();
+
+      expect(links.type).toEqual({
+        path: 'code-city/file-types',
+        pageKey: 'analysisResults.navbar.fileTypes',
+        queryParams: { type: 'TypeScript' },
+      });
+      expect(links.commits).toEqual({
+        path: 'recent-changes',
+        pageKey: 'analysisResults.navbar.recentChanges',
+        queryParams: { path: 'src/app/main.ts' },
+      });
+      expect(links.codeAge.path).toBe('code-city/code-age');
+      expect(links.hotspot.path).toBe('code-city/hotspots');
+      expect(links.knowledgeLoss.path).toBe('code-city/abandoned-code');
+    });
+
+    it('are addressed within the analysis', () => {
+      expect(fileLinkUrl('analysis-1', metrics().links.codeAge)).toBe(
+        '/analysis/analysis-1/code-city/code-age',
+      );
+    });
+
+    it('lead to no file type when the type is not known', () => {
+      const file = details({ info: { ...details().info, type: null } });
+
+      expect(metrics(file).links.type).toBeNull();
     });
   });
 
@@ -218,6 +279,11 @@ describe('fileMetrics', () => {
         percentage: 60,
         color: toHex(DEVELOPER_COLORS[1]),
         inactive: false,
+        link: {
+          path: 'developers',
+          pageKey: 'analysisResults.navbar.developerList',
+          queryParams: { developer: 'Anna' },
+        },
       });
       expect(bob).toMatchObject({ name: 'Bob', color: toHex(DEVELOPER_COLORS[0]) });
     });
@@ -280,6 +346,7 @@ describe('fileMetrics', () => {
         percentage: 12,
         color: toHex(FALLBACK_DEVELOPER_COLOR),
         inactive: false,
+        link: null,
       });
     });
 

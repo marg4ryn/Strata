@@ -109,12 +109,18 @@ export class RecentChangesComponent {
 
   /** An author to show the commits of, from the `author` query parameter, e.g. from the developers. */
   readonly author = input<string>();
+  /** A file to show the commits of, from the `path` query parameter, e.g. from the Code City. */
+  readonly path = input<string>();
 
-  /** Starts again from the author in the address whenever it changes. */
-  protected readonly filters = linkedSignal<FilterValues>(() => ({
+  /** The filters given in the address. */
+  private readonly addressFilters = computed<FilterValues>(() => ({
     ...NO_FILTERS,
     author: this.author() ?? '',
+    path: this.path() ?? '',
   }));
+
+  /** Starts again from the filters in the address whenever they change. */
+  protected readonly filters = linkedSignal(() => this.addressFilters());
   protected readonly hasFilters = computed(() => {
     const filters = this.filters();
     return (Object.keys(NO_FILTERS) as (keyof FilterValues)[]).some(
@@ -122,8 +128,14 @@ export class RecentChangesComponent {
     );
   });
 
-  /** What is typed in the text fields; it becomes a filter once the user stops typing. */
-  protected readonly typed = signal<Pick<FilterValues, TypedFilter>>({ query: '', path: '' });
+  /**
+   * What is typed in the text fields; it becomes a filter once the user stops typing. Starts
+   * again with the filters, from the address.
+   */
+  protected readonly typed = linkedSignal<Pick<FilterValues, TypedFilter>>(() => {
+    const { query, path } = this.addressFilters();
+    return { query, path };
+  });
   private readonly typingTimers = new Map<TypedFilter, ReturnType<typeof setTimeout>>();
 
   /** The summary is already loaded by the shell, so it comes from the cache. */

@@ -1,8 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
-import type { FileMetrics } from '../../utils/file-metrics/file-metrics.utils';
+import type { FileLink, FileMetrics } from '../../utils/file-metrics/file-metrics.utils';
+
+function link(path: string, queryParams: Record<string, string> = {}): FileLink {
+  return { path, pageKey: 'analysisResults.navbar.hotspots', queryParams };
+}
 import { FileMetricsComponent } from './file-metrics.component';
 
 function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
@@ -14,12 +19,21 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
       {
         labelKey: 'analysisResults.codeCity.explorer.highlights.hotspot',
         color: '#bf1b1b',
+        link: link('code-city/hotspots'),
       },
       {
         labelKey: 'analysisResults.codeStability.young',
         color: '#1e90ff',
+        link: link('code-city/code-stability', { category: 'young' }),
       },
     ],
+    links: {
+      type: link('code-city/file-types', { type: 'TypeScript' }),
+      commits: link('recent-changes', { path: 'src/app/main.ts' }),
+      codeAge: link('code-city/code-age'),
+      hotspot: link('code-city/hotspots'),
+      knowledgeLoss: link('code-city/abandoned-code'),
+    },
     lines: {
       total: 1200,
       parts: [
@@ -45,6 +59,7 @@ function fileMetrics(overrides: Partial<FileMetrics> = {}): FileMetrics {
           percentage: 100,
           color: '#00a8ff',
           inactive: false,
+          link: link('developers', { developer: 'Anna' }),
         },
       ],
       anyInactive: false,
@@ -70,12 +85,16 @@ describe('FileMetricsComponent', () => {
   let fixture: ComponentFixture<FileMetricsComponent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
+    TestBed.configureTestingModule({
+      imports: [getTranslocoModule()],
+      providers: [provideRouter([])],
+    });
   });
 
   function render(metrics = fileMetrics()): HTMLElement {
     fixture = TestBed.createComponent(FileMetricsComponent);
     fixture.componentRef.setInput('metrics', metrics);
+    fixture.componentRef.setInput('analysisId', 'analysis-1');
     fixture.detectChanges();
     return fixture.nativeElement;
   }
@@ -127,6 +146,40 @@ describe('FileMetricsComponent', () => {
     render();
 
     expect(texts('.file-metrics__highlight')).toEqual(['Hotspot', 'Young']);
+  });
+
+  /** The address of the link with the given text. */
+  function href(linkText: string): string | null {
+    const link = Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('a')).find(
+      (candidate) => text(candidate) === linkText,
+    );
+    if (!link) throw new Error(`No "${linkText}" link`);
+    return link.getAttribute('href');
+  }
+
+  it('links the summary, the type, the metrics and the owners to their screens', () => {
+    render();
+
+    expect(href('Young')).toBe('/analysis/analysis-1/code-city/code-stability?category=young');
+    expect(href('TypeScript')).toBe('/analysis/analysis-1/code-city/file-types?type=TypeScript');
+    expect(href('Commits')).toBe('/analysis/analysis-1/recent-changes?path=src%2Fapp%2Fmain.ts');
+    expect(href('Code age (days)')).toBe('/analysis/analysis-1/code-city/code-age');
+    expect(href('Knowledge loss')).toBe('/analysis/analysis-1/code-city/abandoned-code');
+    expect(href('Anna')).toBe('/analysis/analysis-1/developers?developer=Anna');
+  });
+
+  it('names the screen a link leads to', () => {
+    render();
+
+    const hotspot = fixture.nativeElement.querySelector('.file-metrics__highlight');
+    expect(hotspot.getAttribute('title')).toBe('Show on the “Hotspots” screen');
+  });
+
+  it('shows the type without a link when it has no screen', () => {
+    render(fileMetrics({ links: { ...fileMetrics().links, type: null } }));
+
+    expect(fixture.nativeElement.querySelector('.file-metrics__facts a')).toBeNull();
+    expect(texts('.file-metrics__facts > div')).toContain('Type TypeScript');
   });
 
   describe('size', () => {

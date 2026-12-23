@@ -23,6 +23,7 @@ import {
   CODE_AGE_COLORS,
 } from '../../../utils/code-age-category/code-age-category.utils';
 import type { CodeAgeCategory } from '../../../utils/code-age-category/code-age-category.utils';
+import { requestedGroup } from '../../../utils/requested-group/requested-group.utils';
 import { groupColorData } from '../../../utils/group-highlight/group-highlight.utils';
 
 const CATEGORY_KEYS: Record<CodeAgeCategory, string> = {
@@ -44,8 +45,11 @@ export class CodeStabilityComponent {
   readonly titleKey = marker('analysisResults.codeStability.title');
   readonly infoKey = marker('analysisResults.codeStability.info');
 
+  /** The category to select, from the `category` query parameter, such as from the explorer. */
+  readonly category = input<string>();
+
   /** The category clicked, and the category hovered, whose files the city highlights. */
-  readonly selectedGroup = signal<string | null>(null);
+  readonly selectedGroup = requestedGroup(this.category, 'category');
   readonly hoveredGroup = signal<string | null>(null);
 
   id = input.required<string>();

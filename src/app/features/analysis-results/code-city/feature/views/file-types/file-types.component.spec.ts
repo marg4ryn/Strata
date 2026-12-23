@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NgTemplateOutlet } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { getTranslocoModule } from '@app/core/transloco';
 import { AnalysisResultsFacade } from '../../../../analysis-results.facade';
@@ -43,7 +44,10 @@ describe('FileTypesComponent', () => {
     getFileExtensions = vi.fn(async () => FILES);
     TestBed.configureTestingModule({
       imports: [getTranslocoModule()],
-      providers: [{ provide: AnalysisResultsFacade, useValue: { getFileExtensions } }],
+      providers: [
+        provideRouter([]),
+        { provide: AnalysisResultsFacade, useValue: { getFileExtensions } },
+      ],
     });
 
     fixture = TestBed.createComponent(ShellComponent);

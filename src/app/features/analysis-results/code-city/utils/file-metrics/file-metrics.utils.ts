@@ -1,6 +1,8 @@
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 
 import type { ISODateString } from '@app/shared/utils';
+import { ANALYSIS_VIEWS } from '../../../analysis-results-views.config';
+import type { AnalysisView } from '../../../analysis-results-views.config';
 import type { CodeAgeDetails } from '../../../models/code-age.model';
 import type { AuthorContribution, FileDetails } from '../../../models/file-details.model';
 import type { Hotspot } from '../../../models/hotspots.model';
@@ -14,7 +16,11 @@ import {
   developerColors,
   FALLBACK_DEVELOPER_COLOR,
 } from '../../../utils/developer-colors/developer-colors.utils';
-import { knowledgeRiskColor, knowledgeRiskKey } from '../knowledge-risk/knowledge-risk.utils';
+import {
+  knowledgeRiskColor,
+  knowledgeRiskGroup,
+  knowledgeRiskKey,
+} from '../knowledge-risk/knowledge-risk.utils';
 import { HOTSPOT_COLOR, topHotspots } from '../top-hotspots/top-hotspots.utils';
 
 /** How many owners a file's figure shows; the rest share one rectangle. */
@@ -72,10 +78,32 @@ export interface ScaleValue {
   reference: number | null;
 }
 
+/** A page of the analysis that tells more about a metric, with what to select there. */
+export interface FileLink {
+  /** The path of the page, relative to the analysis. */
+  path: string;
+  /** The name of the page. */
+  pageKey: string;
+  queryParams: Record<string, string>;
+}
+
+/** The pages that tell more about the file's metrics. */
+export interface FileLinks {
+  /** The file types, with the file's type selected; none when the type is not known. */
+  type: FileLink | null;
+  /** The recent changes, showing only the commits of the file. */
+  commits: FileLink;
+  codeAge: FileLink;
+  hotspot: FileLink;
+  knowledgeLoss: FileLink;
+}
+
 /** A short label summing the file up, as the Code City's views would show it. */
 export interface Highlight {
   labelKey: string;
   color: string;
+  /** The view that shows it, with the file's group selected. */
+  link: FileLink;
 }
 
 export type LineKind = 'code' | 'comment' | 'blank';
@@ -118,6 +146,8 @@ export interface Owner {
   percentage: number;
   color: string;
   inactive: boolean;
+  /** The developer on the list of developers; none for the owners taken together. */
+  link: FileLink | null;
 }
 
 export interface FileOwnership {
@@ -157,10 +187,16 @@ export interface FileMetrics {
   type: string | null;
   size: string;
   highlights: Highlight[];
+  links: FileLinks;
   lines: { total: number; parts: LinePart[] } | null;
   activity: FileActivity;
   ownership: FileOwnership | null;
   quality: FileQuality | null;
+}
+
+/** The address of the linked page in the given analysis, for a router link. */
+export function fileLinkUrl(analysisId: string, link: FileLink): string {
+  return `/analysis/${encodeURIComponent(analysisId)}/${link.path}`;
 }
 
 export function repositoryContext(sources: RepositorySources, lang: string): RepositoryContext {
@@ -194,16 +230,21 @@ export function fileMetrics(details: FileDetails, context: RepositoryContext): F
     highlights.push({
       labelKey: marker('analysisResults.codeCity.explorer.highlights.hotspot'),
       color: toHex(HOTSPOT_COLOR),
+      link: link(ANALYSIS_VIEWS.hotspots),
     });
   }
   highlights.push({
     labelKey: `analysisResults.codeStability.${activity.codeAge.category}`,
     color: activity.codeAge.color,
+    link: link(ANALYSIS_VIEWS.codeStability, { category: activity.codeAge.category }),
   });
   if (knowledge) {
     highlights.push({
       labelKey: knowledgeRiskKey(knowledge.knowledgeRisk),
       color: toHex(knowledgeRiskColor(knowledge.knowledgeRisk)),
+      link: link(ANALYSIS_VIEWS.ownershipRisks, {
+        risk: knowledgeRiskGroup(knowledge.knowledgeRisk),
+      }),
     });
   }
 
@@ -212,6 +253,13 @@ export function fileMetrics(details: FileDetails, context: RepositoryContext): F
     type: info.type,
     size: info.size,
     highlights,
+    links: {
+      type: info.type ? link(ANALYSIS_VIEWS.fileTypes, { type: info.type }) : null,
+      commits: link(ANALYSIS_VIEWS.recentChanges, { path: info.path }),
+      codeAge: link(ANALYSIS_VIEWS.codeAge),
+      hotspot: link(ANALYSIS_VIEWS.hotspots),
+      knowledgeLoss: link(ANALYSIS_VIEWS.abandonedCode),
+    },
     lines: fileLines(details),
     activity,
     ownership: knowledge
@@ -245,6 +293,10 @@ export function fileMetrics(details: FileDetails, context: RepositoryContext): F
         }
       : null,
   };
+}
+
+function link(view: AnalysisView, queryParams: Record<string, string> = {}): FileLink {
+  return { path: view.path, pageKey: view.labelKey, queryParams };
 }
 
 function analysisRange(summary: RepositorySummary): RepositoryContext['analysisRange'] {
@@ -348,6 +400,7 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
     percentage: contribution.percentage,
     color: toHex(context.developerColors.get(contribution.name) ?? FALLBACK_DEVELOPER_COLOR),
     inactive: context.authorActivity.get(contribution.name) === false,
+    link: link(ANALYSIS_VIEWS.developers, { developer: contribution.name }),
   }));
 
   if (rest.length > 0) {
@@ -357,6 +410,7 @@ function owners(contributions: readonly AuthorContribution[], context: Repositor
       percentage: share(rest),
       color: toHex(FALLBACK_DEVELOPER_COLOR),
       inactive: false,
+      link: null,
     });
   }
 

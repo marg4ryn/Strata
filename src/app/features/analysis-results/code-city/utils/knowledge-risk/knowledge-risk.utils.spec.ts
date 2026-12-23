@@ -1,5 +1,5 @@
 import type { KnowledgeRisk } from '../../../models/file-details.model';
-import { knowledgeRiskColor, knowledgeRiskKey } from './knowledge-risk.utils';
+import { knowledgeRiskColor, knowledgeRiskGroup, knowledgeRiskKey } from './knowledge-risk.utils';
 
 describe('knowledge risk', () => {
   it('names and colors each ownership model', () => {
@@ -14,5 +14,11 @@ describe('knowledge risk', () => {
 
     expect(knowledgeRiskKey(other)).toBe(knowledgeRiskKey('UNKNOWN'));
     expect(knowledgeRiskColor(other)).toBe(knowledgeRiskColor('UNKNOWN'));
+  });
+
+  it('puts a known risk in its own group and any other value, or none, in the unknown one', () => {
+    expect(knowledgeRiskGroup('DIFFUSED')).toBe('DIFFUSED');
+    expect(knowledgeRiskGroup('SHARED')).toBe('UNKNOWN');
+    expect(knowledgeRiskGroup(null)).toBe('UNKNOWN');
   });
 });

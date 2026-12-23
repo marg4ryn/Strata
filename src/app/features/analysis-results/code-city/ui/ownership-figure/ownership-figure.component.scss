@@ -78,6 +78,11 @@
     text-overflow: ellipsis;
   }
 
+  &__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   &__share {
     color: var(--text-primary);
     font-size: 0.8rem;
