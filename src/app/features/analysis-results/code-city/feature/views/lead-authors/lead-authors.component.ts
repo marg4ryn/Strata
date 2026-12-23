@@ -22,7 +22,6 @@ import { toHex } from '../../../utils/color/color.utils';
 import {
   countLeadAuthors,
   developerColors,
-  FALLBACK_DEVELOPER_COLOR,
   NO_AUTHOR,
 } from '../../../../utils/developer-colors/developer-colors.utils';
 import { groupColorData } from '../../../utils/group-highlight/group-highlight.utils';
@@ -72,7 +71,8 @@ export class LeadAuthorsComponent {
         return {
           path: item.path,
           group: author,
-          color: colors.get(author) ?? FALLBACK_DEVELOPER_COLOR,
+          // Every author of the files has a color, the files without one included.
+          color: colors.get(author)!,
         };
       }),
       this.hoveredGroup() ?? this.selectedGroup(),
@@ -87,7 +87,7 @@ export class LeadAuthorsComponent {
       key: name,
       name,
       value: count,
-      color: toHex(colors.get(name) ?? FALLBACK_DEVELOPER_COLOR),
+      color: toHex(colors.get(name)!),
     })).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, this.activeLang()));
   });
 
