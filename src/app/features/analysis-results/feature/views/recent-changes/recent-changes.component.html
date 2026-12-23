@@ -192,7 +192,11 @@
           <p class="recent-changes__count" role="status">
             {{
               'analysisResults.recentChanges.count'
-                | transloco: { shown: commits().length | localizedNumber }
+                | transloco
+                  : {
+                      shown: commits().length | localizedNumber,
+                      total: firstPage.value().totalElements | localizedNumber,
+                    }
             }}
           </p>
         }

@@ -601,7 +601,7 @@
     "recentChanges": {
       "title": "Recent changes",
       "info": "Each entry is a commit: a set of changes saved to the repository together, with a short description from its author. Select one to see which files it changed.",
-      "count": "Commits shown: {{shown}}",
+      "count": "Commits shown: {{shown}} of {{total}}",
       "today": "Today",
       "yesterday": "Yesterday",
       "hasDescription": "The author added a longer description",

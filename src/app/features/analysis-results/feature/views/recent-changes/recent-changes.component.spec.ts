@@ -178,7 +178,7 @@ describe('RecentChangesComponent', () => {
       to: undefined,
       merges: undefined,
     });
-    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 3');
+    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 3 of 3');
     expect(shownDays()).toEqual([
       ['Tuesday, March 5, 2024', ['Add the login form', 'Message c2']],
       ['Monday, March 4, 2024', ['Message c3']],
@@ -363,12 +363,12 @@ describe('RecentChangesComponent', () => {
     getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 2), 0, false, 3));
     getCommits.mockResolvedValueOnce(page(COMMITS.slice(2), 1, true, 3));
     await open();
-    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 2');
+    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 2 of 3');
 
     await click(element().querySelector<HTMLElement>('.recent-changes__more button'));
 
     expect(lastRequest()).toMatchObject({ page: 1, size: 50 });
-    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 3');
+    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 3 of 3');
     expect(shownDays().flatMap(([, messages]) => messages)).toEqual([
       'Add the login form',
       'Message c2',

@@ -600,7 +600,7 @@
     "recentChanges": {
       "title": "Ostatnie zmiany",
       "info": "Każdy wpis to commit: zestaw zmian zapisanych razem w repozytorium, z krótkim opisem od autora. Wybierz jeden, aby zobaczyć, które pliki zmienił.",
-      "count": "Widoczne commity: {{shown}}",
+      "count": "Widoczne commity: {{shown}} z {{total}}",
       "today": "Dzisiaj",
       "yesterday": "Wczoraj",
       "hasDescription": "Autor dodał dłuższy opis",
