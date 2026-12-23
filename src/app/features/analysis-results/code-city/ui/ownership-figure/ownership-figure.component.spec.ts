@@ -113,6 +113,13 @@ describe('OwnershipFigureComponent', () => {
     expect(rects().some((rect) => rect.classList.contains('ownership-figure__rect--dimmed'))).toBe(
       false,
     );
+
+    owners()[1].dispatchEvent(new MouseEvent('mouseenter'));
+    owners()[1].dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(
+      owners().some((item) => item.classList.contains('ownership-figure__owner--hovered')),
+    ).toBe(false);
   });
 
   it('hides the figure from screen readers, which read the list', () => {
