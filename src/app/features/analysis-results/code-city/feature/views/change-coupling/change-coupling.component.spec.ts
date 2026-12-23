@@ -101,9 +101,50 @@ describe('ChangeCouplingComponent', () => {
     ]);
   });
 
+  /** Opens the page again, with the data the facade gives now. */
+  function reopen(): void {
+    fixture.destroy();
+    fixture = TestBed.createComponent(ShellComponent);
+    state = fixture.componentInstance.state;
+  }
+
+  it('lists the files with as many coupled files by their path', async () => {
+    getChangeCoupling.mockResolvedValue([
+      { path: 'src/z.ts', coupledFiles: [{ path: 'src/a.ts', sharedCommits: 1, percentage: 10 }] },
+      { path: 'lib/y.ts', coupledFiles: [{ path: 'src/a.ts', sharedCommits: 1, percentage: 10 }] },
+    ]);
+    reopen();
+    await settle();
+
+    expect(listed(lists()[0])).toEqual([
+      ['y.ts', '1'],
+      ['z.ts', '1'],
+    ]);
+  });
+
+  it('shows the coupled files of a file selected before the data loaded', async () => {
+    let resolve!: (coupling: ChangeCoupling[]) => void;
+    getChangeCoupling.mockReturnValue(new Promise((r) => (resolve = r)));
+    reopen();
+    state.selectedNodePath.set('src/a.ts');
+    fixture.detectChanges();
+
+    expect(listed(lists()[1])).toEqual([]);
+
+    resolve(COUPLING);
+    await settle();
+
+    expect(listed(lists()[1])).toEqual([
+      ['b.ts', '80%'],
+      ['c.ts', '13%'],
+    ]);
+  });
+
   it('asks to pick a file before showing its coupled files', () => {
     expect(listed(lists()[1])).toEqual([]);
-    expect(empty(lists()[1])).toBe('Select a file from the first list to see the files coupled with it.');
+    expect(empty(lists()[1])).toBe(
+      'Select a file from the first list to see the files coupled with it.',
+    );
   });
 
   it('shows the files coupled with the selected one, with the share of its commits', async () => {

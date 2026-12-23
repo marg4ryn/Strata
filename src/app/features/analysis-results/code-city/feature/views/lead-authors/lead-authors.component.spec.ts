@@ -90,6 +90,21 @@ describe('LeadAuthorsComponent', () => {
     ]);
   });
 
+  it('lists the authors who lead as many files by name', async () => {
+    getLeadAuthorsDetails.mockResolvedValue([
+      { path: 'src/a.ts', leadAuthor: 'Zoe' },
+      { path: 'src/b.ts', leadAuthor: 'Alice' },
+    ]);
+    fixture.destroy();
+    fixture = TestBed.createComponent(ShellComponent);
+    await settle();
+
+    expect(authors().map((author) => text(author.querySelector('.feature-list__name')))).toEqual([
+      'Alice',
+      'Zoe',
+    ]);
+  });
+
   it('puts the files without a lead author together', async () => {
     getLeadAuthorsDetails.mockResolvedValue([
       { path: 'src/a.ts', leadAuthor: null },
