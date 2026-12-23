@@ -349,10 +349,8 @@ function fileActivity(details: FileDetails, context: RepositoryContext): FileAct
             above: percentBelow(context.hotspotValues, hotspot),
             scale: {
               position: percentBelow(context.hotspotValues, hotspot) / 100,
-              reference:
-                context.hotspotThreshold === null
-                  ? null
-                  : percentBelow(context.hotspotValues, context.hotspotThreshold) / 100,
+              // A file among the hotspots means there are hotspots, and so a threshold.
+              reference: percentBelow(context.hotspotValues, context.hotspotThreshold!) / 100,
             },
           },
   };
@@ -449,10 +447,11 @@ function per100Lines(value: number, codeLines: number): number | null {
   return codeLines > 0 ? (value / codeLines) * 100 : null;
 }
 
-/** The percentage of the values (in ascending order) that are lower than the given one. */
+/**
+ * The percentage of the values (in ascending order) that are lower than the given one. The values
+ * must not be empty.
+ */
 function percentBelow(sorted: readonly number[], value: number): number {
-  if (sorted.length === 0) return 0;
-
   let low = 0;
   let high = sorted.length;
   while (low < high) {
