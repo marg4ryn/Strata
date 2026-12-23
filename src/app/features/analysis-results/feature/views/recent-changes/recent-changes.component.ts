@@ -179,11 +179,11 @@ export class RecentChangesComponent {
     return false;
   });
 
-  protected readonly commits = computed(() => {
-    const first = this.firstPage.value();
-    if (!first) return [];
-    return [...first.content, ...this.morePages().flatMap((page) => page.content)];
-  });
+  /** Read only while the first page is shown, so the first page is always there. */
+  protected readonly commits = computed(() => [
+    ...this.firstPage.value()!.content,
+    ...this.morePages().flatMap((page) => page.content),
+  ]);
 
   protected readonly days = computed(() => groupCommitsByDay(this.commits()));
 
@@ -266,10 +266,12 @@ export class RecentChangesComponent {
     this.filters.set(NO_FILTERS);
   }
 
+  /** Called from the list, so the first page, and with it the last one, is always there. */
   protected async loadMore(): Promise<void> {
-    const first = this.firstPage.value();
-    const last = this.lastPage();
-    if (!first || !last || this.loadingMore()) return;
+    // A second click can come before the button is disabled.
+    if (this.loadingMore()) return;
+    const first = this.firstPage.value()!;
+    const last = this.lastPage()!;
 
     this.loadingMore.set(true);
     this.loadMoreFailed.set(false);
