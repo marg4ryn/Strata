@@ -22,10 +22,7 @@ export class CommitDetailsComponent {
   /** The user asked to see only the commits that changed this file. */
   pathSelected = output<string>();
 
-  siteName = computed(() => {
-    const url = this.commit().url;
-    return url ? commitSiteName(url) : null;
-  });
+  protected readonly commitSiteName = commitSiteName;
 
   files = computed(() => this.commit().files.map((file) => ({ ...file, ...splitPath(file.path) })));
 }

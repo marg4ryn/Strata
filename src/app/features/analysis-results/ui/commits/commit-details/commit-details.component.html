@@ -37,10 +37,10 @@
     </dd>
   </dl>
 
-  @if (details.url) {
-    <a class="commit-details__external" [href]="details.url" target="_blank" rel="noopener">
-      @if (siteName()) {
-        {{ 'analysisResults.recentChanges.details.openOnSite' | transloco: { site: siteName() } }}
+  @if (details.url; as url) {
+    <a class="commit-details__external" [href]="url" target="_blank" rel="noopener">
+      @if (commitSiteName(url); as site) {
+        {{ 'analysisResults.recentChanges.details.openOnSite' | transloco: { site } }}
       } @else {
         {{ 'analysisResults.recentChanges.details.open' | transloco }}
       }
