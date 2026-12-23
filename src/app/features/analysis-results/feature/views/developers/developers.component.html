@@ -14,93 +14,139 @@
               [iconSize]="20"
               [position]="'bottom'"
             />
-          </header>
-
-          <form class="filters" role="search" (submit)="$event.preventDefault()">
-            <label class="filters__field filters__field--wide">
-              <span class="filters__label">{{
-                'analysisResults.developers.filters.query' | transloco
-              }}</span>
-              <span class="filters__search">
+            @if (isNarrowScreen()) {
+              <!-- t(analysisResults.developers.filters.toggle, analysisResults.developers.filters.toggleWithCount) -->
+              <button
+                type="button"
+                class="developers__filters-toggle"
+                navLink
+                [active]="filtersOpen()"
+                [attr.aria-expanded]="filtersOpen()"
+                [attr.aria-controls]="filtersOpen() ? 'developers-filters' : null"
+                (click)="filtersOpen.set(!filtersOpen())"
+              >
+                {{
+                  (activeFilterCount() > 0
+                    ? 'analysisResults.developers.filters.toggleWithCount'
+                    : 'analysisResults.developers.filters.toggle'
+                  ) | transloco: { count: activeFilterCount() | localizedNumber }
+                }}
                 <svg
-                  class="filters__search-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 20 20"
+                  class="developers__filters-chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
                   fill="none"
                   aria-hidden="true"
                 >
-                  <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
                   <path
-                    d="M12.5 12.5L17 17"
+                    d="M2.5 4.5 6 8l3.5-3.5"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.5"
                     stroke-linecap="round"
+                    stroke-linejoin="round"
                   />
                 </svg>
-                <input
-                  class="filters__input"
-                  type="search"
-                  name="query"
-                  autocomplete="off"
-                  [placeholder]="'analysisResults.developers.filters.queryPlaceholder' | transloco"
-                  [value]="query()"
-                  (input)="onQueryInput($event)"
-                />
-                @if (query()) {
-                  <button
-                    type="button"
-                    iconBtn="close"
-                    [title]="'analysisResults.developers.filters.clearQuery' | transloco"
-                    [attr.aria-label]="'analysisResults.developers.filters.clearQuery' | transloco"
-                    (click)="query.set('')"
+              </button>
+            }
+          </header>
+
+          @if (showFilters()) {
+            <form
+              id="developers-filters"
+              class="filters"
+              role="search"
+              (submit)="$event.preventDefault()"
+            >
+              <label class="filters__field filters__field--wide">
+                <span class="filters__label">{{
+                  'analysisResults.developers.filters.query' | transloco
+                }}</span>
+                <span class="filters__search">
+                  <svg
+                    class="filters__search-icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    aria-hidden="true"
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
+                    <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2" />
+                    <path
+                      d="M12.5 12.5L17 17"
                       stroke="currentColor"
                       stroke-width="2"
                       stroke-linecap="round"
-                      aria-hidden="true"
+                    />
+                  </svg>
+                  <input
+                    class="filters__input"
+                    type="search"
+                    name="query"
+                    autocomplete="off"
+                    [placeholder]="
+                      'analysisResults.developers.filters.queryPlaceholder' | transloco
+                    "
+                    [value]="query()"
+                    (input)="onQueryInput($event)"
+                  />
+                  @if (query()) {
+                    <button
+                      type="button"
+                      iconBtn="close"
+                      [title]="'analysisResults.developers.filters.clearQuery' | transloco"
+                      [attr.aria-label]="
+                        'analysisResults.developers.filters.clearQuery' | transloco
+                      "
+                      (click)="query.set('')"
                     >
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </button>
-                }
-              </span>
-            </label>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  }
+                </span>
+              </label>
 
-            <div class="filters__field filters__field--status">
-              <span class="filters__label">{{
-                'analysisResults.developers.filters.status.label' | transloco
-              }}</span>
-              <app-dropdown
-                class="filters__status"
-                [options]="statusOptions"
-                [value]="status()"
-                [ariaLabelKey]="'analysisResults.developers.filters.status.label'"
-                [fullWidth]="true"
-                (selectionChange)="status.set($event)"
-              />
-            </div>
+              <div class="filters__field filters__field--status">
+                <span class="filters__label">{{
+                  'analysisResults.developers.filters.status.label' | transloco
+                }}</span>
+                <app-dropdown
+                  class="filters__status"
+                  [options]="statusOptions"
+                  [value]="status()"
+                  [ariaLabelKey]="'analysisResults.developers.filters.status.label'"
+                  [fullWidth]="true"
+                  (selectionChange)="status.set($event)"
+                />
+              </div>
 
-            <div class="filters__field filters__field--sort">
-              <span class="filters__label">{{
-                'analysisResults.developers.filters.sort.label' | transloco
-              }}</span>
-              <app-dropdown
-                class="filters__sort"
-                [options]="sortOptions"
-                [value]="sort()"
-                [ariaLabelKey]="'analysisResults.developers.filters.sort.label'"
-                [fullWidth]="true"
-                (selectionChange)="sort.set($event)"
-              />
-            </div>
-          </form>
+              <div class="filters__field filters__field--sort">
+                <span class="filters__label">{{
+                  'analysisResults.developers.filters.sort.label' | transloco
+                }}</span>
+                <app-dropdown
+                  class="filters__sort"
+                  [options]="sortOptions"
+                  [value]="sort()"
+                  [ariaLabelKey]="'analysisResults.developers.filters.sort.label'"
+                  [fullWidth]="true"
+                  (selectionChange)="sort.set($event)"
+                />
+              </div>
+            </form>
+          }
 
           <div class="developers__summary">
             <p class="developers__count" role="status">

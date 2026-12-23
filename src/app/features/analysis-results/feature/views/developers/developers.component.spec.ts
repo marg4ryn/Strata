@@ -296,8 +296,65 @@ describe('DevelopersComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/analysis/analysis-1/recent-changes?author=Ada');
   });
 
+  it('always shows the filters on a wide screen', async () => {
+    await open();
+
+    expect(element().querySelector('form.filters')).not.toBeNull();
+    expect(element().querySelector('.developers__filters-toggle')).toBeNull();
+  });
+
   describe('on narrow screens', () => {
     beforeEach(() => narrowScreen.next(true));
+
+    function filtersToggle(): HTMLButtonElement {
+      return element().querySelector<HTMLButtonElement>('.developers__filters-toggle')!;
+    }
+
+    it('hides the filters until they are asked for, so the developers fit', async () => {
+      await open();
+      expect(element().querySelector('form.filters')).toBeNull();
+      expect(text(filtersToggle())).toBe('Filters');
+      expect(filtersToggle().getAttribute('aria-expanded')).toBe('false');
+      expect(filtersToggle().hasAttribute('aria-controls')).toBe(false);
+      expect(names()).toEqual(['Ada', 'Linus', 'Grace']);
+
+      await click(filtersToggle());
+      const form = element().querySelector('form.filters')!;
+      expect(form).not.toBeNull();
+      expect(filtersToggle().getAttribute('aria-expanded')).toBe('true');
+      expect(filtersToggle().getAttribute('aria-controls')).toBe(form.id);
+
+      await click(filtersToggle());
+      expect(element().querySelector('form.filters')).toBeNull();
+    });
+
+    it('counts the filters set, but not the order of the list', async () => {
+      await open();
+      await click(filtersToggle());
+
+      dropdown(1).selectionChange.emit('name');
+      await settle();
+      expect(text(filtersToggle())).toBe('Filters');
+
+      await search('a');
+      dropdown(0).selectionChange.emit('inactive');
+      await settle();
+      expect(text(filtersToggle())).toBe('Filters (2)');
+    });
+
+    it('keeps the search when the filters are hidden and opened again', async () => {
+      await open();
+      await click(filtersToggle());
+      await search('ada');
+
+      await click(filtersToggle());
+      expect(names()).toEqual(['Ada']);
+      await click(filtersToggle());
+
+      expect(element().querySelector<HTMLInputElement>('.filters input[name="query"]')!.value).toBe(
+        'ada',
+      );
+    });
 
     it('shows the list or the selected developer, with a way back to the list', async () => {
       await open();

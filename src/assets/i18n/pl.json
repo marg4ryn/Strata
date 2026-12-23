@@ -580,6 +580,8 @@
           "lastCommit": "Najnowszy commit",
           "name": "Nazwa"
         },
+        "toggle": "Filtry",
+        "toggleWithCount": "Filtry ({{count}})",
         "clear": "Wyczyść filtry"
       },
       "profile": {

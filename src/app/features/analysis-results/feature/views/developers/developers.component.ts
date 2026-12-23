@@ -19,6 +19,7 @@ import {
   IconButtonDirective,
   InfoTooltipComponent,
   LocalizedNumberPipe,
+  NavLinkDirective,
 } from '@app/shared/ui';
 import type { DropdownOption } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
@@ -54,6 +55,7 @@ const NARROW_SCREEN = '(max-width: 900px)';
     IconButtonDirective,
     InfoTooltipComponent,
     LocalizedNumberPipe,
+    NavLinkDirective,
     ResourcePageComponent,
     TranslocoPipe,
   ],
@@ -139,9 +141,18 @@ export class DevelopersComponent {
     () => this.developers().find((developer) => developer.name === this.developer()) ?? null,
   );
 
-  protected readonly hasFilters = computed(
-    () => this.query().trim() !== '' || this.status() !== 'all',
+  /** How many filters are set; the order of the list is not one. */
+  protected readonly activeFilterCount = computed(
+    () => Number(this.query().trim() !== '') + Number(this.status() !== 'all'),
   );
+  protected readonly hasFilters = computed(() => this.activeFilterCount() > 0);
+
+  /**
+   * Whether the filters are opened on a narrow screen. They would push the developers down, so
+   * there they are hidden until asked for; a wide screen always shows them.
+   */
+  protected readonly filtersOpen = signal(false);
+  protected readonly showFilters = computed(() => !this.isNarrowScreen() || this.filtersOpen());
 
   protected share(commits: number): number {
     return commitShare(commits, this.totalCommits());

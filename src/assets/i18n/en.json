@@ -581,6 +581,8 @@
           "lastCommit": "Most recent commit",
           "name": "Name"
         },
+        "toggle": "Filters",
+        "toggleWithCount": "Filters ({{count}})",
         "clear": "Clear filters"
       },
       "profile": {
