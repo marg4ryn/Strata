@@ -87,7 +87,7 @@ export class TableComponent {
     if (!row) return;
 
     const view = table.getBoundingClientRect();
-    const headerHeight = table.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    const headerHeight = table.querySelector('thead')!.getBoundingClientRect().height;
     const visibleTop = view.top + table.clientTop + headerHeight;
     const visibleBottom = view.top + table.clientTop + table.clientHeight;
     const box = row.getBoundingClientRect();
