@@ -134,6 +134,13 @@ describe('AnalysisSectionComponent', () => {
     expect(link(element)).toBeNull();
   });
 
+  it('shows that the name of the repository is missing, keeping the link to it', async () => {
+    const element = await render({ ...INFO, repositoryOwner: undefined });
+
+    expect(facts(element)[0]).toEqual(['Repository', '— No data GitHub']);
+    expect(link(element)!.href).toBe(INFO.repositoryUrl);
+  });
+
   it('shows a duration of 0 seconds, not that it is missing', async () => {
     const element = await render({ ...INFO, analysisTimeInSeconds: 0 });
 

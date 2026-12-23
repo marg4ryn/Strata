@@ -79,8 +79,24 @@ describe('CommitDetailsComponent', () => {
     expect(link.target).toBe('_blank');
   });
 
-  it('has no link when the site is not known', () => {
+  it('links to the commit without naming a site it does not know', () => {
+    const url = 'https://git.example.com/o/r/commit/abc123def456';
+    const link = render({ ...COMMIT, url }).querySelector<HTMLAnchorElement>(
+      '.commit-details__external',
+    )!;
+
+    expect(text(link)).toBe('Open the commit page');
+    expect(link.href).toBe(url);
+  });
+
+  it('has no link when the commit has no address', () => {
     expect(render({ ...COMMIT, url: null }).querySelector('.commit-details__external')).toBeNull();
+  });
+
+  it('leaves out the description when the commit has none', () => {
+    const element = render({ ...COMMIT, description: null });
+
+    expect(element.querySelector('.commit-details__description')).toBeNull();
   });
 
   it('explains what a merge is', () => {
