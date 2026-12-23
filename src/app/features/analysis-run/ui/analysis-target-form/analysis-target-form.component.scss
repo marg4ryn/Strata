@@ -1,3 +1,5 @@
+@use 'input' as *;
+
 :host {
   display: flex;
   flex: 1;
@@ -51,43 +53,23 @@ form {
   cursor: pointer;
 }
 
+.analysis-form__input[type='url'] {
+  @include text-input;
+}
+
+.analysis-form__input[type='date'] {
+  @include date-input;
+}
+
 .analysis-form__input:not([type='checkbox']) {
   padding: 10px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
   font-size: 14px;
-  min-width: 0;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-
-  &:focus-visible {
-    outline: none;
-    border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 20%, transparent);
-  }
-
-  &.invalid {
-    border-color: var(--danger-primary);
-  }
 }
 
 .analysis-form__input[type='checkbox'] {
   accent-color: var(--accent-primary);
   cursor: pointer;
   margin-right: 2px;
-}
-
-.analysis-form__input[type='date'] {
-  color: var(--text-primary);
-  cursor: text;
-
-  &::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
-  }
 }
 
 .analysis-form__date-range-wrapper {
@@ -100,9 +82,13 @@ form {
   }
 }
 
+// Hides what does not fit while it expands and collapses. The padding, taken back by the margin,
+// leaves room for the focus ring of the date fields, which would otherwise be cut off.
 .analysis-form__date-range {
   overflow: hidden;
   min-height: 0;
+  margin: -4px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 12px;

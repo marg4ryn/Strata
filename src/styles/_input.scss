@@ -1,0 +1,91 @@
+// The look of the app's text fields. Their size is left to each place that uses them: a form
+// has larger fields than a bar of filters.
+
+// The frame of a field: its border, background and hover.
+@mixin field-frame {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+// The app's focus ring, as on buttons and links.
+@mixin field-focus-ring {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@mixin text-input {
+  @include field-frame;
+  font: inherit;
+
+  &::placeholder {
+    color: var(--text-disabled);
+  }
+
+  &:focus-visible {
+    @include field-focus-ring;
+  }
+
+  &.invalid {
+    border-color: var(--danger-primary);
+  }
+}
+
+// A native date field. The dark color scheme makes the browser draw a light calendar icon and
+// a dark calendar to pick from.
+@mixin date-input {
+  @include text-input;
+  color-scheme: dark;
+  cursor: text;
+
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+}
+
+// A search field: a frame around a search icon, the input (`search-field-input`) and a button
+// that clears it. The frame, not the bare input, takes the focus ring.
+@mixin search-field {
+  @include field-frame;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0 0.625rem;
+  // The color of the icon.
+  color: var(--text-disabled);
+
+  &:has(:focus-visible) {
+    @include field-focus-ring;
+  }
+}
+
+// The input inside a `search-field`, without a frame of its own.
+@mixin search-field-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+
+  &::placeholder {
+    color: var(--text-disabled);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}

@@ -1,4 +1,5 @@
 @use 'scrollbar' as *;
+@use 'input' as *;
 
 :host {
   display: block;
@@ -109,22 +110,10 @@
   }
 
   &__filter {
-    display: flex;
+    @include search-field;
     flex-shrink: 0;
-    align-items: center;
-    gap: 0.5rem;
     height: 2.25rem;
     margin-bottom: 0.5rem;
-    padding: 0 0.5rem 0 0.625rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    color: var(--text-disabled);
-
-    // The app's focus ring, drawn around the whole filter instead of the bare field.
-    &:has(:focus-visible) {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-    }
   }
 
   &__filter-icon {
@@ -132,27 +121,8 @@
   }
 
   &__filter-input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
+    @include search-field-input;
     font-size: 0.85rem;
-
-    &::placeholder {
-      color: var(--text-disabled);
-    }
-
-    &:focus-visible {
-      outline: none;
-    }
-
-    &::-webkit-search-cancel-button {
-      appearance: none;
-    }
   }
 
   &__no-matches {

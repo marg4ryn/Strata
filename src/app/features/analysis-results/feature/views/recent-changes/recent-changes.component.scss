@@ -1,5 +1,6 @@
 @use 'scrollbar' as *;
 @use 'empty-state' as *;
+@use 'input' as *;
 
 :host {
   display: flex;
@@ -184,20 +185,8 @@
 
   // A text field with a search icon and a button that clears it, as on the developers page.
   &__search {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    @include search-field;
     height: 2.25rem;
-    padding: 0 0.5rem 0 0.625rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    color: var(--text-disabled);
-
-    // The app's focus ring, drawn around the whole field instead of the bare input.
-    &:has(:focus-visible) {
-      outline: 2px solid var(--focus-ring);
-      outline-offset: 2px;
-    }
   }
 
   &__search-icon {
@@ -205,55 +194,16 @@
   }
 
   &__search-input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
+    @include search-field-input;
     font-size: 0.85rem;
-
-    &::placeholder {
-      color: var(--text-disabled);
-    }
-
-    &:focus-visible {
-      outline: none;
-    }
-
-    &::-webkit-search-cancel-button {
-      appearance: none;
-    }
   }
 
   // A date field, as tall as the search fields.
   &__input {
-    min-width: 0;
+    @include date-input;
     height: 2.25rem;
     padding: 0 0.75rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font: inherit;
     font-size: 0.8125rem;
-    color-scheme: dark;
-    transition: border-color 0.15s ease;
-
-    &::placeholder {
-      color: var(--text-disabled);
-    }
-
-    &:hover {
-      border-color: var(--border-strong);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--accent-primary);
-      outline-offset: 1px;
-    }
   }
 
   &__footer {
