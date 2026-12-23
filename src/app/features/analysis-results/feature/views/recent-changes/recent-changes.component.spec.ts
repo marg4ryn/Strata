@@ -581,8 +581,57 @@ describe('RecentChangesComponent', () => {
     expect(element().querySelector('app-commit-details')).not.toBeNull();
   });
 
+  it('always shows the filters on a wide screen', async () => {
+    await open();
+
+    expect(element().querySelector('form.filters')).not.toBeNull();
+    expect(element().querySelector('.recent-changes__filters-toggle')).toBeNull();
+  });
+
   describe('on narrow screens', () => {
     beforeEach(() => narrowScreen.next(true));
+
+    function filtersToggle(): HTMLButtonElement {
+      return element().querySelector<HTMLButtonElement>('.recent-changes__filters-toggle')!;
+    }
+
+    it('hides the filters until they are asked for, so the commits fit', async () => {
+      await open();
+      expect(element().querySelector('form.filters')).toBeNull();
+      expect(text(filtersToggle())).toBe('Filters');
+      expect(filtersToggle().getAttribute('aria-expanded')).toBe('false');
+      expect(filtersToggle().hasAttribute('aria-controls')).toBe(false);
+      expect(shownDays()).toHaveLength(2);
+
+      await click(filtersToggle());
+      const form = element().querySelector('form.filters')!;
+      expect(form).not.toBeNull();
+      expect(filtersToggle().getAttribute('aria-expanded')).toBe('true');
+      expect(filtersToggle().getAttribute('aria-controls')).toBe(form.id);
+
+      await click(filtersToggle());
+      expect(element().querySelector('form.filters')).toBeNull();
+    });
+
+    it('counts the filters set while they are hidden', async () => {
+      await open('/analysis/analysis-1/recent-changes?author=Ada&path=src');
+
+      expect(text(filtersToggle())).toBe('Filters (2)');
+    });
+
+    it('keeps what was typed when the filters are hidden and opened again', async () => {
+      await open();
+      await click(filtersToggle());
+      const query = input('query');
+      query.value = 'login';
+      query.dispatchEvent(new Event('input'));
+
+      await click(filtersToggle());
+      await click(filtersToggle());
+
+      expect(input('query').value).toBe('login');
+      await vi.waitFor(() => expect(lastRequest()).toMatchObject({ query: 'login' }));
+    });
 
     it('shows the list or the selected commit, with a way back to the list', async () => {
       await open();

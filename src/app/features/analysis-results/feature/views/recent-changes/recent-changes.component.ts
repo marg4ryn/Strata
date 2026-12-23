@@ -22,6 +22,7 @@ import {
   DropdownComponent,
   IconButtonDirective,
   InfoTooltipComponent,
+  NavLinkDirective,
   LocalizedDatePipe,
   LocalizedNumberPipe,
 } from '@app/shared/ui';
@@ -82,6 +83,7 @@ const NO_FILTERS: FilterValues = {
     DropdownComponent,
     IconButtonDirective,
     InfoTooltipComponent,
+    NavLinkDirective,
     LineChangesComponent,
     LocalizedDatePipe,
     LocalizedNumberPipe,
@@ -121,12 +123,21 @@ export class RecentChangesComponent {
 
   /** Starts again from the filters in the address whenever they change. */
   protected readonly filters = linkedSignal(() => this.addressFilters());
-  protected readonly hasFilters = computed(() => {
+  /** How many filters are set; the dates count one each. */
+  protected readonly activeFilterCount = computed(() => {
     const filters = this.filters();
-    return (Object.keys(NO_FILTERS) as (keyof FilterValues)[]).some(
+    return (Object.keys(NO_FILTERS) as (keyof FilterValues)[]).filter(
       (key) => filters[key] !== NO_FILTERS[key],
-    );
+    ).length;
   });
+  protected readonly hasFilters = computed(() => this.activeFilterCount() > 0);
+
+  /**
+   * Whether the filters are opened on a narrow screen. They would take its whole height, so there
+   * they are hidden until asked for; a wide screen always shows them.
+   */
+  protected readonly filtersOpen = signal(false);
+  protected readonly showFilters = computed(() => !this.isNarrowScreen() || this.filtersOpen());
 
   /**
    * What is typed in the text fields; it becomes a filter once the user stops typing. Starts

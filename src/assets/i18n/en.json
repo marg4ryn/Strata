@@ -630,6 +630,8 @@
         "from": "From",
         "to": "To",
         "hideMerges": "Hide merges",
+        "toggle": "Filters",
+        "toggleWithCount": "Filters ({{count}})",
         "hideMergesInfo": "A merge joins work done separately, for example on another branch, back into one history. The work itself is already in the list as separate commits, so hiding merges leaves only the commits that made the changes.",
         "clear": "Clear filters"
       },

@@ -629,6 +629,8 @@
         "from": "Od",
         "to": "Do",
         "hideMerges": "Ukryj scalenia",
+        "toggle": "Filtry",
+        "toggleWithCount": "Filtry ({{count}})",
         "hideMergesInfo": "Scalenie łączy z powrotem w jedną historię pracę wykonaną osobno, na przykład na innej gałęzi. Sama praca jest już na liście jako osobne commity, więc po ukryciu scaleń zostają tylko commity, które wprowadziły zmiany.",
         "clear": "Wyczyść filtry"
       },
