@@ -58,10 +58,9 @@ describe('NavbarComponent', () => {
           {
             path: 'analysis/:id',
             component: ShellComponent,
-            children: ['summary', 'code-city/file-types', 'code-city/hotspots'].map((path) => ({
-              path,
-              component: PageComponent,
-            })),
+            children: ['summary', 'code-city/file-types', 'code-city/hotspots', 'settings'].map(
+              (path) => ({ path, component: PageComponent }),
+            ),
           },
         ]),
         {
@@ -283,6 +282,23 @@ describe('NavbarComponent', () => {
       expect(burger().getAttribute('aria-label')).toBe('Show all pages');
       expect(burger().getAttribute('aria-expanded')).toBe('false');
       expect(currentPage()).toBe('Hotspots');
+    });
+
+    it('opens the menu only once when its button is pressed again', async () => {
+      await openDrawer();
+      await openDrawer();
+
+      expect(
+        TestBed.inject(OverlayContainer).getContainerElement().querySelectorAll('.navbar-drawer'),
+      ).toHaveLength(1);
+      expect(burger().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('names no page next to the menu button on a page the menu does not list', async () => {
+      await TestBed.inject(Router).navigateByUrl('/analysis/a/settings');
+      await settle();
+
+      expect(harness.routeNativeElement!.querySelector('.navbar__current')).toBeNull();
     });
 
     it('opens a menu with all pages under the names of their groups', async () => {

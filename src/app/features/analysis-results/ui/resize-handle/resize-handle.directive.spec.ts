@@ -89,6 +89,13 @@ describe('ResizeHandleDirective', () => {
     expect(host.value()).toBe(280);
   });
 
+  it('ignores a pointer let go over it without a drag', () => {
+    pointer('pointerup', 90);
+
+    expect(host.value()).toBe(300);
+    expect(handle().classList).not.toContain('resize-handle--dragging');
+  });
+
   it('is not dragged with another button than the main one', () => {
     pointer('pointerdown', 0, 2);
     pointer('pointermove', 100);

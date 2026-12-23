@@ -48,6 +48,12 @@ describe('DeveloperProfileComponent', () => {
     ]);
   });
 
+  it('leaves out the list of e-mail addresses when there are none', () => {
+    const element = render({ ...ADA, emails: [] });
+
+    expect(element.querySelector('.developer-profile__emails')).toBeNull();
+  });
+
   it('marks a developer who no longer works on the project', () => {
     const status = render({ ...ADA, isActive: false }).querySelector('.developer-profile__status')!;
 
