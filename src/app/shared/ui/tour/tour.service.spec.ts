@@ -203,6 +203,24 @@ describe('TourService', () => {
     expect(counter()).toBe('Step 2 of 3');
   });
 
+  it('stays on the first step with the left arrow', () => {
+    void start();
+
+    pressKey('ArrowLeft');
+
+    expect(counter()).toBe('Step 1 of 3');
+  });
+
+  it('ignores other keys', () => {
+    void start();
+
+    pressKey('Enter');
+    pressKey('a');
+
+    expect(dialog()).not.toBeNull();
+    expect(counter()).toBe('Step 1 of 3');
+  });
+
   it('stays open when the dimmed screen is clicked', () => {
     void start();
 
