@@ -74,9 +74,9 @@ export class CityRenderer {
     };
     animate();
 
+    // Reads the container when called: a restored canvas may have moved to another one.
     this.resizeObserver = new ResizeObserver(() => {
-      const current = this.container;
-      if (current) resizeScene(current, resources.camera, resources.renderer);
+      resizeScene(this.container!, resources.camera, resources.renderer);
     });
     this.resizeObserver.observe(container);
   }
@@ -114,7 +114,7 @@ export class CityRenderer {
       const canvasWasDetached = !container.contains(canvas);
       if (canvasWasDetached) container.appendChild(canvas);
       if (containerChanged && this.resizeObserver) {
-        if (this.container) this.resizeObserver.unobserve(this.container);
+        this.resizeObserver.unobserve(this.container!);
         this.resizeObserver.observe(container);
       }
       this.container = container;
