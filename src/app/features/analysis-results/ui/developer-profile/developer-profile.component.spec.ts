@@ -42,6 +42,11 @@ describe('DeveloperProfileComponent', () => {
 
     expect(text(element.querySelector('.developer-profile__name'))).toBe('Ada');
     expect(text(element.querySelector('.developer-profile__status'))).toBe('Active');
+    // A space, not a margin, keeps the status from the name, so a status that starts a line of its
+    // own is not indented.
+    expect(
+      element.querySelector('.developer-profile__status')!.previousSibling!.textContent,
+    ).toMatch(/^\s+$/);
     expect(Array.from(element.querySelectorAll('.developer-profile__emails li'), text)).toEqual([
       'ada@example.com',
       'ada@work.example',
@@ -59,6 +64,9 @@ describe('DeveloperProfileComponent', () => {
 
     expect(text(status)).toBe('Inactive');
     expect(status.classList).not.toContain('developer-profile__status--active');
+    expect(status.getAttribute('title')).toBe(
+      'Inactive developers made no commit in the last 6 months of the analysed period.',
+    );
   });
 
   it('explains what makes a developer active in the title of the status', () => {

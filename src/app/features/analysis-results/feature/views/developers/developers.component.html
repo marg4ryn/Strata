@@ -132,9 +132,13 @@
                       <span class="developer__name">
                         <span class="developer__name-text">{{ item.name }}</span>
                         @if (!item.isActive) {
-                          <span class="developer__badge">{{
-                            'analysisResults.developers.status.inactive' | transloco
-                          }}</span>
+                          <span
+                            class="developer__badge"
+                            [title]="
+                              'analysisResults.developers.status.inactiveDescription' | transloco
+                            "
+                            >{{ 'analysisResults.developers.status.inactive' | transloco }}</span
+                          >
                         }
                       </span>
                       <span class="developer__commits">{{

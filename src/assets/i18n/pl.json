@@ -559,7 +559,8 @@
       "status": {
         "active": "Aktywny",
         "inactive": "Nieaktywny",
-        "description": "Aktywni są deweloperzy, którzy zrobili co najmniej jeden commit w ostatnich 6 miesiącach analizowanego okresu."
+        "activeDescription": "Aktywni są deweloperzy, którzy zrobili co najmniej jeden commit w ostatnich 6 miesiącach analizowanego okresu.",
+        "inactiveDescription": "Nieaktywni są deweloperzy, którzy nie zrobili żadnego commita w ostatnich 6 miesiącach analizowanego okresu."
       },
       "filters": {
         "query": "Imię, nazwisko lub e-mail",

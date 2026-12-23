@@ -194,7 +194,9 @@ describe('RecentChangesComponent', () => {
   it('marks merges and commits with a longer description', async () => {
     await open();
 
-    expect(commitButton('Message c2').querySelector('.commit__badge')).not.toBeNull();
+    expect(
+      commitButton('Message c2').querySelector<HTMLElement>('.commit__badge')!.title,
+    ).toContain('joins work');
     expect(commitButton('Message c3').querySelector('.commit__more')).not.toBeNull();
     expect(commitButton('Add the login form').querySelector('.commit__badge')).toBeNull();
     expect(commitButton('Add the login form').querySelector('.commit__more')).toBeNull();

@@ -1,15 +1,18 @@
 @let details = commit();
 <article class="commit-details">
   <header class="commit-details__header">
-    <h2 class="commit-details__message">{{ details.message }}</h2>
-    @if (details.merge) {
-      <span class="commit-details__badge">{{
-        'analysisResults.recentChanges.merge.label' | transloco
-      }}</span>
-      <p class="commit-details__hint">
-        {{ 'analysisResults.recentChanges.merge.description' | transloco }}
-      </p>
-    }
+    <div class="commit-details__title">
+      <h2 class="commit-details__message">{{ details.message }}</h2>
+      @if (details.merge) {
+        <!-- A space that the title can break at, so the badge does not start a line indented. -->
+        &ngsp;<span
+          class="commit-details__badge"
+          [title]="'analysisResults.recentChanges.merge.description' | transloco"
+        >
+          {{ 'analysisResults.recentChanges.merge.label' | transloco }}
+        </span>
+      }
+    </div>
     @if (details.description) {
       <p class="commit-details__description">{{ details.description }}</p>
     }

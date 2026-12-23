@@ -251,9 +251,13 @@
                               >
                             }
                             @if (item.merge) {
-                              <span class="commit__badge">{{
-                                'analysisResults.recentChanges.merge.label' | transloco
-                              }}</span>
+                              <span
+                                class="commit__badge"
+                                [title]="
+                                  'analysisResults.recentChanges.merge.description' | transloco
+                                "
+                                >{{ 'analysisResults.recentChanges.merge.label' | transloco }}</span
+                              >
                             }
                           </span>
                           <span class="commit__meta">

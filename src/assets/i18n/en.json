@@ -560,7 +560,8 @@
       "status": {
         "active": "Active",
         "inactive": "Inactive",
-        "description": "Active developers made at least one commit in the last 6 months of the analysed period."
+        "activeDescription": "Active developers made at least one commit in the last 6 months of the analysed period.",
+        "inactiveDescription": "Inactive developers made no commit in the last 6 months of the analysed period."
       },
       "filters": {
         "query": "Name or e-mail",

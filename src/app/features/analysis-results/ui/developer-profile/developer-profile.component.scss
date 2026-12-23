@@ -15,14 +15,17 @@
     gap: 0.5rem;
   }
 
+  // The name runs on into the badge, which follows its last line and moves to a line of its
+  // own only when it does not fit there. The space between them is widened rather than given as
+  // a margin, so that the badge starts a line of its own without an indent.
   &__title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
+    margin: 0;
+    word-spacing: 0.5rem;
   }
 
   &__name {
+    display: inline;
+    word-spacing: normal;
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
@@ -30,7 +33,11 @@
   }
 
   &__status {
-    flex-shrink: 0;
+    display: inline-block;
+    word-spacing: normal;
+    // Raised from the baseline so that its middle is level with the middle of the capital
+    // letters of the title; `middle` would set it by the lower-case letters, a little too low.
+    vertical-align: 0.15rem;
     white-space: nowrap;
     padding: 0.1rem 0.55rem;
     border: 1px solid var(--border-strong);

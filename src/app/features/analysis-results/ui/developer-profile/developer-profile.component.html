@@ -3,10 +3,16 @@
   <header class="developer-profile__header">
     <div class="developer-profile__title">
       <h2 class="developer-profile__name">{{ dev.name }}</h2>
-      <span
+      <!-- A space that the title can break at, so the badge does not start a line indented. -->
+      &ngsp;<span
         class="developer-profile__status"
         [class.developer-profile__status--active]="dev.isActive"
-        [title]="'analysisResults.developers.status.description' | transloco"
+        [title]="
+          (dev.isActive
+            ? 'analysisResults.developers.status.activeDescription'
+            : 'analysisResults.developers.status.inactiveDescription'
+          ) | transloco
+        "
       >
         {{
           (dev.isActive

@@ -96,11 +96,17 @@ describe('CommitDetailsComponent', () => {
     expect(element.querySelector('.commit-details__description')).toBeNull();
   });
 
-  it('explains what a merge is', () => {
+  it('marks a merge beside the message and explains it on hover', () => {
     const element = render({ ...COMMIT, merge: true });
+    const badge = element.querySelector<HTMLElement>(
+      '.commit-details__title .commit-details__badge',
+    )!;
 
-    expect(text(element.querySelector('.commit-details__badge'))).toBe('Merge');
-    expect(text(element.querySelector('.commit-details__hint'))).toContain('joins work');
+    expect(text(badge)).toBe('Merge');
+    expect(badge.title).toContain('joins work');
+    // A space, not a margin, keeps the badge from the message, so a badge that starts a line of
+    // its own is not indented.
+    expect(badge.previousSibling!.textContent).toMatch(/^\s+$/);
   });
 
   it('lists the files with their lines and binary files', () => {

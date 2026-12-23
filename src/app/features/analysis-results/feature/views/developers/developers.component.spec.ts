@@ -150,7 +150,9 @@ describe('DevelopersComponent', () => {
     const ada = row('Ada');
     expect(text(ada.querySelector('.developer__commits'))).toBe('50% of commits');
     expect(text(row('Grace').querySelector('.developer__commits'))).toBe('20% of commits');
-    expect(row('Grace').querySelector('.developer__badge')).not.toBeNull();
+    expect(row('Grace').querySelector<HTMLElement>('.developer__badge')!.title).toContain(
+      'made no commit',
+    );
     expect(ada.querySelector('.developer__badge')).toBeNull();
   });
 
