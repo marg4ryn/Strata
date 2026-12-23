@@ -5,9 +5,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import type { BreakpointState } from '@angular/cdk/layout';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, map } from 'rxjs';
 
 import { getTranslocoModule } from '@app/core/transloco';
+import { DropdownComponent } from '@app/shared/ui';
 import { AnalysisResultsFacade } from '../../../analysis-results.facade';
 import type { Commit, CommitDetails, CommitPageRequest, Page } from '../../../models/commits.model';
 import type { RepositorySummary } from '../../../models/repository-summary.model';
@@ -164,6 +166,21 @@ describe('RecentChangesComponent', () => {
   async function click(target: HTMLElement | null): Promise<void> {
     target!.click();
     await settle();
+  }
+
+  function moreButton(): HTMLButtonElement {
+    return element().querySelector<HTMLButtonElement>('.recent-changes__more button')!;
+  }
+
+  /** A promise to settle by hand, for what is still loading. */
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
   }
 
   it('lists the newest commits by day, with their author, time, files and lines', async () => {
@@ -404,6 +421,164 @@ describe('RecentChangesComponent', () => {
       'Could not load more commits.',
     );
     expect(shownDays().flatMap(([, messages]) => messages)).toHaveLength(2);
+  });
+
+  it('asks for the next page once while it loads, saying it is loading', async () => {
+    getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 2), 0, false, 3));
+    const next = deferred<Page<Commit>>();
+    getCommits.mockReturnValueOnce(next.promise);
+    await open();
+
+    moreButton().click();
+    moreButton().click();
+    harness.detectChanges();
+
+    expect(getCommits).toHaveBeenCalledTimes(2);
+    expect(text(moreButton())).toBe('Loading…');
+    expect(moreButton().disabled).toBe(true);
+
+    next.resolve(page(COMMITS.slice(2), 1, true, 3));
+    await settle();
+    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 3 of 3');
+  });
+
+  it('drops a next page that arrives after the filters changed', async () => {
+    getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 2), 0, false, 3));
+    const next = deferred<Page<Commit>>();
+    getCommits.mockReturnValueOnce(next.promise);
+    getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 1), 0, true, 1));
+    await open();
+    moreButton().click();
+
+    await click(input('hideMerges'));
+    next.resolve(page(COMMITS.slice(2), 1, true, 3));
+    await settle();
+
+    expect(shownDays().flatMap(([, messages]) => messages)).toEqual(['Add the login form']);
+    expect(text(element().querySelector('.recent-changes__count'))).toBe('Commits shown: 1 of 1');
+  });
+
+  it('does not report a next page that fails after the filters changed', async () => {
+    getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 2), 0, false, 3));
+    const next = deferred<Page<Commit>>();
+    getCommits.mockReturnValueOnce(next.promise);
+    getCommits.mockResolvedValueOnce(page(COMMITS.slice(0, 1), 0, true, 1));
+    await open();
+    moreButton().click();
+
+    await click(input('hideMerges'));
+    next.reject(new Error('offline'));
+    await settle();
+
+    expect(element().querySelector('.recent-changes__more-error')).toBeNull();
+    expect(element().querySelector('.recent-changes__more')).toBeNull();
+  });
+
+  it('names today and yesterday among the days', async () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+    getCommits.mockResolvedValue(
+      page([
+        commit('c1', { date: today.toISOString() }),
+        commit('c2', { date: yesterday.toISOString() }),
+        commit('c3', { date: at(2024, 3, 4, 12) }),
+      ]),
+    );
+
+    await open();
+
+    const titles = Array.from(element().querySelectorAll('.day__title'), (title) =>
+      Array.from(title.querySelectorAll('span'), text),
+    );
+    expect(titles[0]).toEqual(['Today', expect.stringContaining(String(now.getFullYear()))]);
+    expect(titles[1]).toEqual(['Yesterday', expect.stringMatching(/\d{4}$/)]);
+    expect(titles[2]).toEqual(['Monday, March 4, 2024']);
+  });
+
+  it('clears the search of the messages at once', async () => {
+    await open();
+    const query = input('query');
+    query.value = 'login';
+    query.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(lastRequest()).toMatchObject({ query: 'login' }));
+    await settle();
+
+    await click(element().querySelector<HTMLElement>('button[aria-label="Clear the search"]'));
+
+    expect(lastRequest()).toMatchObject({ query: undefined });
+    expect(input('query').value).toBe('');
+  });
+
+  it('keeps the page when the filters are submitted with Enter', async () => {
+    await open();
+    const submit = new Event('submit', { cancelable: true });
+
+    element().querySelector('form.filters')!.dispatchEvent(submit);
+
+    expect(submit.defaultPrevented).toBe(true);
+  });
+
+  it('shows the commits of the author picked in the filters', async () => {
+    await open();
+    const authors = harness.fixture.debugElement.query(By.directive(DropdownComponent))
+      .componentInstance as DropdownComponent<string>;
+
+    expect(authors.options().map((option) => option.label ?? option.labelKey)).toEqual([
+      'analysisResults.recentChanges.filters.allAuthors',
+      'Ada',
+      'Grace',
+    ]);
+
+    authors.selectionChange.emit('Grace');
+    await settle();
+
+    expect(lastRequest()).toMatchObject({ author: 'Grace' });
+  });
+
+  it('filters by the end date and limits the start date to it', async () => {
+    await open();
+    const to = input('to');
+
+    to.value = '2024-03-10';
+    to.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(lastRequest()).toMatchObject({ to: '2024-03-10' });
+    expect(input('from').max).toBe('2024-03-10');
+  });
+
+  it('shows a loader while a commit loads for long', async () => {
+    const loading = deferred<CommitDetails>();
+    getCommitDetails.mockReturnValue(loading.promise);
+    await open();
+
+    commitButton('Add the login form').click();
+    // The loader appears only after a short delay, so that a quick load does not flash it.
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(
+        element().querySelector('.recent-changes__details-panel app-analysis-loading'),
+      ).not.toBeNull();
+    });
+
+    loading.resolve(details('c1'));
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(element().querySelector('app-commit-details')).not.toBeNull();
+    });
+    expect(element().querySelector('app-analysis-loading')).toBeNull();
+  });
+
+  it('offers to load a commit again when it fails', async () => {
+    getCommitDetails.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
+    await open('/analysis/analysis-1/recent-changes?commit=c1-full');
+    expect(element().querySelector('app-commit-details')).toBeNull();
+
+    await click(element().querySelector<HTMLElement>('.analysis-error__retry'));
+
+    expect(getCommitDetails).toHaveBeenCalledTimes(2);
+    expect(element().querySelector('app-commit-details')).not.toBeNull();
   });
 
   describe('on narrow screens', () => {
