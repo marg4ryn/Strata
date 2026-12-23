@@ -2,7 +2,7 @@
   <ng-template #content let-data>
     <div class="repository-details">
       @let info = data?.details?.info;
-      <app-analysis-section class="repository-details__analysis" [info]="info">
+      <app-analysis-section #analysisSection class="repository-details__analysis" [info]="info">
         <div class="section-title">
           <span
             class="section-title__label"

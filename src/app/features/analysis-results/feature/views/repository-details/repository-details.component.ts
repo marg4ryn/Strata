@@ -52,7 +52,9 @@ export class RepositoryDetailsComponent {
   id = input.required<string>();
 
   /** Holds the first thing on the page that can take focus: the link to the repository. */
-  private readonly analysisSection = viewChild(AnalysisSectionComponent);
+  private readonly analysisSection = viewChild('analysisSection', {
+    read: AnalysisSectionComponent,
+  });
 
   resource = pageResource(
     () => this.facade.getRepositorySummary(this.id()),
