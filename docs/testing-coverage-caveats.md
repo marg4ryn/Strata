@@ -52,6 +52,28 @@ None. The branch cannot be covered without replacing the signal with a plain pro
 
 See [0007. Real Child Components in Component Tests](./adr/0007-real-child-components-in-component-tests.md). This case is documented as an ADR because it led to a project-wide testing decision rather than a targeted workaround.
 
+## 4. Uncovered constructor-parameters closure of a class with a constructor
+
+**Observed with:** Angular `22.3.0`, Vitest `4.1.12`.
+
+**Problem**
+
+For a class that declares a constructor, even one without parameters such as `constructor() { effect(…) }`, the AOT compiler adds the constructor's parameters to the dev-mode class metadata as a closure:
+
+`ɵsetClassMetadata(SplitPaneComponent, [{ type: Component, … }], () => [], { … })`
+
+As with case 1, the closure `() => []` is only called when `TestBed` recompiles the class in JIT mode. Whether Istanbul reports it depends on where the source map places it: in `SplitPaneComponent` it was mapped to the first `viewChild()` and reported as an uncovered anonymous function, while in other components with a constructor it was not reported at all.
+
+**Workaround**
+
+Declare the effects as fields instead of in a constructor, so the class has no constructor and no closure is emitted:
+
+```ts
+private readonly saveLayout = effect(() => this.storage.save(this.layout()));
+```
+
+`SplitPaneComponent` uses this approach. Other components keep their constructors as long as the closure is not reported.
+
 ## When to Review
 
 Review this document whenever Angular, Vitest or the coverage provider gets a major version upgrade. For each case, check whether the compiled output or the coverage report still shows the problem, and remove the case if it does not.

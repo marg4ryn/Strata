@@ -83,7 +83,7 @@ export class SplitPaneComponent {
   /** The widest the column can be dragged. */
   readonly maxSidebarWidth = input(SIDEBAR_WIDTH.max);
 
-  readonly sidebar = viewChild<ElementRef<HTMLElement>>('sidebar');
+  readonly sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
   readonly upperPanel = viewChild<ElementRef<HTMLElement>>('upperPanel');
   readonly lowerPanel = viewChild<ElementRef<HTMLElement>>('lowerPanel');
 
@@ -128,22 +128,19 @@ export class SplitPaneComponent {
     }
   });
 
-  constructor() {
-    effect(() => {
-      this.layoutStorage.saveLayout(this.storageKey(), {
-        sidebarWidth: this.sidebarWidth(),
-        upperPanelShare: this.upperPanelShare(),
-      });
+  private readonly saveLayout = effect(() => {
+    this.layoutStorage.saveLayout(this.storageKey(), {
+      sidebarWidth: this.sidebarWidth(),
+      upperPanelShare: this.upperPanelShare(),
     });
+  });
 
-    effect((onCleanup) => {
-      const sidebar = this.sidebar()?.nativeElement;
-      if (!sidebar) return;
-      const observer = new ResizeObserver(() => this.sidebarHeight.set(sidebar.clientHeight));
-      observer.observe(sidebar);
-      onCleanup(() => observer.disconnect());
-    });
-  }
+  private readonly watchSidebarHeight = effect((onCleanup) => {
+    const sidebar = this.sidebar().nativeElement;
+    const observer = new ResizeObserver(() => this.sidebarHeight.set(sidebar.clientHeight));
+    observer.observe(sidebar);
+    onCleanup(() => observer.disconnect());
+  });
 
   /** Slides the closed column out again, as wide as at first. */
   protected openSidebar(): void {
