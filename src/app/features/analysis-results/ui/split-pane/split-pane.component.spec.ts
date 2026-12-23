@@ -7,6 +7,30 @@ import { SplitPaneComponent } from './split-pane.component';
 
 const STORAGE_KEY = 'testLayout';
 
+/** Reports a new size of what it observes only when told to. */
+class FakeResizeObserver {
+  static latest: FakeResizeObserver | null = null;
+
+  observed: Element | null = null;
+  disconnected = false;
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    FakeResizeObserver.latest = this;
+  }
+
+  observe(element: Element): void {
+    this.observed = element;
+  }
+
+  disconnect(): void {
+    this.disconnected = true;
+  }
+
+  resize(): void {
+    this.callback([], this as unknown as ResizeObserver);
+  }
+}
+
 /** A column of two lists beside a main content, as the pages use it. */
 @Component({
   imports: [SplitPaneComponent],
@@ -14,7 +38,7 @@ const STORAGE_KEY = 'testLayout';
   template: `
     <app-split-pane
       [storageKey]="storageKey()"
-      upperNameKey="analysisResults.navbar.hotspots"
+      [upperNameKey]="upperNameKey()"
       lowerNameKey="analysisResults.codeCity.layout.explorer"
       upperInfoKey="analysisResults.hotspots.info"
       [stacked]="stacked()"
@@ -29,6 +53,7 @@ const STORAGE_KEY = 'testLayout';
 })
 class HostComponent {
   readonly storageKey = signal(STORAGE_KEY);
+  readonly upperNameKey = signal<string | null>('analysisResults.navbar.hotspots');
   readonly stacked = signal(false);
   readonly defaultSidebarWidth = signal(330);
   readonly maxSidebarWidth = signal(560);
@@ -38,10 +63,13 @@ describe('SplitPaneComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
 
   beforeEach(() => {
+    FakeResizeObserver.latest = null;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     TestBed.configureTestingModule({ imports: [getTranslocoModule()] });
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
@@ -232,6 +260,41 @@ describe('SplitPaneComponent', () => {
     press('panels', 'ArrowDown');
     expect(closedPanels()).toBe(0);
     expect(layout()).toEqual({ width: '300px', upper: '20fr', lower: '80fr' });
+  });
+
+  it('shows a closed panel without a name when the page gives it none', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sidebarWidth: 330, upperPanelShare: 0 }));
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.upperNameKey.set(null);
+    fixture.detectChanges();
+
+    expect(panelNames()).toEqual(['']);
+    expect(closedPanels()).toBe(1);
+  });
+
+  it('moves the bar between the panels with the pointer, by the height of the column', () => {
+    open();
+    const sidebar = element().querySelector<HTMLElement>('.split-pane__sidebar')!;
+    expect(FakeResizeObserver.latest!.observed).toBe(sidebar);
+
+    Object.defineProperty(sidebar, 'clientHeight', { value: 400 });
+    FakeResizeObserver.latest!.resize();
+    fixture.detectChanges();
+    const bar = handle('panels');
+    bar.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 100 }));
+    bar.dispatchEvent(new PointerEvent('pointermove', { clientY: 140 }));
+    bar.dispatchEvent(new PointerEvent('pointerup', { clientY: 140 }));
+    fixture.detectChanges();
+
+    expect(layout()).toEqual({ width: '330px', upper: '60fr', lower: '40fr' });
+  });
+
+  it('stops watching the height of the column when it goes away', () => {
+    open();
+
+    fixture.destroy();
+
+    expect(FakeResizeObserver.latest!.disconnected).toBe(true);
   });
 
   it('opens a closed panel when the panels are set back to halves', () => {
