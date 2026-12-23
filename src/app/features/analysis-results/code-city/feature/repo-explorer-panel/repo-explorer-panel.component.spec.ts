@@ -240,6 +240,18 @@ describe('RepoExplorerPanelComponent', () => {
       expect(item('README.md').querySelector('.repo-explorer-panel__item-count')).toBeNull();
     });
 
+    it('counts no items in a folder given without its children', async () => {
+      host.tree.set({
+        ...TREE,
+        children: [{ name: 'build', path: 'repo/build', type: 'dir' }],
+      });
+      await select('repo');
+
+      expect(text(item('build').querySelector('.repo-explorer-panel__item-count'))).toBe(
+        'Number of items: 0',
+      );
+    });
+
     it('says when it is empty', async () => {
       await select('repo/docs');
 
