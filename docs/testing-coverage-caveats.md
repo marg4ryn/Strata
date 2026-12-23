@@ -72,7 +72,27 @@ Declare the effects as fields instead of in a constructor, so the class has no c
 private readonly saveLayout = effect(() => this.storage.save(this.layout()));
 ```
 
-`SplitPaneComponent` uses this approach. Other components keep their constructors as long as the closure is not reported.
+`SplitPaneComponent` and `CodeCityShellComponent` use this approach. Other components keep their constructors as long as the closure is not reported.
+
+## 5. Uncovered async class metadata of a component with `@defer`
+
+**Observed with:** Angular `22.3.0`, Vitest `4.1.12`.
+
+**Problem**
+
+For a component whose template has a `@defer` block, the AOT compiler wraps the dev-mode class metadata in `ɵsetClassMetadataAsync`, with a closure that loads the deferred dependencies and a callback that receives them:
+
+```js
+ɵsetClassMetadataAsync(CodeCityShellComponent, () => [import('…').then((m) => m.CodeCityComponent)], (CodeCityComponent) => {
+  ɵsetClassMetadata(CodeCityShellComponent, …);
+});
+```
+
+As with cases 1 and 4, this code only runs when `TestBed` recompiles the component in JIT mode. In `CodeCityShellComponent`, Istanbul reports it as one uncovered statement on the line of the class.
+
+**Workaround**
+
+None that keeps the `@defer` block, which loads the city and Three.js only when the city is shown. It is safe to ignore.
 
 ## When to Review
 
