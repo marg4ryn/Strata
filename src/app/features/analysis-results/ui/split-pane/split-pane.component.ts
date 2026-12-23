@@ -84,8 +84,8 @@ export class SplitPaneComponent {
   readonly maxSidebarWidth = input(SIDEBAR_WIDTH.max);
 
   readonly sidebar = viewChild.required<ElementRef<HTMLElement>>('sidebar');
-  readonly upperPanel = viewChild<ElementRef<HTMLElement>>('upperPanel');
-  readonly lowerPanel = viewChild<ElementRef<HTMLElement>>('lowerPanel');
+  readonly upperPanel = viewChild.required<ElementRef<HTMLElement>>('upperPanel');
+  readonly lowerPanel = viewChild.required<ElementRef<HTMLElement>>('lowerPanel');
 
   private readonly savedLayout = computed(() => this.layoutStorage.getLayout(this.storageKey()));
   /** Set by dragging the edge of the column; the same for every analysis. */

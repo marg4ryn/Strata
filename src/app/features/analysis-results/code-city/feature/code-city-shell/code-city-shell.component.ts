@@ -71,7 +71,7 @@ export class CodeCityShellComponent {
 
   protected readonly EXPLORER_NAME_KEY = marker('analysisResults.codeCity.layout.explorer');
 
-  private readonly splitPane = viewChild(SplitPaneComponent);
+  private readonly splitPane = viewChild('splitPane', { read: SplitPaneComponent });
   private readonly codeCity = viewChild<ElementRef<HTMLElement>>('codeCity');
   private readonly searchBar = viewChild<ElementRef<HTMLElement>>('searchBar');
   /** Set once the tour has been offered on this visit. */
@@ -101,43 +101,39 @@ export class CodeCityShellComponent {
     () => this.id(),
   );
 
-  constructor() {
-    // Without the city, the explorer is the only way to browse the repository, so it starts
-    // at the root instead of asking to select a file in the city.
-    effect(() => {
-      if (this.isNarrowScreen()) {
-        untracked(() => this.state.selectedNodePath.set('/'));
-      }
-    });
+  // Without the city, the explorer is the only way to browse the repository, so it starts
+  // at the root instead of asking to select a file in the city.
+  private readonly openRootOnNarrowScreens = effect(() => {
+    if (this.isNarrowScreen()) {
+      untracked(() => this.state.selectedNodePath.set('/'));
+    }
+  });
 
-    // The first time the city is shown, a short tour presents its parts. Narrow screens have no
-    // city, so they get no tour. It starts after the next render, once the layout is in place.
-    effect(() => {
-      // A closed column hides most of what the tour shows, so it waits until the column opens.
-      const splitPane = this.splitPane();
-      if (!splitPane || this.isNarrowScreen() || splitPane.sidebarClosed() || this.tourOffered) {
-        return;
-      }
-      this.tourOffered = true;
-      if (this.tourStorage.wasSeen()) return;
-      afterNextRender(() => void this.startTour(), { injector: this.injector });
-    });
-  }
+  // The first time the city is shown, a short tour presents its parts. Narrow screens have no
+  // city, so they get no tour. It starts after the next render, once the layout is in place.
+  private readonly offerTour = effect(() => {
+    // A closed column hides most of what the tour shows, so it waits until the column opens.
+    const splitPane = this.splitPane();
+    if (!splitPane || this.isNarrowScreen() || splitPane.sidebarClosed() || this.tourOffered) {
+      return;
+    }
+    this.tourOffered = true;
+    if (this.tourStorage.wasSeen()) return;
+    afterNextRender(() => void this.startTour(splitPane), { injector: this.injector });
+  });
 
-  private async startTour(): Promise<void> {
-    const steps = this.tourSteps();
-    if (!steps) return;
-    const result = await this.tour.start(steps, this.destroyRef);
+  private async startTour(splitPane: SplitPaneComponent): Promise<void> {
+    const result = await this.tour.start(this.tourSteps(splitPane), this.destroyRef);
     // Leaving the page in the middle of the tour shows it again next time.
     if (result !== 'closed') this.tourStorage.markSeen();
   }
 
-  private tourSteps(): TourStep[] | null {
-    const listPanel = this.splitPane()?.upperPanel()?.nativeElement;
-    const codeCity = this.codeCity()?.nativeElement;
-    const searchBar = this.searchBar()?.nativeElement;
-    const explorerPanel = this.splitPane()?.lowerPanel()?.nativeElement;
-    if (!listPanel || !codeCity || !searchBar || !explorerPanel) return null;
+  /** The city and the search bar are rendered together with the column of panels. */
+  private tourSteps(splitPane: SplitPaneComponent): TourStep[] {
+    const listPanel = splitPane.upperPanel().nativeElement;
+    const codeCity = this.codeCity()!.nativeElement;
+    const searchBar = this.searchBar()!.nativeElement;
+    const explorerPanel = splitPane.lowerPanel().nativeElement;
 
     return [
       {
