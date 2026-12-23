@@ -54,6 +54,12 @@ describe('sortDevelopers', () => {
     expect(names(sortDevelopers(DEVELOPERS, sort))).toEqual(expected);
   });
 
+  it('sorts the developers with the same last commit by name', () => {
+    const developers = [GRACE, developer('Zoe'), developer('Bob'), ADA];
+
+    expect(names(sortDevelopers(developers, 'lastCommit'))).toEqual(['Ada', 'Bob', 'Zoe', 'Grace']);
+  });
+
   it('leaves the given list as it was', () => {
     const developers = [...DEVELOPERS];
     sortDevelopers(developers, 'name');
