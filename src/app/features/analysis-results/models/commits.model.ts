@@ -23,19 +23,14 @@ export interface Commit {
 export interface CommitDetails extends Commit {
   /** Rest of the commit message after the first line. */
   description: string | null;
-  parents: string[];
   files: CommitFile[];
 }
 
 export interface CommitFile {
   path: string;
-  /** Path before a rename, otherwise null. */
-  oldPath: string | null;
   linesAdded: number;
   linesDeleted: number;
   binary: boolean;
-  /** Whether the file is in the analysed repository, so its details can be opened. */
-  existsInAnalysis: boolean;
 }
 
 /** Filters of the commit list; each one left out is not applied. */
@@ -63,11 +58,7 @@ export interface Page<T> {
   content: T[];
   /** Zero-based page number. */
   number: number;
-  size: number;
-  numberOfElements: number;
+  /** Elements on all the pages together. */
   totalElements: number;
-  totalPages: number;
-  first: boolean;
   last: boolean;
-  empty: boolean;
 }

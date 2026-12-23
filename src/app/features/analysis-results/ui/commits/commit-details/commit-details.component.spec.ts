@@ -8,11 +8,9 @@ import { CommitDetailsComponent } from './commit-details.component';
 function file(path: string, overrides: Partial<CommitFile> = {}): CommitFile {
   return {
     path,
-    oldPath: null,
     linesAdded: 4,
     linesDeleted: 1,
     binary: false,
-    existsInAnalysis: true,
     ...overrides,
   };
 }
@@ -30,10 +28,9 @@ const COMMIT: CommitDetails = {
   linesDeleted: 2,
   url: 'https://github.com/o/r/commit/abc123def456',
   description: 'The form checks the password\nbefore sending it.',
-  parents: ['p1'],
   files: [
     file('src/app/login/login.component.ts'),
-    file('src/app/auth.ts', { oldPath: 'src/auth.ts' }),
+    file('src/app/auth.ts'),
     file('public/logo.png', { binary: true, linesAdded: 0, linesDeleted: 0 }),
   ],
 };

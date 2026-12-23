@@ -41,22 +41,19 @@ const COMMITS: Commit[] = [
 ];
 
 function page(content: Commit[], number = 0, last = true, totalElements = content.length) {
-  return { content, number, last, totalElements } as Page<Commit>;
+  return { content, number, last, totalElements } satisfies Page<Commit>;
 }
 
 function details(hash: string, overrides: Partial<CommitDetails> = {}): CommitDetails {
   return {
     ...commit(hash),
     description: null,
-    parents: [],
     files: [
       {
         path: 'src/app/login.ts',
-        oldPath: null,
         linesAdded: 10,
         linesDeleted: 3,
         binary: false,
-        existsInAnalysis: true,
       },
     ],
     ...overrides,
