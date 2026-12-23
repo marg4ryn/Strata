@@ -95,6 +95,14 @@ function metrics(file = details(), from = sources()) {
   return fileMetrics(file, repositoryContext(from, 'en'));
 }
 
+describe('repositoryContext', () => {
+  it('compares with nothing when none of the data of the repository could be loaded', () => {
+    const none = { summary: null, leadAuthors: null, hotspots: null, codeAges: null };
+
+    expect(repositoryContext(none, 'en')).toEqual(NO_CONTEXT);
+  });
+});
+
 describe('fileMetrics', () => {
   describe('the file', () => {
     it('gives the folder of the file, for its name is in the title', () => {
@@ -121,6 +129,21 @@ describe('fileMetrics', () => {
       expect(metrics(file).lines).toEqual({
         total: 70,
         parts: [{ kind: 'code', lines: 70, share: 1 }],
+      });
+    });
+
+    it('gives no share to lines of a file that has none', () => {
+      const file = details({
+        info: { ...details().info, totalLines: 0, codeLines: 0, commentLines: 0, blankLines: 0 },
+      });
+
+      expect(metrics(file).lines).toEqual({
+        total: 0,
+        parts: [
+          { kind: 'code', lines: 0, share: 0 },
+          { kind: 'comment', lines: 0, share: 0 },
+          { kind: 'blank', lines: 0, share: 0 },
+        ],
       });
     });
 
@@ -238,6 +261,14 @@ describe('fileMetrics', () => {
 
     it('has no timeline without the analysed period', () => {
       expect(metrics(details(), sources({ summary: null })).activity.timeline).toBeNull();
+    });
+
+    it('has no timeline when the analysed period does not make sense', () => {
+      const reversed = summary();
+      reversed.details.info.analysisRangeStartDate = '2025-01-01';
+      reversed.details.info.analysisRangeEndDate = '2024-01-01';
+
+      expect(metrics(details(), sources({ summary: reversed })).activity.timeline).toBeNull();
     });
 
     it('compares the age of the code with the other files', () => {

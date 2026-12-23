@@ -202,6 +202,18 @@ describe('FileMetricsComponent', () => {
       ]);
     });
 
+    it('gives the total of lines without a bar when their kinds were not counted', () => {
+      render(fileMetrics({ lines: { total: 50, parts: [] } }));
+
+      expect(fixture.nativeElement.querySelector('.file-metrics__lines-bar')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.file-metrics__lines-legend')).toBeNull();
+      expect(texts('.file-metrics__section:first-of-type .file-metrics__facts > div')).toEqual([
+        'Lines 50',
+        'Size 2 KB',
+        'Type TypeScript',
+      ]);
+    });
+
     it('shows only the size when the lines were not counted', () => {
       render(fileMetrics({ lines: null, type: null }));
 
@@ -235,6 +247,13 @@ describe('FileMetricsComponent', () => {
       render();
 
       expect(texts('.file-metrics__tiles')[0]).toBe('Total 12 Last year 5 Last month 1');
+    });
+
+    it('leaves out the total of commits when it is not known', () => {
+      const activity = { ...fileMetrics().activity, totalCommits: null };
+      render(fileMetrics({ activity }));
+
+      expect(texts('.file-metrics__tiles')[0]).toBe('Last year 5 Last month 1');
     });
 
     it('compares the age of the code with the other files', () => {
