@@ -44,6 +44,6 @@ Before a change is done, run the tests, `npm run lint`, `npx prettier --check` o
 
 ## Git
 
-- Commit straight to `main`; no branches or pull requests (ADR 0021).
+- Commit straight to `main`; no branches or pull requests (ADR 0021); do not commit unless asked.
 - Subject: `type: what the change does`, lower case, imperative, no final period. Types: `feat`, `fix`, `refactor`, `style`, `tests`, `docs`, `chore`. The `commit-msg` hook in `.githooks` rejects anything else.
 - One commit per logical change; do not push unless asked.
