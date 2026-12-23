@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import type { BreakpointState } from '@angular/cdk/layout';
 import { BehaviorSubject, map } from 'rxjs';
 
@@ -304,6 +305,19 @@ describe('RecentChangesComponent', () => {
     await click(input('hideMerges'));
 
     expect(lastRequest()).toMatchObject({ merges: false });
+  });
+
+  it('explains what merges are next to the box that hides them', async () => {
+    await open();
+    const hint = element().querySelector<HTMLElement>('.filters__footer .info-button')!;
+
+    hint.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    expect(text(overlay.querySelector('[role="tooltip"]'))).toMatch(
+      /^A merge joins work done separately/,
+    );
   });
 
   it('limits the dates to the analysed range and filters by them', async () => {

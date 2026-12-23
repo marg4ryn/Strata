@@ -206,9 +206,11 @@
     font-size: 0.8125rem;
   }
 
+  // The checkbox with a hint on what it leaves out.
   &__footer {
     display: flex;
     align-items: center;
+    gap: 0.4rem;
     grid-column: 1 / -1;
   }
 
@@ -219,6 +221,10 @@
     input {
       @include checkbox;
     }
+  }
+
+  &__hint {
+    display: flex;
   }
 }
 
