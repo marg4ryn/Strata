@@ -90,6 +90,28 @@ describe('LeadAuthorsComponent', () => {
     ]);
   });
 
+  it('puts the files without a lead author together', async () => {
+    getLeadAuthorsDetails.mockResolvedValue([
+      { path: 'src/a.ts', leadAuthor: null },
+      { path: 'src/b.ts', leadAuthor: 'Alice' },
+      { path: 'src/c.ts', leadAuthor: null },
+    ]);
+    fixture.destroy();
+    fixture = TestBed.createComponent(ShellComponent);
+    state = fixture.componentInstance.state;
+    await settle();
+
+    expect(authors().map((author) => text(author.querySelector('.feature-list__name')))).toEqual([
+      '-',
+      'Alice',
+    ]);
+    expect(state.colorData()).toEqual([
+      { path: 'src/a.ts', color: DEVELOPER_COLORS[0], intensity: 1 },
+      { path: 'src/b.ts', color: DEVELOPER_COLORS[1], intensity: 1 },
+      { path: 'src/c.ts', color: DEVELOPER_COLORS[0], intensity: 1 },
+    ]);
+  });
+
   it('colors every file in the city in the color of its lead author', () => {
     expect(state.colorData()).toEqual([
       { path: 'src/a.ts', color: DEVELOPER_COLORS[0], intensity: 1 },

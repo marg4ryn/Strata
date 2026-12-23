@@ -63,11 +63,10 @@ export class FileTypesComponent {
 
   colorData = computed<PathColorData[]>(() =>
     groupColorData(
-      (this.resource.hasValue() ? this.resource.value() : []).map((item) => ({
-        path: item.path,
-        group: item.type ?? NO_TYPE,
-        color: TYPE_COLORS[item.type] ?? FALLBACK_COLOR,
-      })),
+      (this.resource.hasValue() ? this.resource.value() : []).map((item) => {
+        const type = item.type ?? NO_TYPE;
+        return { path: item.path, group: type, color: TYPE_COLORS[type] ?? FALLBACK_COLOR };
+      }),
       this.hoveredGroup() ?? this.selectedGroup(),
     ),
   );
@@ -78,7 +77,8 @@ export class FileTypesComponent {
     const counts = new Map<string, number>();
 
     for (const item of this.resource.value()) {
-      counts.set(item.type ?? NO_TYPE, (counts.get(item.type ?? NO_TYPE) ?? 0) + 1);
+      const type = item.type ?? NO_TYPE;
+      counts.set(type, (counts.get(type) ?? 0) + 1);
     }
 
     return Array.from(counts, ([key, count]) => ({

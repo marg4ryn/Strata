@@ -111,6 +111,33 @@ describe('FileTypesComponent', () => {
     ).toBe('#3178c6');
   });
 
+  it('puts the files whose type is not known together, in gray', async () => {
+    getFileExtensions.mockResolvedValue([
+      { path: 'a.ts', type: 'TypeScript' },
+      { path: 'b', type: null },
+      { path: 'c', type: null },
+    ]);
+    fixture.destroy();
+    fixture = TestBed.createComponent(ShellComponent);
+    state = fixture.componentInstance.state;
+    await settle();
+
+    expect(
+      types().map((type) => [
+        text(type.querySelector('.feature-list__name')),
+        text(type.querySelector('.feature-list__value')),
+      ]),
+    ).toEqual([
+      ['Unknown type', '2'],
+      ['TypeScript', '1'],
+    ]);
+    expect(state.colorData()).toEqual([
+      { path: 'a.ts', color: 0x3178c6, intensity: 1 },
+      { path: 'b', color: 0x808080, intensity: 1 },
+      { path: 'c', color: 0x808080, intensity: 1 },
+    ]);
+  });
+
   it('highlights the files of a hovered type until the pointer leaves it', async () => {
     types()[0].dispatchEvent(new MouseEvent('mouseenter'));
     await settle();

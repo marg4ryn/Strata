@@ -1,4 +1,5 @@
 export interface LeadAuthorsDetails {
   path: string;
-  leadAuthor: string;
+  /** Null for a file without a lead author. */
+  leadAuthor: string | null;
 }

@@ -1,4 +1,5 @@
 export interface FileExtension {
   path: string;
-  type: string;
+  /** Null for a file whose type is not known. */
+  type: string | null;
 }
