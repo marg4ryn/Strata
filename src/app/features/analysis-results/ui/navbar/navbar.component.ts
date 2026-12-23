@@ -67,7 +67,7 @@ export class NavbarComponent {
 
   groups = input.required<NavLinkGroup[]>();
 
-  private readonly drawerTemplate = viewChild<TemplateRef<void>>('drawer');
+  private readonly drawerTemplate = viewChild.required<TemplateRef<void>>('drawer');
   private drawerRef: DialogRef<unknown, void> | null = null;
   /** Whether the menu of all pages is open on a narrow screen. */
   readonly drawerOpen = signal(false);
@@ -129,10 +129,9 @@ export class NavbarComponent {
   }
 
   openDrawer(): void {
-    const template = this.drawerTemplate();
-    if (this.drawerRef || !template) return;
+    if (this.drawerRef) return;
 
-    const drawerRef = this.dialog.open(template, {
+    const drawerRef = this.dialog.open(this.drawerTemplate(), {
       ariaLabelledBy: 'navbar-drawer-title',
       width: 'min(320px, 85vw)',
       height: '100%',
