@@ -79,7 +79,7 @@ export class AnalysisResultsApiService {
   fetchCommits(analysisId: string, request: CommitPageRequest = {}): Promise<Page<Commit>> {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(request)) {
-      if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+      if (value !== undefined && value !== '') query.set(key, String(value));
     }
     const queryString = query.toString();
     const suffix = queryString ? `?${queryString}` : '';
