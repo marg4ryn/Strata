@@ -112,10 +112,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runnerConfig": "vitest.config.ts",
-            "coverageExclude": ["**/*-testing/**"],
-            "exclude": [
-              "app/features/analysis-results/code-city/feature/repo-explorer-panel/repo-explorer-panel.component.spec.ts"
-            ]
+            "coverageExclude": ["**/*-testing/**"]
           }
         }
       }
